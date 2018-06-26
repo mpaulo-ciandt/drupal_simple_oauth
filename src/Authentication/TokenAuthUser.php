@@ -4,6 +4,7 @@ namespace Drupal\simple_oauth\Authentication;
 
 use Drupal\Core\Entity\EntityStorageInterface;
 use Drupal\Core\Entity\EntityTypeInterface;
+use Drupal\Core\Entity\TranslatableRevisionableInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\simple_oauth\AccessTokenInterface;
 use Drupal\user\Entity\User;
@@ -837,4 +838,45 @@ class TokenAuthUser implements TokenAuthUserInterface {
     return $this;
   }
 
+  /**
+   * {@inheritdoc}
+   */
+  public function wasDefaultRevision() {
+    return $this->subject->wasDefaultRevision();
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function isLatestRevision() {
+    return $this->subject->isLatestRevision();
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function isLatestTranslationAffectedRevision() {
+    return $this->subject->isLatestTranslationAffectedRevision();
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function isRevisionTranslationAffectedEnforced() {
+    return $this->subject->isRevisionTranslationAffectedEnforced();
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function setRevisionTranslationAffectedEnforced($enforced) {
+    return $this->subject->setRevisionTranslationAffectedEnforced($enforced);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function isDefaultTranslationAffectedOnly() {
+    return $this->subject->isDefaultTranslationAffectedOnly();
+  }
 }
