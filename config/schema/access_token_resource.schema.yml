@@ -15,18 +15,9 @@ simple_oauth.access_token_resource.*:
       type: boolean
       label: 'Locked'
     permissions:
-      type: sequence
+      type: string
       label: 'Permissions'
-      sequence:
-          type: string
+    sequence:
+      type: string
     uuid:
       type: string
-
-simple_oauth.settings:
-  type: mapping
-  label: 'Token Auth Settings'
-  mapping:
-    expiration:
-      type: integer
-      label: 'Expiration Time'
-      description: 'The default period in seconds while a token is valid'

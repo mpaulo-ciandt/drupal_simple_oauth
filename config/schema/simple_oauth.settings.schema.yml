@@ -1,0 +1,15 @@
+simple_oauth.settings:
+  type: config_object
+  label: 'Token Auth Settings'
+  mapping:
+    expiration:
+      type: integer
+      label: 'Expiration Time'
+      description: 'The default period in seconds while a token is valid'
+    refresh_extension:
+      type: integer
+      label: 'Refresh Time'
+      description: 'The time a refresh token stays valid after the access token has expired.'
+    langcode:
+      type: string
+      label: 'Language code'
