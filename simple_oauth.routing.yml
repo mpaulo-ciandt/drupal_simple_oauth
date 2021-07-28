@@ -58,6 +58,7 @@ oauth2_token.token:
   methods: [POST]
   requirements:
     _access: 'TRUE'
+
 oauth2_token.authorize:
   path: '/oauth/authorize'
   defaults:
@@ -91,6 +92,7 @@ simple_oauth.userinfo:
     _role: 'authenticated'
   options:
     _auth: ['oauth2']
+
 simple_oauth.jwks:
   path: '/oauth/jwks'
   defaults:
@@ -98,9 +100,7 @@ simple_oauth.jwks:
     _title: 'OpenID Connect Key Store Info (JSON)'
   methods: [GET]
   requirements:
-    _role: 'authenticated'
-  options:
-    _auth: ['oauth2']
+    _access: 'TRUE'
 
 simple_oauth.settings.openid_connect:
   path: '/admin/config/people/simple_oauth/openid-connect'
