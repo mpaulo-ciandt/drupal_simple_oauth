@@ -2,6 +2,7 @@
 
 namespace Drupal\simple_oauth\Entities;
 
+use DateTimeImmutable;
 use Lcobucci\JWT\Builder;
 use Lcobucci\JWT\Signer\Key;
 use Lcobucci\JWT\Signer\Rsa\Sha256;
@@ -28,20 +29,20 @@ class AccessTokenEntity implements AccessTokenEntityInterface {
       throw new \InvalidArgumentException($message);
     }
     $builder = (new Builder())
-      ->setAudience($this->getClient()->getIdentifier())
-      ->setId($this->getIdentifier(), TRUE)
-      ->setIssuedAt(time())
-      ->setNotBefore(time())
-      ->setExpiration($this->getExpiryDateTime()->getTimestamp())
-      ->setSubject($this->getUserIdentifier())
-      ->set('scopes', $this->getScopes());
+      ->permittedFor($this->getClient()->getIdentifier())
+      ->identifiedBy($this->getIdentifier())
+      ->issuedAt(new DateTimeImmutable())
+      ->canOnlyBeUsedAfter(new DateTimeImmutable())
+      ->expiresAt(new DateTimeImmutable('@' . $this->getExpiryDateTime()->getTimestamp()))
+      ->relatedTo($this->getUserIdentifier())
+      ->withClaim('scopes', $this->getScopes());
 
     foreach ($private_claims as $claim_name => $value) {
-      $builder->set($claim_name, $value);
+      $builder->withClaim($claim_name, $value);
     }
 
     $key = new Key($privateKey->getKeyPath(), $privateKey->getPassPhrase());
-    $token = $builder->sign(new Sha256(), $key)->getToken();
+    $token = $builder->getToken(new Sha256(), $key);
     return $token;
   }
 
