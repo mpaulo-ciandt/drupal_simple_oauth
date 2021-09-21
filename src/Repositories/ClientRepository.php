@@ -59,7 +59,11 @@ class ClientRepository implements ClientRepositoryInterface {
 
     // @todo check the grant type?
 
-    if ($client_drupal_entity->get('confidential')->value) {
+    $is_confidential = $client_drupal_entity->get('confidential')->value;
+    if (!$is_confidential && $client_secret === NULL) {
+      return TRUE;
+    }
+    if ($is_confidential) {
       return $this->passwordChecker->check($client_secret, $secret);
     }
 
