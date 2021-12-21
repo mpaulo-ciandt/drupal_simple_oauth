@@ -31,6 +31,19 @@ class ClientRepository implements ClientRepositoryInterface {
    * {@inheritdoc}
    */
   public function getClientEntity($client_identifier) {
+    return new ClientEntity($this->getClientDrupalEntity($client_identifier));
+  }
+
+  /**
+   * Get the client Drupal entity.
+   *
+   * @param string $client_identifier
+   *   Client ID.
+   *
+   * @return \Drupal\consumers\Entity\Consumer
+   *   The loaded drupal consumer (client) entity.
+   */
+  public function getClientDrupalEntity(string $client_identifier) {
     $client_drupal_entities = $this->entityTypeManager
       ->getStorage('consumer')
       ->loadByProperties(['uuid' => $client_identifier]);
@@ -39,31 +52,32 @@ class ClientRepository implements ClientRepositoryInterface {
     if (empty($client_drupal_entities)) {
       return NULL;
     }
-    /** @var \Drupal\consumers\Entity\Consumer $client_drupal_entity */
-    $client_drupal_entity = reset($client_drupal_entities);
-
-    return new ClientEntity($client_drupal_entity);
+    return reset($client_drupal_entities);
   }
 
   /**
    * @{inheritdoc}
    */
   public function validateClient($client_identifier, $client_secret, $grant_type) {
-    $client_drupal_entities = $this->entityTypeManager
-      ->getStorage('consumer')
-      ->loadByProperties(['uuid' => $client_identifier]);
-
-    /** @var \Drupal\consumers\Entity\Consumer $client_drupal_entity */
-    $client_drupal_entity = reset($client_drupal_entities);
-    $secret = $client_drupal_entity->get('secret')->value;
-
-    // @todo check the grant type?
-
-    if ($client_drupal_entity->get('confidential')->value) {
-      return $this->passwordChecker->check($client_secret, $secret);
+    if (!$client_drupal_entity = $this->getClientDrupalEntity($client_identifier)) {
+      return FALSE;
     }
 
-    return FALSE;
+    // Determine whether the client is public. Note that if a client secret is
+    // provided it should be validated, even if the client is non-confidential.
+    // The client_credentials grant is specifically special-cased.
+    // @see https://datatracker.ietf.org/doc/html/rfc6749#section-4.4
+    if (!$client_drupal_entity->get('confidential')->value &&
+      !empty($client_secret) &&
+      $grant_type !== 'client_credentials') {
+      return TRUE;
+    }
+
+    // Check if a secret has been provided for this client and validate it.
+    $secret_field = $client_drupal_entity->get('secret');
+    return (!$secret_field->isEmpty())
+      ? $this->passwordChecker->check($client_secret, $client_drupal_entity->get('secret')->value)
+      : TRUE;
   }
 
 }

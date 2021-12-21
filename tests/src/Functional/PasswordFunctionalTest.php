@@ -18,11 +18,13 @@ class PasswordFunctionalTest extends TokenBearerFunctionalTestBase {
    * Test the valid Password grant.
    */
   public function testPasswordGrant() {
+    $this->client->set('confidential', FALSE);
+    $this->client->set('secret', NULL)->save();
     // 1. Test the valid request.
     $valid_payload = [
       'grant_type' => 'password',
       'client_id' => $this->client->uuid(),
-      'client_secret' => $this->clientSecret,
+      // This is a public client. PKCE and secrets are tested elsewhere.
       'username' => $this->user->getAccountName(),
       'password' => $this->user->pass_raw,
       'scope' => $this->scope,
@@ -147,6 +149,12 @@ class PasswordFunctionalTest extends TokenBearerFunctionalTestBase {
       $this->assertSame($value['error'], $parsed_response['error'], sprintf('Correct error code %s for %s.', $value['error'], $key));
       $this->assertSame($value['code'], $response->getStatusCode(), sprintf('Correct status code %d for %s.', $value['code'], $key));
     }
+    // Test sending an invalid secret; this is a public client, so it's not
+    // required, but demonstrates the secret is validated when sent.
+    $this->client->set('confidential', FALSE);
+    $payload_with_invalid_secret = ['client_secret' => 'invalid'] + $valid_payload;
+    $response = $this->post($this->url, $payload_with_invalid_secret);
+    $this->assertEquals(401, $response->getStatusCode());
   }
 
 }
