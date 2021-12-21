@@ -62,21 +62,24 @@ class ClientRepository implements ClientRepositoryInterface {
     if (!$client_drupal_entity = $this->getClientDrupalEntity($client_identifier)) {
       return FALSE;
     }
+    $secret_field = $client_drupal_entity->get('secret');
 
     // Determine whether the client is public. Note that if a client secret is
     // provided it should be validated, even if the client is non-confidential.
     // The client_credentials grant is specifically special-cased.
     // @see https://datatracker.ietf.org/doc/html/rfc6749#section-4.4
     if (!$client_drupal_entity->get('confidential')->value &&
-      !empty($client_secret) &&
+      $secret_field->isEmpty() &&
+      empty($client_secret) &&
       $grant_type !== 'client_credentials') {
       return TRUE;
     }
 
     // Check if a secret has been provided for this client and validate it.
-    $secret_field = $client_drupal_entity->get('secret');
+    // @see https://datatracker.ietf.org/doc/html/rfc6749#section-3.2.1
     return (!$secret_field->isEmpty())
-      ? $this->passwordChecker->check($client_secret, $client_drupal_entity->get('secret')->value)
+      // The client secret may be NULL; it fails validation without checking.
+      ? $client_secret && $this->passwordChecker->check($client_secret, $client_drupal_entity->get('secret')->value)
       : TRUE;
   }
 
