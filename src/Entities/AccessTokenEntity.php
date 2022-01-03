@@ -42,7 +42,7 @@ class AccessTokenEntity implements AccessTokenEntityInterface {
       ->canOnlyBeUsedAfter($now)
       ->expiresAt($this->getExpiryDateTime())
       ->relatedTo($this->getUserIdentifier())
-      ->withClaim('scopes', $this->getScopes());
+      ->withClaim('scope', $this->getScopes());
 
     foreach ($private_claims as $claim_name => $value) {
       $builder->withClaim($claim_name, $value);
