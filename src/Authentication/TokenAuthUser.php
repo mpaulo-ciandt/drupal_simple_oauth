@@ -663,6 +663,13 @@ class TokenAuthUser implements TokenAuthUserInterface {
   /**
    * {@inheritdoc}
    */
+  public function setIsDefaultTranslation(bool $is_default_translation = NULL) {
+    return $this->subject->setIsDefaultTranslation($is_default_translation);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function isDefaultTranslation() {
     return $this->subject->isDefaultTranslation();
   }
