@@ -83,50 +83,37 @@ class RefreshFunctionalTest extends TokenBearerFunctionalTestBase {
     $this->assertSame('invalid_request', $parsed_response['error']);
   }
 
-  /**
-   * Test invalid Refresh grant.
-   */
-  public function testMissingRefreshGrant() {
-    $valid_payload = [
-      'grant_type' => 'refresh_token',
-      'client_id' => $this->client->uuid(),
-      'client_secret' => $this->clientSecret,
-      'refresh_token' => $this->refreshToken,
-      'scope' => $this->scope,
-    ];
-
-    $data = [
+  public function missingRefreshGrantProvider() {
+    return [
       'grant_type' => [
-        'error' => 'invalid_grant',
-        'code' => 400,
+        'grant_type',
+        'invalid_grant',
+        400,
       ],
       'client_id' => [
-        'error' => 'invalid_request',
-        'code' => 400,
+        'client_id',
+        'invalid_request',
+        400,
       ],
       'client_secret' => [
-        'error' => 'invalid_client',
-        'code' => 401,
+        'client_secret',
+        'invalid_client',
+        401,
       ],
       'refresh_token' => [
-        'error' => 'invalid_request',
-        'code' => 400,
+        'refresh_token',
+        'invalid_request',
+        400,
       ],
     ];
-    foreach ($data as $key => $value) {
-      $invalid_payload = $valid_payload;
-      unset($invalid_payload[$key]);
-      $response = $this->post($this->url, $invalid_payload);
-      $parsed_response = Json::decode((string) $response->getBody());
-      $this->assertSame($value['error'], $parsed_response['error'], sprintf('Correct error code %s for %s.', $value['error'], $key));
-      $this->assertSame($value['code'], $response->getStatusCode(), sprintf('Correct status code %d for %s.', $value['code'], $key));
-    }
   }
 
   /**
    * Test invalid Refresh grant.
+   *
+   * @dataProvider missingRefreshGrantProvider
    */
-  public function testInvalidRefreshGrant() {
+  public function testMissingRefreshGrant(string $key, string $error, int $code) {
     $valid_payload = [
       'grant_type' => 'refresh_token',
       'client_id' => $this->client->uuid(),
@@ -135,32 +122,59 @@ class RefreshFunctionalTest extends TokenBearerFunctionalTestBase {
       'scope' => $this->scope,
     ];
 
-    $data = [
+    $invalid_payload = $valid_payload;
+    unset($invalid_payload[$key]);
+    $response = $this->post($this->url, $invalid_payload);
+    $parsed_response = Json::decode((string) $response->getBody());
+    $this->assertSame($error, $parsed_response['error'], sprintf('Correct error code %s', $error));
+    $this->assertSame($code, $response->getStatusCode(), sprintf('Correct status code %d', $code));
+  }
+
+  public function invalidRefreshProvider() {
+    return [
       'grant_type' => [
-        'error' => 'invalid_grant',
-        'code' => 400,
+        'grant_type',
+        'invalid_grant',
+        400,
       ],
       'client_id' => [
-        'error' => 'invalid_client',
-        'code' => 401,
+        'client_id',
+        'invalid_client',
+        401,
       ],
       'client_secret' => [
-        'error' => 'invalid_client',
-        'code' => 401,
+        'client_secret',
+        'invalid_client',
+        401,
       ],
       'refresh_token' => [
-        'error' => 'invalid_request',
-        'code' => 401,
+        'refresh_token',
+        'invalid_request',
+        401,
       ],
     ];
-    foreach ($data as $key => $value) {
-      $invalid_payload = $valid_payload;
-      $invalid_payload[$key] = $this->getRandomGenerator()->string();
-      $response = $this->post($this->url, $invalid_payload);
-      $parsed_response = Json::decode((string) $response->getBody());
-      $this->assertSame($value['error'], $parsed_response['error'], sprintf('Correct error code %s for %s.', $value['error'], $key));
-      $this->assertSame($value['code'], $response->getStatusCode(), sprintf('Correct status code %d for %s.', $value['code'], $key));
-    }
+  }
+
+  /**
+   * Test invalid Refresh grant.
+   *
+   * @dataProvider invalidRefreshProvider
+   */
+  public function testInvalidRefreshGrant(string $key, string $error, int $code) {
+    $valid_payload = [
+      'grant_type' => 'refresh_token',
+      'client_id' => $this->client->uuid(),
+      'client_secret' => $this->clientSecret,
+      'refresh_token' => $this->refreshToken,
+      'scope' => $this->scope,
+    ];
+
+    $invalid_payload = $valid_payload;
+    $invalid_payload[$key] = $this->getRandomGenerator()->string(8, TRUE);
+    $response = $this->post($this->url, $invalid_payload);
+    $parsed_response = Json::decode((string) $response->getBody());
+    $this->assertSame($error, $parsed_response['error'], sprintf('Correct error code %s', $error));
+    $this->assertSame($code, $response->getStatusCode(), sprintf('Correct status code %d', $code));
   }
 
 }
