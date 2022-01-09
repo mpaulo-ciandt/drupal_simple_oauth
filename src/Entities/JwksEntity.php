@@ -26,6 +26,7 @@ class JwksEntity {
         $json_data = [
           'keys' => [
             [
+              'kid' => openssl_digest($key_info['key'], 'sha1'),
               'kty' => 'RSA',
               'n' => rtrim(str_replace(['+', '/'], ['-', '_'], base64_encode($key_info['rsa']['n'])), '='),
               'e' => rtrim(str_replace(['+', '/'], ['-', '_'], base64_encode($key_info['rsa']['e'])), '='),
