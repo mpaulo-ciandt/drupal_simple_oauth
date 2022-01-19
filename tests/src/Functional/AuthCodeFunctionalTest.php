@@ -196,6 +196,53 @@ class AuthCodeFunctionalTest extends TokenBearerFunctionalTestBase {
     $response = $this->postGrantedCodeWithScopes($code, $this->scope);
     $this->assertValidTokenResponse($response, TRUE);
 
+    // 5. Ensure codes cannot be re-used.
+    $response = $this->postGrantedCodeWithScopes($code, $this->scope);
+    $this->assertEquals(400, $response->getStatusCode());
+  }
+
+  /**
+   * Test confidential clients enforce a client secret.
+   */
+  public function testConfidentialAuthCodeGrant() {
+    $this->client->set('confidential', TRUE)->save();
+    $valid_params = [
+      'response_type' => 'code',
+      'client_id' => $this->client->uuid(),
+      'client_secret' => $this->clientSecret,
+      'redirect_uri' => Url::fromRoute('oauth2_token.test_token', [], [
+        'absolute' => TRUE,
+      ])->toString(),
+    ];
+    // 1. Anonymous request invites the user to log in.
+    $this->drupalGet($this->authorizeUrl->toString(), [
+      'query' => $valid_params,
+    ]);
+    $assert_session = $this->assertSession();
+    $assert_session->buttonExists('Log in');
+
+    // 2. Log the user in and try again.
+    $this->drupalLogin($this->user);
+    $this->drupalGet($this->authorizeUrl->toString(), [
+      'query' => $valid_params,
+    ]);
+    $this->assertGrantForm();
+
+    // 3. Grant access by submitting the form and get the code back.
+    $this->drupalPostForm($this->authorizeUrl, [], 'Grant', [
+      'query' => $valid_params,
+    ]);
+    // Store the code for the second part of the flow.
+    $code = $this->getAndValidateCodeFromResponse();
+
+    // 4. Send a request without a client secret.
+    $response = $this->postGrantedCodeWithScopes($code, $this->scope, FALSE);
+    $this->assertEquals(401, $response->getStatusCode());
+
+    // 5. Confidential clients still work when passing a secret.
+    $response = $this->postGrantedCodeWithScopes($code, $this->scope);
+    $this->assertValidTokenResponse($response, TRUE);
+
     // Do a second authorize request, the client is now remembered and the user
     // does not need to confirm again.
     $this->drupalGet($this->authorizeUrl->toString(), [
