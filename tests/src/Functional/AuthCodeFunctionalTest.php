@@ -111,11 +111,11 @@ class AuthCodeFunctionalTest extends TokenBearerFunctionalTestBase {
     $code = $this->getAndValidateCodeFromResponse();
 
     // 4. Send the code to get the access token.
-    $response = $this->postGrantedCodeWithScopes($code, $this->scope, FALSE);
+    $response = $this->postGrantedCodeWithScopes($code, $this->scope);
     $this->assertValidTokenResponse($response, TRUE);
 
     // 5. Ensure codes cannot be re-used.
-    $response = $this->postGrantedCodeWithScopes($code, $this->scope, FALSE);
+    $response = $this->postGrantedCodeWithScopes($code, $this->scope);
     $this->assertEquals(400, $response->getStatusCode());
   }
 
