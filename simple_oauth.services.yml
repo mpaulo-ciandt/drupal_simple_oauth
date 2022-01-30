@@ -49,7 +49,7 @@ services:
     arguments: [ '@entity_type.manager' ]
   simple_oauth.repositories.user:
     class: Drupal\simple_oauth\Repositories\UserRepository
-    arguments: [ '@user.auth' ]
+    arguments: [ '@user.auth', '@entity_type.manager', '@flood', '@config.factory']
   simple_oauth.repositories.access_token:
     class: Drupal\simple_oauth\Repositories\AccessTokenRepository
     arguments: [ '@entity_type.manager', '@serializer' ]
