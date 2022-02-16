@@ -51,14 +51,14 @@ class UserRepository implements UserRepositoryInterface {
     $user = $this->entityTypeManager->getStorage('user')->load($uid);
 
     if (!$user instanceof UserInterface) {
-        return NULL;
+      return NULL;
     }
 
     if ($user->isBlocked()) {
-        $hint = $this->t('The username %name has not been activated or is blocked.', ['%name' => $user->getDisplayName()]);
-        $hint = strip_tags($hint);
+      $hint = $this->t('The username %name has not been activated or is blocked.', ['%name' => $user->getDisplayName()]);
+      $hint = strip_tags($hint);
 
-        throw OAuthServerException::accessDenied($hint);
+      throw OAuthServerException::accessDenied($hint);
     }
 
     $user = new UserEntity();
