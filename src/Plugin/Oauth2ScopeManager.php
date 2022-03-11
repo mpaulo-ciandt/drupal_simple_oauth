@@ -1,0 +1,241 @@
+<?php
+
+namespace Drupal\simple_oauth\Plugin;
+
+use Drupal\Component\Plugin\Exception\PluginException;
+use Drupal\Core\Cache\CacheBackendInterface;
+use Drupal\Core\Extension\ModuleHandlerInterface;
+use Drupal\Core\Language\LanguageManagerInterface;
+use Drupal\Core\Plugin\DefaultPluginManager;
+use Drupal\Core\Plugin\Discovery\ContainerDerivativeDiscoveryDecorator;
+use Drupal\Core\Plugin\Discovery\YamlDiscovery;
+use Drupal\Core\Plugin\Factory\ContainerFactory;
+use Drupal\Core\StringTranslation\StringTranslationTrait;
+use Drupal\user\PermissionHandlerInterface;
+
+/**
+ * Provides a plugin manager for static OAuth2 scopes.
+ *
+ * Modules can define scopes in an MODULE_NAME.oauth2_scopes.yml file.
+ * Each scope has the following structure:
+ * @code
+ *  MACHINE_NAME:
+ *    label: STRING (required)
+ *    description: STRING
+ *    umbrella: BOOLEAN (required)
+ *    grant_types: [ (required)
+ *      GRANT_TYPE_PLUGIN_ID: (only known grant types)
+ *        status: BOOLEAN
+ *        description: STRING
+ *    ]
+ *    parent: STRING
+ *    permission: STRING (required if umbrella is FALSE)
+ * @endcode
+ */
+class Oauth2ScopeManager extends DefaultPluginManager implements Oauth2ScopeManagerInterface {
+
+  use StringTranslationTrait;
+
+  /**
+   * {@inheritdoc}
+   */
+  protected $defaults = [
+    'class' => Oauth2Scope::class,
+  ];
+
+  /**
+   * The plugin instances.
+   *
+   * @var array
+   */
+  protected array $instances = [];
+
+  /**
+   * The grant plugin manager.
+   *
+   * @var \Drupal\simple_oauth\Plugin\Oauth2GrantManagerInterface
+   */
+  protected Oauth2GrantManagerInterface $grantManager;
+
+  /**
+   * The permission handler.
+   *
+   * @var \Drupal\user\PermissionHandlerInterface
+   */
+  protected PermissionHandlerInterface $permissionHandler;
+
+  /**
+   * Constructs a Oauth2ScopeManager object.
+   *
+   * @param \Drupal\Core\Extension\ModuleHandlerInterface $module_handler
+   *   The module handler.
+   * @param \Drupal\Core\Cache\CacheBackendInterface $cache_backend
+   *   Cache backend instance to use.
+   * @param \Drupal\Core\Language\LanguageManagerInterface $language_manager
+   *   The language manager.
+   * @param \Drupal\simple_oauth\Plugin\Oauth2GrantManagerInterface $grant_manager
+   *   The plugin.manager.oauth2_grant.processor service.
+   * @param \Drupal\user\PermissionHandlerInterface $permission_handler
+   *   The permission handler.
+   */
+  public function __construct(
+    ModuleHandlerInterface $module_handler,
+    CacheBackendInterface $cache_backend,
+    LanguageManagerInterface $language_manager,
+    Oauth2GrantManagerInterface $grant_manager,
+    PermissionHandlerInterface $permission_handler
+  ) {
+    // Skip calling the parent constructor, since that assumes annotation-based
+    // discovery.
+    $this->factory = new ContainerFactory($this, Oauth2ScopePluginInterface::class);
+    $this->moduleHandler = $module_handler;
+    $this->alterInfo('oauth2_scope_info');
+    $this->setCacheBackend($cache_backend, 'oauth2_scope_plugins:' . $language_manager->getCurrentLanguage()->getId(), ['oauth2_scope_plugins']);
+    $this->grantManager = $grant_manager;
+    $this->permissionHandler = $permission_handler;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function getDiscovery() {
+    if (!isset($this->discovery)) {
+      $yaml_discovery = new YamlDiscovery('oauth2_scopes', $this->moduleHandler->getModuleDirectories());
+      $yaml_discovery
+        ->addTranslatableProperty('label')
+        ->addTranslatableProperty('description');
+      $this->discovery = new ContainerDerivativeDiscoveryDecorator($yaml_discovery);
+    }
+    return $this->discovery;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function findDefinitions() {
+    $definitions = parent::findDefinitions();
+    $this->validateParent($definitions);
+    return $definitions;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getDefinitions() {
+    $definitions = parent::getDefinitions();
+    ksort($definitions);
+    return $definitions;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function processDefinition(&$definition, $plugin_id) {
+    parent::processDefinition($definition, $plugin_id);
+
+    // Required properties.
+    foreach (['label', 'grant_types'] as $required_property) {
+      if (empty($definition[$required_property])) {
+        throw new PluginException(sprintf('OAuth2 scope plugin "%s" must define the "%s" property.', $plugin_id, $required_property));
+      }
+    }
+    if (!isset($definition['umbrella'])) {
+      throw new PluginException(sprintf('OAuth2 scope plugin "%s" must define the "umbrella" property.', $plugin_id));
+    }
+    if (!$definition['umbrella']) {
+      if (empty($definition['permission'])) {
+        throw new PluginException(sprintf('OAuth2 scope plugin "%s" must define the "permission" property when umbrella is set to FALSE.', $plugin_id));
+      }
+      // Permission needs to exist.
+      $permissions = $this->permissionHandler->getPermissions();
+      if (!array_key_exists($definition['permission'], $permissions)) {
+        throw new PluginException(sprintf('OAuth2 scope plugin "%s" permission "%s" is undefined.', $plugin_id, $definition['permission']));
+      }
+      if (!empty($definition['parent']) && $definition['parent'] === $plugin_id) {
+        throw new PluginException(sprintf('OAuth2 scope plugin "%s" parent reference to itself is not allowed.', $plugin_id));
+      }
+    }
+
+    $grant_plugin_definitions = $this->grantManager->getDefinitions();
+    foreach ($definition['grant_types'] as $grant_type_key => $grant_type) {
+      // Grant type plugin needs to exist.
+      if (!array_key_exists($grant_type_key, $grant_plugin_definitions)) {
+        throw new PluginException(sprintf('OAuth2 scope plugin "%s" grant type "%s" is undefined.', $plugin_id, $grant_type_key));
+      }
+      // Required properties.
+      foreach (['status', 'description'] as $property) {
+        if (empty($grant_type[$property])) {
+          throw new PluginException(sprintf('OAuth2 scope plugin "%s" grant type must define the "%s" property.', $plugin_id, $property));
+        }
+        // Make grant type description translatable.
+        if ($property === 'description') {
+          $definition['grant_types'][$grant_type_key][$property] = $this->t($grant_type[$property], [], ['context' => 'grant_type']);
+        }
+      }
+    }
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getInstance(array $options) {
+    $plugin_id = $options['id'];
+
+    if (!isset($this->instances[$plugin_id])) {
+      $this->instances[$plugin_id] = $this->createInstance($plugin_id);
+    }
+
+    return $this->instances[$plugin_id];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getInstances(array $ids = NULL): array {
+    $instances = [];
+
+    if (empty($ids)) {
+      $ids = array_keys($this->getDefinitions());
+    }
+
+    foreach ($ids as $plugin_id) {
+      if (!isset($this->instances[$plugin_id])) {
+        $this->instances[$plugin_id] = $this->createInstance($plugin_id);
+      }
+      $instances[$plugin_id] = $this->instances[$plugin_id];
+    }
+
+    return $instances;
+  }
+
+  /**
+   * Validates the parent property.
+   *
+   * @param array $definitions
+   *   The plugin definitions.
+   *
+   * @throws \Drupal\Component\Plugin\Exception\PluginException
+   */
+  protected function validateParent(array $definitions): void {
+    $hierarchy = [];
+
+    // Collect parent references.
+    foreach ($definitions as $plugin_id => $definition) {
+      if (!empty($definition['parent'])) {
+        $hierarchy[$plugin_id] = $definition['parent'];
+      }
+    }
+
+    // Recursive parent reference is not allowed.
+    foreach ($definitions as $plugin_id => $definition) {
+      if (
+        !empty($definition['parent']) &&
+        !empty($hierarchy[$definition['parent']]) &&
+        $hierarchy[$definition['parent']] === $plugin_id
+      ) {
+        throw new PluginException(sprintf('OAuth2 scope plugin "%s" has a recursive parent reference.', $plugin_id));
+      }
+    }
+  }
+
+}

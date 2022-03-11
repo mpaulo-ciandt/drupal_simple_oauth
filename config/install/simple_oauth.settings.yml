@@ -1,3 +1,4 @@
+scope_provider: Drupal\simple_oauth\Entity\Oauth2ScopeEntityAdapter
 access_token_expiration: 300
 authorization_code_expiration: 300
 refresh_token_expiration: 1209600

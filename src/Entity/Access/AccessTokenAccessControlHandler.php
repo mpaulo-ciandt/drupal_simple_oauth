@@ -1,6 +1,6 @@
 <?php
 
-namespace Drupal\simple_oauth;
+namespace Drupal\simple_oauth\Entity\Access;
 
 use Drupal\consumers\AccessControlHandler;
 

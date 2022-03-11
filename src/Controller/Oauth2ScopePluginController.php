@@ -1,0 +1,189 @@
+<?php
+
+namespace Drupal\simple_oauth\Controller;
+
+use Drupal\Component\Render\MarkupInterface;
+use Drupal\Core\Controller\ControllerBase;
+use Drupal\Core\Render\RendererInterface;
+use Drupal\Core\Url;
+use Drupal\simple_oauth\Plugin\Oauth2ScopeManagerInterface;
+use Symfony\Component\DependencyInjection\ContainerInterface;
+
+/**
+ * Defines a controller for the static scopes.
+ */
+class Oauth2ScopePluginController extends ControllerBase {
+
+  /**
+   * The scope plugin manager.
+   *
+   * @var \Drupal\simple_oauth\Plugin\Oauth2ScopeManagerInterface
+   */
+  protected Oauth2ScopeManagerInterface $scopeManager;
+
+  /**
+   * The renderer.
+   *
+   * @var \Drupal\Core\Render\RendererInterface
+   */
+  protected RendererInterface $renderer;
+
+  /**
+   * Oauth2ScopePluginController constructor.
+   *
+   * @param \Drupal\simple_oauth\Plugin\Oauth2ScopeManagerInterface $oauth2_scope_manager
+   *   The scope plugin manager.
+   * @param \Drupal\Core\Render\RendererInterface $renderer
+   *   The renderer.
+   */
+  public function __construct(Oauth2ScopeManagerInterface $oauth2_scope_manager, RendererInterface $renderer) {
+    $this->scopeManager = $oauth2_scope_manager;
+    $this->renderer = $renderer;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public static function create(ContainerInterface $container) {
+    return new static(
+      $container->get('plugin.manager.oauth2.scope'),
+      $container->get('renderer')
+    );
+  }
+
+  /**
+   * Provides the listing page for the static scopes (YAML).
+   *
+   * @return array
+   *   A render array as expected by
+   *   \Drupal\Core\Render\RendererInterface::render().
+   */
+  public function listing(): array {
+    $build['table'] = [
+      '#type' => 'table',
+      '#header' => [
+        'label' => $this->t('Label'),
+        'description' => $this->t('Description'),
+        'operations' => $this->t('Operations'),
+      ],
+      '#title' => $this->t('Scopes'),
+      '#rows' => [],
+      '#empty' => $this->t('There are no scopes yet.'),
+    ];
+
+    foreach ($this->scopeManager->getDefinitions() as $plugin_definition) {
+      $row['label'] = $plugin_definition['label'];
+      $row['description'] = $plugin_definition['description'];
+      $row['operations']['data'] = [
+        '#type' => 'operations',
+        '#links' => [
+          'view' => [
+            'title' => $this->t('View'),
+            'url' => Url::fromRoute('plugin.oauth2_scope.view', ['plugin_id' => $plugin_definition['id']]),
+          ],
+        ],
+      ];
+      $build['table']['#rows'][$plugin_definition['id']] = $row;
+    }
+
+    $build['pager'] = [
+      '#type' => 'pager',
+    ];
+
+    return $build;
+  }
+
+  /**
+   * Provides the view page for the static scope (YAML).
+   *
+   * @return array
+   *   A render array as expected by
+   *   \Drupal\Core\Render\RendererInterface::render().
+   *
+   * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
+   */
+  public function view($plugin_id): array {
+    $plugin_definition = $this->scopeManager->getDefinition($plugin_id);
+
+    $build = [
+      '#type' => 'table',
+      '#header' => [
+        'key' => $this->t('Key'),
+        'value' => $this->t('Value'),
+      ],
+      '#rows' => [
+        'id' => [
+          'key' => 'id',
+          'value' => $plugin_definition['id'],
+        ],
+        'label' => [
+          'key' => 'label',
+          'value' => $plugin_definition['label'],
+        ],
+        'description' => [
+          'key' => 'description',
+          'value' => $plugin_definition['description'],
+        ],
+        'grant_types' => [
+          'key' => 'grant_types',
+        ],
+      ],
+    ];
+
+    foreach ($plugin_definition['grant_types'] as $grant_type_key => $grant_type) {
+      $build['#rows'][$grant_type_key] = [
+        'key' => [
+          'data' => [
+            '#prefix' => $this->getIndentation(),
+            '#markup' => $grant_type_key,
+          ],
+        ],
+      ];
+      foreach (['status', 'description'] as $property) {
+        $build['#rows']["{$grant_type_key}_{$property}"] = [
+          'key' => [
+            'data' => [
+              '#prefix' => $this->getIndentation(2),
+              '#markup' => $property,
+            ],
+          ],
+          'value' => $grant_type[$property],
+        ];
+      }
+    }
+
+    $build['#rows']['umbrella'] = [
+      'key' => 'umbrella',
+      'value' => $plugin_definition['umbrella'] ? 'TRUE' : 'FALSE',
+    ];
+    $build['#rows']['parent'] = [
+      'key' => 'parent',
+      'value' => $plugin_definition['parent'],
+    ];
+    $build['#rows']['permission'] = [
+      'key' => 'permission',
+      'value' => $plugin_definition['permission'],
+    ];
+
+    return $build;
+  }
+
+  /**
+   * Get the rendered indentation.
+   *
+   * @param int $depth
+   *   The depth to indent.
+   *
+   * @return \Drupal\Component\Render\MarkupInterface
+   *   Returns the rendered indentation.
+   */
+  protected function getIndentation(int $depth = 1): MarkupInterface {
+    $indentation = [
+      '#theme' => 'indentation',
+      '#size' => $depth,
+    ];
+
+    return $this->renderer->render($indentation);
+  }
+
+}

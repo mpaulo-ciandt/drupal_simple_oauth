@@ -15,10 +15,66 @@ simple_oauth.oauth2_token.bundle.*:
       type: boolean
       label: 'Locked'
 
+simple_oauth.oauth2_scope.*:
+  type: config_entity
+  label: 'OAuth2 scope'
+  mapping:
+    id:
+      type: string
+      label: 'ID'
+    label:
+      type: label
+      label: 'Scope name'
+    description:
+      type: text
+      label: 'Description'
+    grant_types:
+      type: sequence
+      label: 'Grant types'
+      sequence:
+        type: grant_type.[%key]
+    umbrella:
+      type: boolean
+      label: 'Umbrella'
+    parent:
+      type: string
+      label: 'Parent'
+    permission:
+      type: string
+      label: 'Permission'
+    langcode:
+      type: string
+      label: 'Language code'
+
+grant_type.authorization_code:
+  type: grant_type.settings
+  label: 'Authorization code'
+
+grant_type.client_credentials:
+  type: grant_type.settings
+  label: 'Client credentials'
+
+grant_type.refresh_token:
+  type: grant_type.settings
+  label: 'Refresh Token'
+
+grant_type.settings:
+  type: mapping
+  mapping:
+    status:
+      type: boolean
+      label: 'Enabled'
+    description:
+      type: text
+      label: 'Description'
+
 simple_oauth.settings:
   type: config_object
   label: 'Simple OAuth Settings'
   mapping:
+    scope_provider:
+      type: string
+      label: 'Scope provider'
     access_token_expiration:
       type: integer
       label: 'Access Token Expiration Time'

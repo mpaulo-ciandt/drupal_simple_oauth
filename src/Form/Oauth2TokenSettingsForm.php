@@ -1,12 +1,14 @@
 <?php
 
-namespace Drupal\simple_oauth\Entity\Form;
+namespace Drupal\simple_oauth\Form;
 
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Messenger\MessengerInterface;
 use Drupal\Core\Url;
+use Drupal\simple_oauth\Entity\Oauth2ScopeEntityAdapter;
+use Drupal\simple_oauth\Plugin\Oauth2ScopePluginAdapter;
 use Drupal\simple_oauth\Service\Filesystem\FileSystemChecker;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
@@ -53,7 +55,7 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
    * @param \Symfony\Component\DependencyInjection\ContainerInterface $container
    *   The container.
    *
-   * @return \Drupal\simple_oauth\Entity\Form\Oauth2TokenSettingsForm
+   * @return \Drupal\simple_oauth\Form\Oauth2TokenSettingsForm
    *   The form.
    */
   public static function create(ContainerInterface $container) {
@@ -90,16 +92,17 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
    *   The current state of the form.
    */
   public function submitForm(array &$form, FormStateInterface $form_state) {
-    $settings = $this->config('simple_oauth.settings');
-    $settings->set('access_token_expiration', $form_state->getValue('access_token_expiration'));
-    $settings->set('authorization_code_expiration', $form_state->getValue('authorization_code_expiration'));
-    $settings->set('refresh_token_expiration', $form_state->getValue('refresh_token_expiration'));
-    $settings->set('token_cron_batch_size', $form_state->getValue('token_cron_batch_size'));
-    $settings->set('public_key', $form_state->getValue('public_key'));
-    $settings->set('private_key', $form_state->getValue('private_key'));
-    $settings->set('remember_clients', $form_state->getValue('remember_clients'));
-    $settings->set('use_implicit', $form_state->getValue('use_implicit'));
-    $settings->save();
+    $this->config('simple_oauth.settings')
+      ->set('scope_provider', $form_state->getValue('scope_provider'))
+      ->set('access_token_expiration', $form_state->getValue('access_token_expiration'))
+      ->set('authorization_code_expiration', $form_state->getValue('authorization_code_expiration'))
+      ->set('refresh_token_expiration', $form_state->getValue('refresh_token_expiration'))
+      ->set('token_cron_batch_size', $form_state->getValue('token_cron_batch_size'))
+      ->set('public_key', $form_state->getValue('public_key'))
+      ->set('private_key', $form_state->getValue('private_key'))
+      ->set('remember_clients', $form_state->getValue('remember_clients'))
+      ->set('use_implicit', $form_state->getValue('use_implicit'))
+      ->save();
     parent::submitForm($form, $form_state);
   }
 
@@ -116,6 +119,14 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
    */
   public function buildForm(array $form, FormStateInterface $form_state) {
     $config = $this->config('simple_oauth.settings');
+    $form['scope_provider'] = [
+      '#type' => 'select',
+      '#title' => $this->t('Scope provider'),
+      '#description' => $this->t('The dynamic scope provider makes use of config entity; which makes it possible to manage the scopes via the UI. The static scope provider makes use of YAML files across modules; which makes it possible to apply static analysis.'),
+      '#options' => $this->getScopeProviderOptions(),
+      '#required' => TRUE,
+      '#default_value' => $config->get('scope_provider'),
+    ];
     $form['access_token_expiration'] = [
       '#type' => 'number',
       '#title' => $this->t('Access token expiration time'),
@@ -233,6 +244,19 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
         $form_state->setError($element, $this->t('The %field file at the specified location is not readable.', ['%field' => $element['#title']]));
       }
     }
+  }
+
+  /**
+   * Get the scope provider select options.
+   *
+   * @return string[]
+   *   Returns the options.
+   */
+  protected function getScopeProviderOptions(): array {
+    return [
+      Oauth2ScopeEntityAdapter::class => 'Dynamic (Entity)',
+      Oauth2ScopePluginAdapter::class => 'Static (YAML)',
+    ];
   }
 
 }

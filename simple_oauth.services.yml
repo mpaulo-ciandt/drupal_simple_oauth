@@ -64,6 +64,12 @@ services:
     arguments:
       - '@Drupal\simple_oauth\OpenIdConnect\UserIdentityProvider'
       - '@OpenIDConnectServer\ClaimExtractor'
+  simple_oauth.oauth2_scope.provider.factory:
+    class: Drupal\simple_oauth\Oauth2ScopeProviderFactory
+    arguments: [ '@config.factory', '@class_resolver' ]
+  simple_oauth.oauth2_scope.provider:
+    class: Drupal\simple_oauth\Oauth2ScopeProvider
+    factory: [ '@simple_oauth.oauth2_scope.provider.factory', 'get' ]
   plugin.manager.oauth2_grant.processor:
     class: Drupal\simple_oauth\Plugin\Oauth2GrantManager
     parent: default_plugin_manager
@@ -74,6 +80,9 @@ services:
       - '@simple_oauth.repositories.refresh_token'
       - '@config.factory'
       - '@simple_oauth.server.response_type'
+  plugin.manager.oauth2.scope:
+    class: Drupal\simple_oauth\Plugin\Oauth2ScopeManager
+    arguments: [ '@module_handler', '@cache.discovery', '@language_manager', '@plugin.manager.oauth2_grant.processor', '@user.permissions' ]
   simple_oauth.expired_collector:
     class: Drupal\simple_oauth\ExpiredCollector
     arguments: [ '@entity_type.manager', '@datetime.time' ]

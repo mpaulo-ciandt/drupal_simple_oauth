@@ -8,6 +8,8 @@
 use Drupal\Core\Config\FileStorage;
 use Drupal\Core\Field\BaseFieldDefinition;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\simple_oauth\Entity\Oauth2ScopeEntityAdapter;
+use Drupal\simple_oauth\Plugin\Oauth2GrantManager;
 
 /**
  * Define the default batch size.
@@ -115,4 +117,28 @@ function simple_oauth_update_8501(&$sandbox) {
     ->getEditable('simple_oauth.settings');
   $config->set('disable_openid_connect', FALSE);
   $config->save();
+}
+
+/**
+ * Set default value for the scope provider to dynamic (entity).
+ */
+function simple_oauth_update_8601(&$sandbox) {
+  $config = \Drupal::configFactory()
+    ->getEditable('simple_oauth.settings');
+  $config
+    ->set('scope_provider', Oauth2ScopeEntityAdapter::class)
+    ->save();
+}
+
+/**
+ * Enable all grant types for existing consumers.
+ */
+function simple_oauth_update_8602(&$sandbox) {
+  $consumers = \Drupal::entityTypeManager()->getStorage('consumer')->loadMultiple();
+  $grant_types = array_keys(Oauth2GrantManager::getAvailablePluginsAsOptions());
+  foreach ($consumers as $consumer) {
+    $consumer
+      ->set('grant_types', $grant_types)
+      ->save();
+  }
 }

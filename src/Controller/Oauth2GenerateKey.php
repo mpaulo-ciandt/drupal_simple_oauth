@@ -7,7 +7,7 @@ use Drupal\Core\Ajax\InvokeCommand;
 use Drupal\Core\Ajax\OpenModalDialogCommand;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Form\FormBuilderInterface;
-use Drupal\simple_oauth\Entity\Form\Oauth2GenerateKeyForm;
+use Drupal\simple_oauth\Form\Oauth2GenerateKeyForm;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;
 

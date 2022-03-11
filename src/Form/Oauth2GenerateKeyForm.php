@@ -1,6 +1,6 @@
 <?php
 
-namespace Drupal\simple_oauth\Entity\Form;
+namespace Drupal\simple_oauth\Form;
 
 use Drupal\Core\Ajax\AjaxResponse;
 use Drupal\Core\Ajax\CloseDialogCommand;
