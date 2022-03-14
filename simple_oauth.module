@@ -8,7 +8,9 @@
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Entity\EntityTypeInterface;
 use Drupal\Core\Field\BaseFieldDefinition;
+use Drupal\Core\Field\FieldItemList;
 use Drupal\Core\Field\FieldStorageDefinitionInterface;
+use Drupal\Core\Field\Plugin\Field\FieldWidget\UriWidget;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\consumers\Entity\Consumer;
@@ -191,6 +193,17 @@ function simple_oauth_form_consumer_form_alter(array &$form, FormStateInterface 
 }
 
 /**
+ * Implements hook_field_widget_form_alter().
+ */
+function simple_oauth_field_widget_form_alter(&$element, \Drupal\Core\Form\FormStateInterface $form_state, $context) {
+  assert($context['items'] instanceof FieldItemList);
+  if ($context['widget'] instanceof UriWidget && $context['items']->getFieldDefinition()->getTargetEntityTypeId() === 'consumer' && $context['items']->getName() === 'redirect') {
+    // Do not require URIs be URLs for redirect validation (e.g., native apps.)
+    $element['value']['#require_url'] = FALSE;
+  }
+}
+
+/**
  * Extra submit handler.
  *
  * @param array $form
@@ -221,7 +234,7 @@ function simple_oauth_consumers_list_alter(&$data, $context) {
     $entity = $context['entity'];
     $data['redirect'] = NULL;
     if ($redirect_url = $context['entity']->get('redirect')->value) {
-      $data['redirect'] = Link::fromTextAndUrl($redirect_url, Url::fromUri($redirect_url));
+      $data['redirect'] = $redirect_url;
     }
     $data['scopes'] = [
       'data' => ['#theme' => 'item_list', '#items' => []],
