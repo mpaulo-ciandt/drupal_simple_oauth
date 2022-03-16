@@ -110,7 +110,6 @@ class Oauth2ScopeManagerTest extends UnitTestCase {
   public function pluginExceptionsData(): array {
     $default_grant_types = [
       'authorization_code' => [
-        'status' => TRUE,
         'description' => 'Test authorization_code description',
       ],
     ];
@@ -129,36 +128,22 @@ class Oauth2ScopeManagerTest extends UnitTestCase {
         ],
         'plugin_id' => 'required_grant_types',
       ],
+      'undefined_grant_type' => [
+        'definition' => [
+          'label' => 'undefined:grant_type',
+          'grant_types' => [
+            'undefined_grant_type',
+          ],
+          'umbrella' => TRUE,
+        ],
+        'plugin_id' => 'undefined_grant_type',
+      ],
       'required_umbrella' => [
         'definition' => [
           'label' => 'required:umbrella',
           'grant_types' => $default_grant_types,
         ],
         'plugin_id' => 'required_umbrella',
-      ],
-      'required_grant_type_status' => [
-        'definition' => [
-          'label' => 'required:grant_type:status',
-          'grant_types' => [
-            'authorization_code' => [
-              'description' => 'Test authorization_code description',
-            ],
-          ],
-          'umbrella' => TRUE,
-        ],
-        'plugin_id' => 'required_grant_type_status',
-      ],
-      'required_grant_type_description' => [
-        'definition' => [
-          'label' => 'required:grant_type:description',
-          'grant_types' => [
-            'authorization_code' => [
-              'status' => TRUE,
-            ],
-          ],
-          'umbrella' => TRUE,
-        ],
-        'plugin_id' => 'required_grant_type_description',
       ],
       'required_permission' => [
         'definition' => [
@@ -199,7 +184,6 @@ class Oauth2ScopeManagerTest extends UnitTestCase {
     $default_definition = [
       'grant_types' => [
         'authorization_code' => [
-          'status' => TRUE,
           'description' => 'Test authorization_code description',
         ],
       ],

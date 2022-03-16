@@ -25,7 +25,6 @@ use Drupal\user\PermissionHandlerInterface;
  *    umbrella: BOOLEAN (required)
  *    grant_types: [ (required)
  *      GRANT_TYPE_PLUGIN_ID: (only known grant types)
- *        status: BOOLEAN
  *        description: STRING
  *    ]
  *    parent: STRING
@@ -162,15 +161,9 @@ class Oauth2ScopeManager extends DefaultPluginManager implements Oauth2ScopeMana
       if (!array_key_exists($grant_type_key, $grant_plugin_definitions)) {
         throw new PluginException(sprintf('OAuth2 scope plugin "%s" grant type "%s" is undefined.', $plugin_id, $grant_type_key));
       }
-      // Required properties.
-      foreach (['status', 'description'] as $property) {
-        if (empty($grant_type[$property])) {
-          throw new PluginException(sprintf('OAuth2 scope plugin "%s" grant type must define the "%s" property.', $plugin_id, $property));
-        }
-        // Make grant type description translatable.
-        if ($property === 'description') {
-          $definition['grant_types'][$grant_type_key][$property] = $this->t($grant_type[$property], [], ['context' => 'grant_type']);
-        }
+      // Make grant type description translatable.
+      if (isset($grant_type['description'])) {
+        $definition['grant_types'][$grant_type_key]['description'] = $this->t($grant_type['description'], [], ['context' => 'grant_type']);
       }
     }
   }

@@ -4,10 +4,8 @@ static_scope_child:
   umbrella: false
   grant_types:
     authorization_code:
-      status: true
       description: 'Test authorization_code description'
     client_credentials:
-      status: true
       description: 'Test client_credentials description'
   parent: static_scope
   permission: 'debug simple_oauth tokens'
@@ -17,5 +15,4 @@ static_scope:
   umbrella: true
   grant_types:
     authorization_code:
-      status: true
       description: 'Test authorization_code description'

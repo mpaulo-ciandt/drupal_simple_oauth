@@ -50,7 +50,6 @@ class Oauth2ScopePluginManagerTest extends KernelTestBase {
         'umbrella' => TRUE,
         'grant_types' => [
           'authorization_code' => [
-            'status' => TRUE,
             'description' => 'Test authorization_code description',
           ],
         ],
@@ -63,11 +62,9 @@ class Oauth2ScopePluginManagerTest extends KernelTestBase {
         'umbrella' => FALSE,
         'grant_types' => [
           'authorization_code' => [
-            'status' => TRUE,
             'description' => 'Test authorization_code description',
           ],
           'client_credentials' => [
-            'status' => TRUE,
             'description' => 'Test client_credentials description',
           ],
         ],

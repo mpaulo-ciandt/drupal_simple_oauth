@@ -44,11 +44,9 @@ class Oauth2ScopePluginTest extends KernelTestBase {
     $scope = $this->oauth2ScopeManager->getInstance(['id' => 'static_scope_child']);
     $expected_grant_types = [
       'authorization_code' => [
-        'status' => TRUE,
         'description' => 'Test authorization_code description',
       ],
       'client_credentials' => [
-        'status' => TRUE,
         'description' => 'Test client_credentials description',
       ],
     ];
