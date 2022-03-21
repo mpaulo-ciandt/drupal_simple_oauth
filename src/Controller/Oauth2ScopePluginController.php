@@ -86,10 +86,6 @@ class Oauth2ScopePluginController extends ControllerBase {
       $build['table']['#rows'][$plugin_definition['id']] = $row;
     }
 
-    $build['pager'] = [
-      '#type' => 'pager',
-    ];
-
     return $build;
   }
 

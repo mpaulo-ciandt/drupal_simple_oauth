@@ -10,6 +10,22 @@ namespace Drupal\simple_oauth;
 interface Oauth2ScopeInterface {
 
   /**
+   * Get the scope id.
+   *
+   * @return string
+   *   Returns the scope id.
+   */
+  public function id();
+
+  /**
+   * Get the scope label.
+   *
+   * @return string
+   *   Returns the scope label.
+   */
+  public function label();
+
+  /**
    * Get the scope description.
    *
    * @return string

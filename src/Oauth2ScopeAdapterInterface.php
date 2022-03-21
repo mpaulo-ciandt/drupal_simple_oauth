@@ -13,7 +13,7 @@ interface Oauth2ScopeAdapterInterface {
    * @param string $id
    *   The scope id.
    *
-   * @return \Drupal\simple_oauth\Entity\Oauth2ScopeEntityInterface|\Drupal\simple_oauth\Plugin\Oauth2ScopePluginInterface|null
+   * @return \Drupal\simple_oauth\Oauth2ScopeInterface|null
    *   Returns the OAuth 2 scope.
    */
   public function load(string $id);
@@ -24,7 +24,7 @@ interface Oauth2ScopeAdapterInterface {
    * @param array|null $ids
    *   (optional) An array of scope IDs, or NULL to load all scopes.
    *
-   * @return array
+   * @return \Drupal\simple_oauth\Oauth2ScopeInterface[]
    *   Return scopes in an array.
    */
   public function loadMultiple(array $ids = NULL): array;

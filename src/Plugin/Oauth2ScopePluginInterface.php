@@ -9,22 +9,4 @@ use Drupal\simple_oauth\Oauth2ScopeInterface;
  *
  * @ingroup simple_oauth
  */
-interface Oauth2ScopePluginInterface extends Oauth2ScopeInterface {
-
-  /**
-   * Get the plugin id.
-   *
-   * @return string
-   *   Returns the plugin id.
-   */
-  public function id(): string;
-
-  /**
-   * Get the plugin label.
-   *
-   * @return string
-   *   Returns the plugin label.
-   */
-  public function label(): string;
-
-}
+interface Oauth2ScopePluginInterface extends Oauth2ScopeInterface {}

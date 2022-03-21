@@ -139,6 +139,7 @@ class Oauth2ScopeForm extends EntityForm {
       '#options' => $this->getParentOptions(),
       '#default_value' => $scope->getParent(),
       '#description' => $this->t('If a client requests the parent scope it also has any children scopes.'),
+      '#empty_value' => '_none',
       '#states' => [
         'visible' => [
           '#edit-umbrella' => ['checked' => FALSE],
@@ -208,14 +209,14 @@ class Oauth2ScopeForm extends EntityForm {
    *   Returns the parent scope options.
    */
   protected function getParentOptions(): array {
-    $options = ['_none' => $this->t('- None -')];
+    $options = [];
     /** @var \Drupal\simple_oauth\Entity\Oauth2ScopeEntityInterface[] $scopes */
     $scopes = $this->scopeStorage->loadMultiple();
     foreach ($scopes as $key => $scope) {
       // Exclude current scope and don't allow recursive reference.
       if (
         $this->entity->id() !== $key &&
-        $this->entity->id() !== $scope->getParent()
+        ($this->entity->isNew() || $this->entity->id() !== $scope->getParent())
       ) {
         $options[$key] = $scope->label();
       }
