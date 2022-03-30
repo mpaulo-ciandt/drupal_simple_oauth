@@ -3,6 +3,7 @@
 namespace Drupal\simple_oauth\Form;
 
 use Drupal\Core\Config\ConfigFactoryInterface;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Messenger\MessengerInterface;
@@ -34,6 +35,13 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
   protected $messenger;
 
   /**
+   * The entity type manager.
+   *
+   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
+   */
+  protected EntityTypeManagerInterface $entityTypeManager;
+
+  /**
    * Oauth2TokenSettingsForm constructor.
    *
    * @param \Drupal\Core\Config\ConfigFactoryInterface $configFactory
@@ -42,11 +50,19 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
    *   The simple_oauth.filesystem service.
    * @param \Drupal\Core\Messenger\MessengerInterface $messenger
    *   The messenger service.
+   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entity_type_manager
+   *   The entity type manager.
    */
-  public function __construct(ConfigFactoryInterface $configFactory, FileSystemChecker $file_system_checker, MessengerInterface $messenger) {
+  public function __construct(
+    ConfigFactoryInterface $configFactory,
+    FileSystemChecker $file_system_checker,
+    MessengerInterface $messenger,
+    EntityTypeManagerInterface $entity_type_manager
+  ) {
     parent::__construct($configFactory);
     $this->fileSystemChecker = $file_system_checker;
     $this->messenger = $messenger;
+    $this->entityTypeManager = $entity_type_manager;
   }
 
   /**
@@ -62,7 +78,8 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
     return new static(
       $container->get('config.factory'),
       $container->get('simple_oauth.filesystem_checker'),
-      $container->get('messenger')
+      $container->get('messenger'),
+      $container->get('entity_type.manager')
     );
   }
 
@@ -94,14 +111,9 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
   public function submitForm(array &$form, FormStateInterface $form_state) {
     $this->config('simple_oauth.settings')
       ->set('scope_provider', $form_state->getValue('scope_provider'))
-      ->set('access_token_expiration', $form_state->getValue('access_token_expiration'))
-      ->set('authorization_code_expiration', $form_state->getValue('authorization_code_expiration'))
-      ->set('refresh_token_expiration', $form_state->getValue('refresh_token_expiration'))
       ->set('token_cron_batch_size', $form_state->getValue('token_cron_batch_size'))
       ->set('public_key', $form_state->getValue('public_key'))
       ->set('private_key', $form_state->getValue('private_key'))
-      ->set('remember_clients', $form_state->getValue('remember_clients'))
-      ->set('use_implicit', $form_state->getValue('use_implicit'))
       ->save();
     parent::submitForm($form, $form_state);
   }
@@ -124,28 +136,9 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
       '#title' => $this->t('Scope provider'),
       '#description' => $this->t('The dynamic scope provider makes use of config entity; which makes it possible to manage the scopes via the UI. The static scope provider makes use of YAML files across modules; which makes it possible to apply static analysis.'),
       '#options' => $this->getScopeProviderOptions(),
+      '#disabled' => $this->originalScopeProviderHasData(),
       '#required' => TRUE,
       '#default_value' => $config->get('scope_provider'),
-    ];
-    $form['access_token_expiration'] = [
-      '#type' => 'number',
-      '#title' => $this->t('Access token expiration time'),
-      '#description' => $this->t('The default value, in seconds, to be used as expiration time when creating new tokens.'),
-      '#default_value' => $config->get('access_token_expiration'),
-    ];
-    $form['authorization_code_expiration'] = [
-      '#type' => 'number',
-      '#title' => t('Authorization code expiration time'),
-      '#description' => t('The default value, in seconds, to be used as expiration time when creating new authorization codes. If you are not sure about this value, use the same value as above for <em>Access token expiration time</em>.'),
-      '#default_value' => \Drupal::config('simple_oauth.settings')
-        ->get('authorization_code_expiration'),
-      '#weight' => 0,
-    ];
-    $form['refresh_token_expiration'] = [
-      '#type' => 'number',
-      '#title' => $this->t('Refresh token expiration time'),
-      '#description' => $this->t('The default value, in seconds, to be used as expiration time when creating new tokens.'),
-      '#default_value' => $config->get('refresh_token_expiration'),
     ];
     $form['token_cron_batch_size'] = [
       '#type' => 'number',
@@ -170,13 +163,6 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
       '#element_validate' => ['::validateExistingFile'],
       '#required' => TRUE,
       '#attributes' => ['id' => 'pk'],
-    ];
-
-    $form['remember_clients'] = [
-      '#type' => 'checkbox',
-      '#title' => $this->t('Remember previously approved clients'),
-      '#description' => $this->t('When enabled, autorized clients will be stored and a authorization requests for the same client with previously accepted scopes will automatically be accepted.'),
-      '#default_value' => $config->get('remember_clients'),
     ];
 
     $form['actions'] = [
@@ -212,12 +198,6 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
         'warning'
       );
     }
-    $form['use_implicit'] = [
-      '#type' => 'checkbox',
-      '#title' => t('Enable the implicit grant?'),
-      '#description' => t('The implicit grant has the potential to be used in an insecure way. Only enable this if you understand the risks. See https://tools.ietf.org/html/rfc6819#section-4.4.2 for more information.'),
-      '#default_value' => \Drupal::config('simple_oauth.settings')->get('use_implicit'),
-    ];
 
     return parent::buildForm($form, $form_state);
   }
@@ -257,6 +237,22 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
       Oauth2ScopeEntityAdapter::class => 'Dynamic (Entity)',
       Oauth2ScopePluginAdapter::class => 'Static (YAML)',
     ];
+  }
+
+  /**
+   * Original scope provider has data referenced.
+   *
+   * @return bool
+   *   Returns boolean, indicating if there is referenced data.
+   */
+  protected function originalScopeProviderHasData(): bool {
+    $consumer_storage = $this->entityTypeManager->getStorage('consumer');
+    $query = $consumer_storage->getQuery()
+      ->condition('scopes', NULL, 'IS NOT NULL')
+      ->range(0, 1);
+    $result = $query->execute();
+
+    return !empty($result);
   }
 
 }

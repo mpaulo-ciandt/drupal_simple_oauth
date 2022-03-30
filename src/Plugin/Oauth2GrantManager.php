@@ -80,6 +80,13 @@ class Oauth2GrantManager extends DefaultPluginManager implements Oauth2GrantMana
   protected $fileSystem;
 
   /**
+   * The plugin instances.
+   *
+   * @var array
+   */
+  protected array $instances = [];
+
+  /**
    * Constructor for Oauth2GrantManager objects.
    *
    * @param \Traversable $namespaces
@@ -214,6 +221,26 @@ class Oauth2GrantManager extends DefaultPluginManager implements Oauth2GrantMana
       $this->fileSystem = \Drupal::service('file_system');
     }
     return $this->fileSystem;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getInstances(array $ids = NULL): array {
+    $instances = [];
+
+    if (empty($ids)) {
+      $ids = array_keys($this->getDefinitions());
+    }
+
+    foreach ($ids as $plugin_id) {
+      if (!isset($this->instances[$plugin_id])) {
+        $this->instances[$plugin_id] = $this->createInstance($plugin_id);
+      }
+      $instances[$plugin_id] = $this->instances[$plugin_id];
+    }
+
+    return $instances;
   }
 
   /**

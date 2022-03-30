@@ -3,7 +3,9 @@
 namespace Drupal\simple_oauth\Plugin\Oauth2Grant;
 
 use Drupal\Core\Config\ConfigFactoryInterface;
+use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\simple_oauth\Plugin\Oauth2GrantBase;
+use League\OAuth2\Server\Grant\GrantTypeInterface;
 use League\OAuth2\Server\Grant\RefreshTokenGrant;
 use League\OAuth2\Server\Repositories\RefreshTokenRepositoryInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -16,7 +18,7 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  *   label = @Translation("Refresh Token")
  * )
  */
-class RefreshToken extends Oauth2GrantBase {
+class RefreshToken extends Oauth2GrantBase implements ContainerFactoryPluginInterface {
 
   /**
    * The refresh token repository.
@@ -57,7 +59,7 @@ class RefreshToken extends Oauth2GrantBase {
   /**
    * {@inheritdoc}
    */
-  public function getGrantType() {
+  public function getGrantType(): GrantTypeInterface {
     $grant = new RefreshTokenGrant($this->refreshTokenRepository);
     $settings = $this->configFactory->get('simple_oauth.settings');
     $grant->setRefreshTokenTTL(new \DateInterval(sprintf('PT%dS', $settings->get('refresh_token_expiration'))));

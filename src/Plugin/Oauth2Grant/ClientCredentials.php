@@ -4,6 +4,7 @@ namespace Drupal\simple_oauth\Plugin\Oauth2Grant;
 
 use Drupal\simple_oauth\Plugin\Oauth2GrantBase;
 use Drupal\simple_oauth\Grant\ClientCredentialsOverrideGrant;
+use League\OAuth2\Server\Grant\GrantTypeInterface;
 
 /**
  * The client credentials grant plugin.
@@ -18,7 +19,7 @@ class ClientCredentials extends Oauth2GrantBase {
   /**
    * {@inheritdoc}
    */
-  public function getGrantType() {
+  public function getGrantType(): GrantTypeInterface {
     return new ClientCredentialsOverrideGrant();
   }
 

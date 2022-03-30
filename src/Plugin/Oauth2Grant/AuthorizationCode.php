@@ -3,8 +3,10 @@
 namespace Drupal\simple_oauth\Plugin\Oauth2Grant;
 
 use Drupal\Core\Config\ConfigFactoryInterface;
+use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\simple_oauth\Plugin\Oauth2GrantBase;
 use League\OAuth2\Server\Grant\AuthCodeGrant;
+use League\OAuth2\Server\Grant\GrantTypeInterface;
 use League\OAuth2\Server\Repositories\AuthCodeRepositoryInterface;
 use League\OAuth2\Server\Repositories\RefreshTokenRepositoryInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -14,24 +16,24 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  *
  * @Oauth2Grant(
  *   id = "authorization_code",
- *   label = @Translation("Authorization Code")
+ *   label = @Translation("Authorization Code"),
  * )
  */
-class AuthorizationCode extends Oauth2GrantBase {
+class AuthorizationCode extends Oauth2GrantBase implements ContainerFactoryPluginInterface {
 
   /**
    * The authorization code repository.
    *
    * @var \League\OAuth2\Server\Repositories\AuthCodeRepositoryInterface
    */
-  protected $authCodeRepository;
+  protected AuthCodeRepositoryInterface $authCodeRepository;
 
   /**
    * The refresh token repository.
    *
    * @var \League\OAuth2\Server\Repositories\RefreshTokenRepositoryInterface
    */
-  protected $refreshTokenRepository;
+  protected RefreshTokenRepositoryInterface $refreshTokenRepository;
 
   /**
    * The expiration for the code.
@@ -70,7 +72,7 @@ class AuthorizationCode extends Oauth2GrantBase {
   /**
    * {@inheritdoc}
    */
-  public function getGrantType() {
+  public function getGrantType(): GrantTypeInterface {
     return new AuthCodeGrant(
       $this->authCodeRepository,
       $this->refreshTokenRepository,

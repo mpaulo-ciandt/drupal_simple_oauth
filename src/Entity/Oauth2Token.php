@@ -115,28 +115,20 @@ class Oauth2Token extends ContentEntityBase implements Oauth2TokenInterface {
         'weight' => 2,
       ]);
 
-    $fields['scopes'] = BaseFieldDefinition::create('entity_reference')
+    $fields['scopes'] = BaseFieldDefinition::create('oauth2_scope_reference')
       ->setLabel(t('Scopes'))
-      ->setDescription(t('The scopes for this Access Token. OAuth2 scopes are implemented as Drupal roles.'))
+      ->setDescription(t('The scopes for this Access Token.'))
       ->setRevisionable(TRUE)
-      ->setSetting('target_type', 'user_role')
-      ->setSetting('handler', 'default')
       ->setCardinality(FieldStorageDefinitionInterface::CARDINALITY_UNLIMITED)
       ->setTranslatable(FALSE)
       ->setDisplayOptions('view', [
         'label' => 'inline',
-        'type' => 'entity_reference_label',
+        'type' => 'oauth2_scope_reference_label',
         'weight' => 3,
       ])
       ->setDisplayOptions('form', [
-        'type' => 'entity_reference_autocomplete',
+        'type' => 'oauth2_scope_reference',
         'weight' => 3,
-        'settings' => [
-          'match_operator' => 'CONTAINS',
-          'size' => '60',
-          'autocomplete_type' => 'tags',
-          'placeholder' => '',
-        ],
       ]);
 
     $fields['value'] = BaseFieldDefinition::create('string')

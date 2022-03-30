@@ -7,6 +7,7 @@
 
 use Drupal\Core\Config\FileStorage;
 use Drupal\Core\Field\BaseFieldDefinition;
+use Drupal\Core\Field\FieldStorageDefinitionInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\simple_oauth\Entity\Oauth2ScopeEntityAdapter;
 use Drupal\simple_oauth\Plugin\Oauth2GrantManager;
@@ -151,4 +152,123 @@ function simple_oauth_update_8603() {
   $type_manager->clearCachedDefinitions();
   $entity_type = $type_manager->getDefinition('oauth2_scope');
   \Drupal::entityDefinitionUpdateManager()->installEntityType($entity_type);
+}
+
+/**
+ * Install/update/delete BaseFields for the consumer entity.
+ */
+function simple_oauth_update_8604() {
+  $entity_definition_update_manager = \Drupal::entityDefinitionUpdateManager();
+  $entity_type_id = 'consumer';
+  $provider = 'simple_oauth';
+
+  // Add new fields.
+  $new_field_definitions['grant_types'] = BaseFieldDefinition::create('list_string')
+    ->setLabel(new TranslatableMarkup('Grant types'))
+    ->setDescription(new TranslatableMarkup('Enabled grant types.'))
+    ->setRevisionable(TRUE)
+    ->setTranslatable(FALSE)
+    ->setRequired(TRUE)
+    ->setCardinality(FieldStorageDefinitionInterface::CARDINALITY_UNLIMITED);
+  $new_field_definitions['scopes'] = BaseFieldDefinition::create('oauth2_scope_reference')
+    ->setLabel(new TranslatableMarkup('Scopes'))
+    ->setDescription(new TranslatableMarkup('Here you can select scopes that would be the default scopes when authorizing.'))
+    ->setRevisionable(TRUE)
+    ->setTranslatable(FALSE)
+    ->setCardinality(FieldStorageDefinitionInterface::CARDINALITY_UNLIMITED);
+  $new_field_definitions['automatic_authorization'] = BaseFieldDefinition::create('boolean')
+    ->setLabel(new TranslatableMarkup('Automatic authorization'))
+    ->setDescription(new TranslatableMarkup('This will cause the authorization form to be skipped.'))
+    ->setRevisionable(TRUE)
+    ->setTranslatable(FALSE)
+    ->setDefaultValue(FALSE);
+  $new_field_definitions['remember_approval'] = BaseFieldDefinition::create('boolean')
+    ->setLabel(new TranslatableMarkup('Remember previous approval'))
+    ->setDescription(new TranslatableMarkup('When enabled, if previous authorization request with the same scopes got approved, authorization will be automatically accepted.'))
+    ->setRevisionable(TRUE)
+    ->setTranslatable(FALSE)
+    ->setDefaultValue(TRUE);
+  $new_field_definitions['access_token_expiration'] = BaseFieldDefinition::create('integer')
+    ->setLabel(new TranslatableMarkup('Access token expiration time'))
+    ->setDescription(new TranslatableMarkup('The number of seconds that the access token will be valid.'))
+    ->setRevisionable(TRUE)
+    ->setTranslatable(FALSE)
+    ->setRequired(TRUE)
+    ->setSetting('unsigned', TRUE)
+    ->setDefaultValue(300);
+  $new_field_definitions['refresh_token_expiration'] = BaseFieldDefinition::create('integer')
+    ->setLabel(new TranslatableMarkup('Refresh token expiration time'))
+    ->setDescription(new TranslatableMarkup('The number of seconds that the refresh token will be valid.'))
+    ->setRevisionable(TRUE)
+    ->setTranslatable(FALSE)
+    ->setRequired(TRUE)
+    ->setSetting('unsigned', TRUE)
+    ->setDefaultValue(1209600);
+
+  foreach ($new_field_definitions as $field_name => $field_definition) {
+    $entity_definition_update_manager->installFieldStorageDefinition($field_name, $entity_type_id, $provider, $field_definition);
+  }
+
+  // Update fields.
+  $update_field_definitions['confidential'] = $entity_definition_update_manager->getFieldStorageDefinition('confidential', $entity_type_id);
+  $update_field_definitions['confidential']->setTranslatable(FALSE);
+  $update_field_definitions['redirect'] = $entity_definition_update_manager->getFieldStorageDefinition('redirect', $entity_type_id);
+  $update_field_definitions['redirect']
+    ->setLabel(new TranslatableMarkup('Redirect URIs'))
+    ->setDescription(new TranslatableMarkup('The absolute URIs to validate against.'))
+    ->setCardinality(FieldStorageDefinitionInterface::CARDINALITY_UNLIMITED)
+    ->setRequired(TRUE)
+    ->addConstraint('Oauth2RedirectUri');
+  $update_field_definitions['pkce'] = $entity_definition_update_manager->getFieldStorageDefinition('pkce', $entity_type_id);
+  $update_field_definitions['pkce']->setTranslatable(FALSE);
+
+  foreach ($update_field_definitions as $field_definition) {
+    $entity_definition_update_manager->updateFieldStorageDefinition($field_definition);
+  }
+
+  // Remove field.
+  $roles_field_definition = $entity_definition_update_manager->getFieldStorageDefinition('roles', $entity_type_id);
+  $entity_definition_update_manager->uninstallFieldStorageDefinition($roles_field_definition);
+}
+
+/**
+ * Install/delete scopes BaseField for the oauth2_token entity.
+ */
+function simple_oauth_update_8605() {
+  $field_name = 'scopes';
+  $entity_type_id = 'oauth2_token';
+  $provider = 'simple_oauth';
+
+  $entity_definition_update_manager = \Drupal::entityDefinitionUpdateManager();
+  $field_definition = $entity_definition_update_manager->getFieldStorageDefinition($field_name, $entity_type_id);
+  // Remove existing scopes field.
+  $entity_definition_update_manager->uninstallFieldStorageDefinition($field_definition);
+
+  // Install new scopes field.
+  $field_definition = BaseFieldDefinition::create('oauth2_scope_reference')
+    ->setLabel(t('Scopes'))
+    ->setDescription(t('The scopes for this Access Token.'))
+    ->setRevisionable(TRUE)
+    ->setCardinality(FieldStorageDefinitionInterface::CARDINALITY_UNLIMITED)
+    ->setTranslatable(FALSE);
+  $entity_definition_update_manager->installFieldStorageDefinition($field_name, $entity_type_id, $provider, $field_definition);
+}
+
+/**
+ * Migrate OAuth2 settings to the consumer entity.
+ */
+function simple_oauth_update_8606() {
+  $config = \Drupal::configFactory()->get('simple_oauth.settings');
+  $remember_clients = (bool) $config->get('remember_clients');
+  $access_token_expiration = $config->get('access_token_expiration');
+  $refresh_token_expiration = $config->get('refresh_token_expiration');
+  $consumer_storage = \Drupal::entityTypeManager()->getStorage('consumer');
+
+  foreach ($consumer_storage->loadMultiple() as $consumer) {
+    $consumer->set('remember_approval', $remember_clients);
+    $consumer->set('access_token_expiration', $access_token_expiration);
+    $consumer->set('refresh_token_expiration', $refresh_token_expiration);
+  }
+
+  $consumer->save();
 }

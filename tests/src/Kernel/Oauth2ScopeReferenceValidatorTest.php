@@ -1,0 +1,130 @@
+<?php
+
+namespace Drupal\Tests\simple_oauth\Kernel;
+
+use Drupal\Core\Field\BaseFieldDefinition;
+use Drupal\Core\Field\FieldStorageDefinitionInterface;
+use Drupal\entity_test\Entity\EntityTest;
+use Drupal\KernelTests\KernelTestBase;
+use Drupal\simple_oauth\Entity\Oauth2Scope as Oauth2ScopeEntity;
+use Drupal\simple_oauth\Entity\Oauth2ScopeEntityAdapter;
+use Drupal\simple_oauth\Plugin\Oauth2ScopePluginAdapter;
+
+/**
+ * Tests validation constraints for Oauth2ScopeReferenceValidator.
+ *
+ * @group simple_oauth
+ */
+class Oauth2ScopeReferenceValidatorTest extends KernelTestBase {
+
+  /**
+   * The typed data manager to use.
+   *
+   * @var \Drupal\Core\TypedData\TypedDataManager
+   */
+  protected $typedData;
+
+  /**
+   * {@inheritdoc}
+   */
+  protected static $modules = [
+    'entity_test',
+    'image',
+    'options',
+    'serialization',
+    'system',
+    'simple_oauth',
+    'simple_oauth_test',
+    'user',
+  ];
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function setUp(): void {
+    parent::setUp();
+
+    $this->installSchema('system', ['sequences']);
+    $this->installEntitySchema('oauth2_scope');
+    $this->installEntitySchema('entity_test');
+    $this->installConfig(['simple_oauth']);
+    $this->typedData = $this->container->get('typed_data_manager');
+
+    Oauth2ScopeEntity::create([
+      'id' => 'dynamic_scope',
+      'label' => 'dynamic:scope',
+    ])->save();
+    Oauth2ScopeEntity::create([
+      'id' => 'dynamic_scope_child',
+      'label' => 'dynamic:scope:child',
+    ])->save();
+  }
+
+  /**
+   * Tests entity/dynamic scope reference.
+   */
+  public function testDynamicScopeReference() {
+    $this->testValidation(
+      Oauth2ScopeEntityAdapter::class,
+      [
+        'dynamic_scope',
+        'dynamic_scope_child',
+      ]
+    );
+  }
+
+  /**
+   * Test plugin/static scope reference.
+   */
+  public function testStaticScopeReference() {
+    $this->testValidation(
+      Oauth2ScopePluginAdapter::class,
+      [
+        'static_scope',
+        'static_scope_child',
+      ]
+    );
+  }
+
+  /**
+   * Test reference to non-existing OAuth2 scope.
+   */
+  public function testOauth2ScopeReferenceNonExisting() {
+    $entity = EntityTest::create();
+    $entity->save();
+
+    $definition = BaseFieldDefinition::create('oauth2_scope_reference')
+      ->setCardinality(FieldStorageDefinitionInterface::CARDINALITY_UNLIMITED);
+
+    $scope_id = 'non_existing_scope';
+    $typed_data = $this->typedData->create($definition, [$scope_id]);
+    $violations = $typed_data->validate();
+    $violation = $violations[0];
+    $this->assertEquals(t("The referenced OAuth2 scope '%id' does not exist.", ['%id' => $scope_id]), $violation->getMessage(), 'The message for invalid value is correct.');
+    $this->assertEquals($typed_data, $violation->getRoot(), 'Violation root is correct.');
+  }
+
+  /**
+   * Test validation constraint.
+   *
+   * @param string $scope_provider
+   *   The OAuth2 scope adapter class.
+   * @param array $scope_ids
+   *   The scope ids to test.
+   */
+  private function testValidation(string $scope_provider, array $scope_ids) {
+    $this->config('simple_oauth.settings')
+      ->set('scope_provider', $scope_provider)
+      ->save();
+
+    $entity = EntityTest::create();
+    $entity->save();
+
+    $definition = BaseFieldDefinition::create('oauth2_scope_reference')
+      ->setCardinality(FieldStorageDefinitionInterface::CARDINALITY_UNLIMITED);
+    $typed_data = $this->typedData->create($definition, $scope_ids);
+    $violations = $typed_data->validate();
+    $this->assertEquals(0, $violations->count(), 'Validation passed for correct value.');
+  }
+
+}
