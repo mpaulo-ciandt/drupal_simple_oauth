@@ -112,7 +112,7 @@ function simple_oauth_update_8404() {
 /**
  * Set default value for the flag to disable OpenID Connect.
  */
-function simple_oauth_update_8501(&$sandbox) {
+function simple_oauth_update_8501() {
   $config = \Drupal::configFactory()
     ->getEditable('simple_oauth.settings');
   $config->set('disable_openid_connect', FALSE);
@@ -122,7 +122,7 @@ function simple_oauth_update_8501(&$sandbox) {
 /**
  * Set default value for the scope provider to dynamic (entity).
  */
-function simple_oauth_update_8601(&$sandbox) {
+function simple_oauth_update_8601() {
   $config = \Drupal::configFactory()
     ->getEditable('simple_oauth.settings');
   $config
@@ -133,7 +133,7 @@ function simple_oauth_update_8601(&$sandbox) {
 /**
  * Enable all grant types for existing consumers.
  */
-function simple_oauth_update_8602(&$sandbox) {
+function simple_oauth_update_8602() {
   $consumers = \Drupal::entityTypeManager()->getStorage('consumer')->loadMultiple();
   $grant_types = array_keys(Oauth2GrantManager::getAvailablePluginsAsOptions());
   foreach ($consumers as $consumer) {
@@ -141,4 +141,14 @@ function simple_oauth_update_8602(&$sandbox) {
       ->set('grant_types', $grant_types)
       ->save();
   }
+}
+
+/**
+ * Install new config entity type "oauth2_scope".
+ */
+function simple_oauth_update_8603() {
+  $type_manager = \Drupal::entityTypeManager();
+  $type_manager->clearCachedDefinitions();
+  $entity_type = $type_manager->getDefinition('oauth2_scope');
+  \Drupal::entityDefinitionUpdateManager()->installEntityType($entity_type);
 }
