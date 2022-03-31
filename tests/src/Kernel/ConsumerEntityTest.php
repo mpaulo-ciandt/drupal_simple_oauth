@@ -107,31 +107,6 @@ class ConsumerEntityTest extends KernelTestBase {
     $this->assertEquals(TRUE, (bool) $consumer->get('remember_approval')->value);
     $this->assertEquals(TRUE, (bool) $consumer->get('confidential')->value);
     $this->assertEquals(FALSE, (bool) $consumer->get('pkce')->value);
-
-    // PKCE needs to be enabled when dealing with a public client and
-    // Authorization Code grant type.
-    $consumer = Consumer::create([
-      'label' => 'test public client',
-      'grant_types' => ['authorization_code'],
-      'confidential' => FALSE,
-      'pkce' => FALSE,
-      'redirect' => [
-        'http://test',
-      ],
-    ]);
-    $consumer->save();
-    $this->assertEquals(TRUE, (bool) $consumer->get('pkce')->value);
-
-    $consumer = Consumer::create([
-      'label' => 'test public client grant type',
-      'grant_types' => ['client_credentials'],
-      'confidential' => FALSE,
-      'redirect' => [
-        'http://test',
-      ],
-    ]);
-    $consumer->save();
-    $this->assertEquals(FALSE, (bool) $consumer->get('pkce')->value);
   }
 
 }

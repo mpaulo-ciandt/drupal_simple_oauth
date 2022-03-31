@@ -189,9 +189,9 @@ function simple_oauth_entity_base_field_info(EntityTypeInterface $entity_type) {
       ->setDisplayOptions('view', [
         'label' => 'inline',
         'type' => 'boolean',
-        'weight' => 4,
+        'weight' => 2,
       ])
-      ->setDisplayOptions('form', ['weight' => 4])
+      ->setDisplayOptions('form', ['weight' => 2])
       ->setRevisionable(TRUE)
       ->setTranslatable(FALSE)
       ->setDefaultValue(FALSE);
@@ -232,18 +232,6 @@ function simple_oauth_form_consumer_form_alter(array &$form, FormStateInterface 
   // Add a custom submit behavior.
   $form['#entity_builders'][] = 'simple_oauth_form_consumer_form_submit';
 
-  // Hide PKCE when dealing with public client and authorization code grant type.
-  // see: simple_oauth_entity_presave().
-  $form['pkce']['#states']['invisible'] = [
-    ':input[name="confidential[value]"]' => [
-      'checked' => FALSE,
-    ],
-    'and',
-    ':input[name="grant_types[authorization_code]"]' => [
-      'checked' => TRUE,
-    ],
-  ];
-
   // @todo: Implement vertical tabs when this fix lands in core: https://www.drupal.org/project/drupal/issues/1148950.
   $form['authorization_code'] = [
     '#type' => 'details',
@@ -259,6 +247,7 @@ function simple_oauth_form_consumer_form_alter(array &$form, FormStateInterface 
     ],
     'automatic_authorization' => $form['automatic_authorization'],
     'remember_approval' => $form['remember_approval'],
+    'pkce' => $form['pkce'],
   ];
 
   $form['client_credentials'] = [
@@ -298,6 +287,7 @@ function simple_oauth_form_consumer_form_alter(array &$form, FormStateInterface 
     $form['automatic_authorization'],
     $form['remember_approval'],
     $form['refresh_token_expiration'],
+    $form['pkce'],
   );
 
   $description = t(
@@ -343,21 +333,6 @@ function simple_oauth_consumers_list_alter(&$data, $context) {
     ];
     foreach ($entity->get('redirect')->getValue() as $redirect) {
       $data['redirect']['data']['#items'][] = $redirect['value'];
-    }
-  }
-}
-
-/**
- * Implements hook_entity_presave().
- *
- * Enforce PKCE for public clients with authorization code grant type.
- */
-function simple_oauth_entity_presave(EntityInterface $entity) {
-  if ($entity instanceof Consumer && !$entity->get('confidential')->value) {
-    foreach ($entity->get('grant_types')->getValue() as $grant_type_item) {
-      if ($grant_type_item['value'] === 'authorization_code') {
-        $entity->set('pkce', TRUE);
-      }
     }
   }
 }
