@@ -223,7 +223,7 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
    */
   public function validateExistingFile(array &$element, FormStateInterface $form_state, array &$complete_form) {
     if (!empty($element['#value'])) {
-      $path = $element['#value'];
+      $path = DRUPAL_ROOT . $element['#value'];
       // Does the file exist?
       if (!$this->fileSystemChecker->fileExist($path)) {
         $form_state->setError($element, $this->t('The %field file does not exist.', ['%field' => $element['#title']]));

@@ -55,7 +55,7 @@ class ResourceServer implements ResourceServerInterface {
     HttpFoundationFactoryInterface $foundation_factory
   ) {
     try {
-      $public_key = $config_factory->get('simple_oauth.settings')
+      $public_key = DRUPAL_ROOT . $config_factory->get('simple_oauth.settings')
         ->get('public_key');
       $public_key_real = $public_key ? $this->fileSystem()->realpath($public_key): NULL;
       if ($public_key_real) {

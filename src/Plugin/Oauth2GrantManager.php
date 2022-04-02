@@ -189,8 +189,8 @@ class Oauth2GrantManager extends DefaultPluginManager implements Oauth2GrantMana
    *   The Simple OAuth settings configuration object.
    */
   protected function setKeyPaths(ImmutableConfig $settings) {
-    $this->publicKeyPath = $settings->get('public_key');
-    $this->privateKeyPath = $settings->get('private_key');
+    $this->publicKeyPath = DRUPAL_ROOT . $settings->get('public_key');
+    $this->privateKeyPath = DRUPAL_ROOT . $settings->get('private_key');
   }
 
   /**
