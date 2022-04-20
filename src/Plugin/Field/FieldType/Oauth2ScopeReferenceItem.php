@@ -95,7 +95,7 @@ class Oauth2ScopeReferenceItem extends FieldItemBase implements Oauth2ScopeRefer
     $scopes = $scope_provider->loadMultiple();
 
     return array_map(function (Oauth2ScopeInterface $scope) {
-      return $scope->label();
+      return $scope->getName();
     }, $scopes);
   }
 

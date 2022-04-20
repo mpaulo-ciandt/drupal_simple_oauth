@@ -54,7 +54,7 @@ class ConsumerEntityTest extends KernelTestBase {
     $values = [
       'label' => 'test',
       'grant_types' => ['authorization_code', 'client_credentials'],
-      'scopes' => ['static_scope'],
+      'scopes' => ['static_scope', 'static_scope:child'],
       'confidential' => TRUE,
       'pkce' => TRUE,
       'redirect' => [

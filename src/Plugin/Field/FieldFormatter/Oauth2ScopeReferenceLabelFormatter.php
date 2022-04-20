@@ -25,15 +25,13 @@ class Oauth2ScopeReferenceLabelFormatter extends FormatterBase {
   public function viewElements(FieldItemListInterface $items, $langcode) {
     $elements = [];
     foreach ($items as $delta => $item) {
-      /** @var \Drupal\simple_oauth\Plugin\Field\FieldType\Oauth2ScopeReferenceItemInterface $item */
-      $scope = $item->getScope();
       // Make sure the scope exists.
-      if (!$scope) {
+      if ($item->isEmpty()) {
         continue;
       }
 
       $elements[$delta] = [
-        '#markup' => $scope->label(),
+        '#markup' => $item->scope_id,
       ];
     }
     return $elements;

@@ -3,7 +3,7 @@
 namespace Drupal\simple_oauth\Plugin\Validation\Constraint;
 
 use Drupal\Core\DependencyInjection\ContainerInjectionInterface;
-use Drupal\simple_oauth\Oauth2ScopeAdapterInterface;
+use Drupal\simple_oauth\Oauth2ScopeProviderInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\ConstraintValidator;
@@ -16,17 +16,17 @@ class Oauth2ScopeReferenceValidator extends ConstraintValidator implements Conta
   /**
    * The scope provider.
    *
-   * @var \Drupal\simple_oauth\Oauth2ScopeAdapterInterface
+   * @var \Drupal\simple_oauth\Oauth2ScopeProviderInterface
    */
-  protected Oauth2ScopeAdapterInterface $scopeProvider;
+  protected Oauth2ScopeProviderInterface $scopeProvider;
 
   /**
    * Constructs a Oauth2ScopeReferenceValidator object.
    *
-   * @param \Drupal\simple_oauth\Oauth2ScopeAdapterInterface $scope_provider
+   * @param \Drupal\simple_oauth\Oauth2ScopeProviderInterface $scope_provider
    *   The scope provider.
    */
-  public function __construct(Oauth2ScopeAdapterInterface $scope_provider) {
+  public function __construct(Oauth2ScopeProviderInterface $scope_provider) {
     $this->scopeProvider = $scope_provider;
   }
 

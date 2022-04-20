@@ -65,7 +65,7 @@ class Oauth2ScopeReferenceItemTest extends FieldKernelTestBase {
 
     $this->testOauth2ScopeReferenceItem([
       'static_scope',
-      'static_scope_child',
+      'static_scope:child',
     ]);
   }
 
@@ -79,12 +79,10 @@ class Oauth2ScopeReferenceItemTest extends FieldKernelTestBase {
       ->save();
 
     Oauth2ScopeEntity::create([
-      'id' => 'dynamic_scope',
-      'label' => 'dynamic:scope',
+      'name' => 'dynamic_scope',
     ])->save();
     Oauth2ScopeEntity::create([
-      'id' => 'dynamic_scope_1',
-      'label' => 'dynamic:scope:1',
+      'name' => 'dynamic_scope:1',
     ])->save();
 
     $this->testOauth2ScopeReferenceItem([
@@ -98,6 +96,9 @@ class Oauth2ScopeReferenceItemTest extends FieldKernelTestBase {
    *
    * @param array $scope_ids
    *   Array with scope ids.
+   *
+   * @throws \Drupal\Core\Entity\EntityStorageException
+   * @throws \Drupal\Core\TypedData\Exception\MissingDataException
    */
   private function testOauth2ScopeReferenceItem(array $scope_ids) {
     $entity = EntityTest::create([
@@ -112,7 +113,9 @@ class Oauth2ScopeReferenceItemTest extends FieldKernelTestBase {
 
     foreach ($scope_ids as $delta => $scope_id) {
       $this->assertInstanceOf(Oauth2ScopeInterface::class, $entity->field_oauth2_scope_reference[$delta]->getScope());
+      $this->assertInstanceOf(Oauth2ScopeInterface::class, $entity->get('field_oauth2_scope_reference')->getScopes()[$delta]);
       $this->assertEquals($scope_id, $entity->field_oauth2_scope_reference[$delta]->scope_id);
+      $this->assertEquals($scope_id, $entity->get('field_oauth2_scope_reference')->getScopes()[$delta]->id());
     }
 
     // Test all the possible ways of assigning a scope id.

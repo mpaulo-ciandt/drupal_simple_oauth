@@ -51,12 +51,10 @@ class Oauth2ScopeReferenceValidatorTest extends KernelTestBase {
     $this->typedData = $this->container->get('typed_data_manager');
 
     Oauth2ScopeEntity::create([
-      'id' => 'dynamic_scope',
-      'label' => 'dynamic:scope',
+      'name' => 'dynamic_scope',
     ])->save();
     Oauth2ScopeEntity::create([
-      'id' => 'dynamic_scope_child',
-      'label' => 'dynamic:scope:child',
+      'name' => 'dynamic_scope:child',
     ])->save();
   }
 
@@ -81,7 +79,7 @@ class Oauth2ScopeReferenceValidatorTest extends KernelTestBase {
       Oauth2ScopePluginAdapter::class,
       [
         'static_scope',
-        'static_scope_child',
+        'static_scope:child',
       ]
     );
   }
