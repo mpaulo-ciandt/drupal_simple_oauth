@@ -70,7 +70,7 @@ class Oauth2Scope extends ConfigEntityBase implements Oauth2ScopeEntityInterface
    *
    * @var string
    */
-  public string $name = '';
+  protected string $name = '';
 
   /**
    * The description of this scope.
@@ -195,7 +195,7 @@ class Oauth2Scope extends ConfigEntityBase implements Oauth2ScopeEntityInterface
    * {@inheritdoc}
    */
   public static function sort(ConfigEntityInterface $a, ConfigEntityInterface $b) {
-    // Sort by id.
+    // Sort by name.
     return strcmp($a->label(), $b->label());
   }
 
