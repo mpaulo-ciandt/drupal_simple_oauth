@@ -16,7 +16,7 @@ class Oauth2ScopeListBuilder extends ConfigEntityListBuilder {
    * {@inheritdoc}
    */
   public function buildHeader() {
-    $header['label'] = $this->t('Label');
+    $header['name'] = $this->t('Name');
     $header['description'] = $this->t('Description');
     return $header + parent::buildHeader();
   }
@@ -26,7 +26,7 @@ class Oauth2ScopeListBuilder extends ConfigEntityListBuilder {
    */
   public function buildRow(EntityInterface $entity) {
     /** @var \Drupal\simple_oauth\Entity\Oauth2ScopeEntityInterface $entity */
-    $row['label'] = $entity->label();
+    $row['name'] = $entity->getName();
     $row['description'] = $entity->getDescription();
     return $row + parent::buildRow($entity);
   }

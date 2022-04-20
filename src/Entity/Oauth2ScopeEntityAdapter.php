@@ -57,4 +57,32 @@ class Oauth2ScopeEntityAdapter implements Oauth2ScopeAdapterInterface, Container
     return $this->scopeStorage->loadMultiple($ids);
   }
 
+  /**
+   * {@inheritdoc}
+   */
+  public function loadByName(string $name): ?Oauth2ScopeInterface {
+    $scopes = $this->scopeStorage->loadByProperties(['name' => $name]);
+    return !empty($scopes) ? reset($scopes) : NULL;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function loadMultipleByNames(array $names): array {
+    $entity_ids = $this->scopeStorage->getQuery()
+      ->condition('name', $names, 'IN')
+      ->execute();
+    return $this->scopeStorage->loadMultiple($entity_ids);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function loadChildren(string $parent_id): array {
+    $entity_ids = $this->scopeStorage->getQuery()
+      ->condition('parent', $parent_id)
+      ->execute();
+    return $this->scopeStorage->loadMultiple($entity_ids);
+  }
+
 }

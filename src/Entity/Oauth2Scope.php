@@ -4,6 +4,7 @@ namespace Drupal\simple_oauth\Entity;
 
 use Drupal\Core\Config\Entity\ConfigEntityBase;
 use Drupal\Core\Config\Entity\ConfigEntityInterface;
+use Drupal\Core\Entity\EntityStorageInterface;
 
 /**
  * Defines the OAuth2 Scope entity.
@@ -35,8 +36,8 @@ use Drupal\Core\Config\Entity\ConfigEntityInterface;
  *   admin_permission = "administer oauth2 scopes",
  *   entity_keys = {
  *     "id" = "id",
- *     "label" = "label",
- *     "uuid" = "uuid"
+ *     "uuid" = "uuid",
+ *     "label" = "name"
  *   },
  *   links = {
  *     "delete-form" = "/admin/config/people/simple_oauth/oauth2_scope/dynamic/{oauth2_scope}/delete",
@@ -45,7 +46,7 @@ use Drupal\Core\Config\Entity\ConfigEntityInterface;
  *   },
  *   config_export = {
  *     "id",
- *     "label",
+ *     "name",
  *     "description",
  *     "grant_types",
  *     "umbrella",
@@ -58,18 +59,18 @@ use Drupal\Core\Config\Entity\ConfigEntityInterface;
 class Oauth2Scope extends ConfigEntityBase implements Oauth2ScopeEntityInterface {
 
   /**
-   * The machine name of this scope.
+   * The entity id.
    *
    * @var string
    */
   protected string $id;
 
   /**
-   * The human-readable label of this scope.
+   * The name of this scope.
    *
    * @var string
    */
-  protected string $label;
+  public string $name = '';
 
   /**
    * The description of this scope.
@@ -109,6 +110,39 @@ class Oauth2Scope extends ConfigEntityBase implements Oauth2ScopeEntityInterface
   /**
    * {@inheritdoc}
    */
+  public static function create(array $values = []) {
+    $values['id'] = self::scopeToMachineName($values['name']);
+    return parent::create($values);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function id() {
+    if (!empty($this->name)) {
+      return self::scopeToMachineName($this->name);
+    }
+    return parent::id();
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function preSave(EntityStorageInterface $storage) {
+    $this->id = self::scopeToMachineName($this->name);
+    parent::preSave($storage);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getName(): string {
+    return $this->name;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function getDescription(): string {
     return $this->description;
   }
@@ -118,6 +152,22 @@ class Oauth2Scope extends ConfigEntityBase implements Oauth2ScopeEntityInterface
    */
   public function getGrantTypes(): array {
     return $this->grant_types;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getGrantTypeDescription(string $grant_type): ?string {
+    $grant_types = $this->getGrantTypes();
+    return $grant_types[$grant_type]['description'] ?? NULL;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function isGrantTypeEnabled(string $grant_type): bool {
+    $grant_types = $this->getGrantTypes();
+    return isset($grant_types[$grant_type]['status']) && $grant_types[$grant_type]['status'];
   }
 
   /**
@@ -145,8 +195,25 @@ class Oauth2Scope extends ConfigEntityBase implements Oauth2ScopeEntityInterface
    * {@inheritdoc}
    */
   public static function sort(ConfigEntityInterface $a, ConfigEntityInterface $b) {
-    // Sort by label.
+    // Sort by id.
     return strcmp($a->label(), $b->label());
+  }
+
+  /**
+   * Converts a scope name to a valid Drupal machine name.
+   *
+   * E.g. user:auth:login is transformed to user_auth_login.
+   *
+   * @param string $scope
+   *   The name of the scope to transform.
+   *
+   * @return string
+   *   A valid Drupal machine name.
+   */
+  public static function scopeToMachineName(string $scope): string {
+    // Replace any non-lowercase letter, number or underscore character by an
+    // underscore.
+    return preg_replace('/[^a-z0-9_]/', '_', mb_strtolower($scope));
   }
 
 }

@@ -14,15 +14,15 @@ class Oauth2Scope extends PluginBase implements Oauth2ScopePluginInterface {
   /**
    * {@inheritdoc}
    */
-  public function id(): string {
+  public function id() {
     return $this->getPluginId();
   }
 
   /**
    * {@inheritdoc}
    */
-  public function label(): string {
-    return $this->pluginDefinition['label'];
+  public function getName(): string {
+    return $this->getPluginId();
   }
 
   /**
@@ -37,6 +37,21 @@ class Oauth2Scope extends PluginBase implements Oauth2ScopePluginInterface {
    */
   public function getGrantTypes(): array {
     return $this->pluginDefinition['grant_types'];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getGrantTypeDescription(string $grant_type): ?string {
+    $grant_types = $this->getGrantTypes();
+    return $grant_types[$grant_type]['description'] ?? NULL;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function isGrantTypeEnabled(string $grant_type): bool {
+    return array_key_exists($grant_type, $this->getGrantTypes());
   }
 
   /**

@@ -5,6 +5,7 @@ namespace Drupal\simple_oauth\Plugin;
 use Drupal\Component\Plugin\Exception\PluginNotFoundException;
 use Drupal\Core\DependencyInjection\ContainerInjectionInterface;
 use Drupal\simple_oauth\Oauth2ScopeAdapterInterface;
+use Drupal\simple_oauth\Oauth2ScopeInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
@@ -56,6 +57,32 @@ class Oauth2ScopePluginAdapter implements Oauth2ScopeAdapterInterface, Container
   public function loadMultiple(array $ids = NULL): array {
     try {
       return $this->scopeManager->getInstances($ids);
+    }
+    catch (PluginNotFoundException $e) {
+      return [];
+    }
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function loadByName(string $name): ?Oauth2ScopeInterface {
+    return $this->load($name);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function loadMultipleByNames(array $names): array {
+    return $this->loadMultiple($names);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function loadChildren(string $parent_id): array {
+    try {
+      return $this->scopeManager->getChildrenInstances($parent_id);
     }
     catch (PluginNotFoundException $e) {
       return [];

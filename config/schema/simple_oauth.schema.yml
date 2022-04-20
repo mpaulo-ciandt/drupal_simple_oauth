@@ -22,9 +22,9 @@ simple_oauth.oauth2_scope.*:
     id:
       type: string
       label: 'ID'
-    label:
-      type: label
-      label: 'Scope name'
+    name:
+      type: string
+      label: 'Name'
     description:
       type: text
       label: 'Description'

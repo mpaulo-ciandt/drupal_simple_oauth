@@ -41,7 +41,7 @@ class Oauth2ScopePluginTest extends KernelTestBase {
    * Tests getter methods for the OAuth2 scope plugin.
    */
   public function testGetters() {
-    $scope = $this->oauth2ScopeManager->getInstance(['id' => 'static_scope_child']);
+    $scope = $this->oauth2ScopeManager->getInstance(['id' => 'static_scope:child']);
     $expected_grant_types = [
       'authorization_code' => [
         'description' => 'Test authorization_code description',
@@ -50,8 +50,7 @@ class Oauth2ScopePluginTest extends KernelTestBase {
         'description' => 'Test client_credentials description',
       ],
     ];
-    $this->assertEquals('static_scope_child', $scope->id());
-    $this->assertEquals('static:scope:child', $scope->label());
+    $this->assertEquals('static_scope:child', $scope->getName());
     $this->assertEquals('Test static:scope:child description', $scope->getDescription());
     $this->assertEquals($expected_grant_types, $scope->getGrantTypes());
     $this->assertFalse(FALSE, $scope->isUmbrella());

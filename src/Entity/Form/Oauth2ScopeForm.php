@@ -71,31 +71,24 @@ class Oauth2ScopeForm extends EntityForm {
     /** @var \Drupal\simple_oauth\Entity\Oauth2ScopeEntityInterface $scope */
     $scope = $this->entity;
 
-    $form['label'] = [
-      '#type' => 'textfield',
-      '#title' => $this->t('Scope name'),
-      '#default_value' => $scope->label(),
-      '#size' => 30,
-      '#required' => TRUE,
-      '#maxlength' => 64,
-      '#description' => $this->t('The name for this scope.'),
-    ];
-    $form['id'] = [
+    $form['name'] = [
       '#type' => 'machine_name',
-      '#default_value' => $scope->id(),
+      '#default_value' => $scope->getName(),
       '#required' => TRUE,
-      '#disabled' => !$scope->isNew(),
       '#size' => 30,
       '#maxlength' => 64,
       '#machine_name' => [
+        'replace_pattern' => '[^a-z0-9_:]+',
         'exists' => [$this->scopeStorage, 'load'],
       ],
+      '#description' => $this->t('A unique name for this scope. It must only contain lowercase letters, numbers, underscores, and colons.'),
     ];
     $form['description'] = [
       '#type' => 'textfield',
       '#title' => $this->t('Description'),
+      '#required' => TRUE,
       '#default_value' => $scope->getDescription(),
-      '#description' => $this->t('General description of the scope.'),
+      '#description' => $this->t('Description of the scope.'),
     ];
 
     $grant_type_options = Oauth2GrantManager::getAvailablePluginsAsOptions();
@@ -104,7 +97,7 @@ class Oauth2ScopeForm extends EntityForm {
       '#tree' => TRUE,
       '#required' => TRUE,
       '#title' => $this->t('Grant types'),
-      '#description' => $this->t('Enable the scope for specific grant types.'),
+      '#description' => $this->t('Enable the scope for specific grant types and optionally give a specific scope description per grant type.'),
     ];
     $grant_types = $scope->getGrantTypes();
     foreach ($grant_type_options as $grant_type_key => $grant_type_label) {
@@ -218,7 +211,7 @@ class Oauth2ScopeForm extends EntityForm {
         $this->entity->id() !== $key &&
         ($this->entity->isNew() || $this->entity->id() !== $scope->getParent())
       ) {
-        $options[$key] = $scope->label();
+        $options[$key] = $scope->getName();
       }
     }
 

@@ -7,7 +7,6 @@ use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Language\LanguageManagerInterface;
 use Drupal\Core\Plugin\DefaultPluginManager;
-use Drupal\Core\Plugin\Discovery\ContainerDerivativeDiscoveryDecorator;
 use Drupal\Core\Plugin\Discovery\YamlDiscovery;
 use Drupal\Core\Plugin\Factory\ContainerFactory;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
@@ -19,9 +18,9 @@ use Drupal\user\PermissionHandlerInterface;
  * Modules can define scopes in an MODULE_NAME.oauth2_scopes.yml file.
  * Each scope has the following structure:
  * @code
- *  MACHINE_NAME:
+ *  "scope:name":
  *    label: STRING (required)
- *    description: STRING
+ *    description: STRING (required)
  *    umbrella: BOOLEAN (required)
  *    grant_types: [ (required)
  *      GRANT_TYPE_PLUGIN_ID: (only known grant types)
@@ -43,11 +42,18 @@ class Oauth2ScopeManager extends DefaultPluginManager implements Oauth2ScopeMana
   ];
 
   /**
-   * The plugin instances.
+   * The plugin instances keyed by plugin id's.
    *
    * @var array
    */
   protected array $instances = [];
+
+  /**
+   * Plugin id's mapped by parent.
+   *
+   * @var array
+   */
+  protected array $parentMap = [];
 
   /**
    * The grant plugin manager.
@@ -100,10 +106,8 @@ class Oauth2ScopeManager extends DefaultPluginManager implements Oauth2ScopeMana
   protected function getDiscovery() {
     if (!isset($this->discovery)) {
       $yaml_discovery = new YamlDiscovery('oauth2_scopes', $this->moduleHandler->getModuleDirectories());
-      $yaml_discovery
-        ->addTranslatableProperty('label')
-        ->addTranslatableProperty('description');
-      $this->discovery = new ContainerDerivativeDiscoveryDecorator($yaml_discovery);
+      $yaml_discovery->addTranslatableProperty('description');
+      $this->discovery = $yaml_discovery;
     }
     return $this->discovery;
   }
@@ -132,8 +136,13 @@ class Oauth2ScopeManager extends DefaultPluginManager implements Oauth2ScopeMana
   public function processDefinition(&$definition, $plugin_id) {
     parent::processDefinition($definition, $plugin_id);
 
+    // Plugin id validation.
+    if (preg_match('/[^a-z0-9_:]+/', $plugin_id)) {
+      throw new PluginException(sprintf('OAuth2 scope plugin id "%s" must only contain lowercase letters, numbers, underscores, and colons.', $plugin_id));
+    }
+
     // Required properties.
-    foreach (['label', 'grant_types'] as $required_property) {
+    foreach (['description', 'grant_types'] as $required_property) {
       if (empty($definition[$required_property])) {
         throw new PluginException(sprintf('OAuth2 scope plugin "%s" must define the "%s" property.', $plugin_id, $required_property));
       }
@@ -199,6 +208,30 @@ class Oauth2ScopeManager extends DefaultPluginManager implements Oauth2ScopeMana
     }
 
     return $instances;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getChildrenInstances(string $parent_id): array {
+    if (!isset($this->parentMap[$parent_id])) {
+      $definitions = $this->getDefinitions();
+
+      foreach ($definitions as $plugin_id => $definition) {
+        if (isset($definition['parent']) && $definition['parent'] === $parent_id) {
+          $this->parentMap[$parent_id][] = $plugin_id;
+        }
+      }
+    }
+
+    $children_instances = [];
+    if (isset($this->parentMap[$parent_id])) {
+      foreach ($this->parentMap[$parent_id] as $child_id) {
+        $children_instances[$child_id] = $this->getInstance(['id' => $child_id]);
+      }
+    }
+
+    return $children_instances;
   }
 
   /**

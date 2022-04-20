@@ -45,7 +45,6 @@ class Oauth2ScopePluginManagerTest extends KernelTestBase {
     $expected_scopes = [
       'static_scope' => [
         'id' => 'static_scope',
-        'label' => 'static:scope',
         'description' => 'Test static:scope description',
         'umbrella' => TRUE,
         'grant_types' => [
@@ -55,9 +54,8 @@ class Oauth2ScopePluginManagerTest extends KernelTestBase {
         ],
         'class' => 'Drupal\\simple_oauth\\Plugin\\Oauth2Scope',
       ],
-      'static_scope_child' => [
-        'id' => 'static_scope_child',
-        'label' => 'static:scope:child',
+      'static_scope:child' => [
+        'id' => 'static_scope:child',
         'description' => 'Test static:scope:child description',
         'umbrella' => FALSE,
         'grant_types' => [
@@ -88,9 +86,7 @@ class Oauth2ScopePluginManagerTest extends KernelTestBase {
   public function testTranslation() {
     $scope = $this->oauth2ScopeManager->getDefinition('static_scope');
     $expected_instance = TranslatableMarkup::class;
-    foreach (['label', 'description'] as $root_property) {
-      $this->assertInstanceOf($expected_instance, $scope[$root_property]);
-    }
+    $this->assertInstanceOf($expected_instance, $scope['description']);
     foreach ($scope['grant_types'] as $grant_type) {
       $this->assertInstanceOf($expected_instance, $grant_type['description']);
     }

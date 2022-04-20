@@ -37,8 +37,7 @@ class Oauth2ScopeEntityTest extends KernelTestBase {
    */
   public function testCreate() {
     $values = [
-      'id' => 'test',
-      'label' => 'test:label',
+      'name' => 'test:test',
       'description' => 'Test description',
       'grant_types' => [
         'authorization_code' => [
@@ -54,8 +53,8 @@ class Oauth2ScopeEntityTest extends KernelTestBase {
     $scope = Oauth2Scope::create($values);
     $scope->save();
 
-    $this->assertEquals($values['id'], $scope->id());
-    $this->assertEquals($values['label'], $scope->label());
+    $this->assertEquals(Oauth2Scope::scopeToMachineName($values['name']), $scope->id());
+    $this->assertEquals($values['name'], $scope->getName());
     $this->assertEquals($values['description'], $scope->getDescription());
     $this->assertEquals($values['grant_types'], $scope->getGrantTypes());
     $this->assertFalse($values['umbrella'], $scope->isUmbrella());

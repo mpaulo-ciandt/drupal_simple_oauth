@@ -18,12 +18,12 @@ interface Oauth2ScopeInterface {
   public function id();
 
   /**
-   * Get the scope label.
+   * Get the scope name.
    *
    * @return string
-   *   Returns the scope label.
+   *   Returns the scope name.
    */
-  public function label();
+  public function getName(): string;
 
   /**
    * Get the scope description.
@@ -40,6 +40,28 @@ interface Oauth2ScopeInterface {
    *   Returns the grant types.
    */
   public function getGrantTypes(): array;
+
+  /**
+   * Get the associated description by grant type.
+   *
+   * @param string $grant_type
+   *   The grant type to retrieve description from.
+   *
+   * @return string|null
+   *   Returns the grant type description.
+   */
+  public function getGrantTypeDescription(string $grant_type): ?string;
+
+  /**
+   * Checks if a grant type is enabled.
+   *
+   * @param string $grant_type
+   *   The grant type id.
+   *
+   * @return bool
+   *   Returns true/false.
+   */
+  public function isGrantTypeEnabled(string $grant_type): bool;
 
   /**
    * Is an umbrella scope.

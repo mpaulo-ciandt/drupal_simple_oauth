@@ -41,8 +41,7 @@ class Oauth2ScopeProviderTest extends KernelTestBase {
     $this->installConfig(['simple_oauth']);
 
     Oauth2ScopeEntity::create([
-      'id' => 'dynamic_scope',
-      'label' => 'dynamic:scope',
+      'name' => 'dynamic_scope',
       'description' => 'Dynamic scope description',
       'grant_types' => [
         'authorization_code' => [
@@ -53,8 +52,7 @@ class Oauth2ScopeProviderTest extends KernelTestBase {
       'umbrella' => TRUE,
     ])->save();
     Oauth2ScopeEntity::create([
-      'id' => 'dynamic_scope_child',
-      'label' => 'dynamic:scope:child',
+      'name' => 'dynamic_scope:child',
       'description' => 'Dynamic scope child description',
       'grant_types' => [
         'authorization_code' => [
@@ -63,8 +61,21 @@ class Oauth2ScopeProviderTest extends KernelTestBase {
         ],
       ],
       'umbrella' => FALSE,
-      'parent' => 'dynamic_scope_test',
-      'permission' => 'view own simple_oauth entities',
+      'parent' => 'dynamic_scope',
+      'permission' => 'debug simple_oauth tokens',
+    ])->save();
+    Oauth2ScopeEntity::create([
+      'name' => 'dynamic_scope:child:child',
+      'description' => 'Dynamic scope child:child description',
+      'grant_types' => [
+        'authorization_code' => [
+          'status' => TRUE,
+          'description' => 'Test authorization_code description',
+        ],
+      ],
+      'umbrella' => FALSE,
+      'parent' => 'dynamic_scope_child',
+      'permission' => 'access content',
     ])->save();
   }
 
@@ -76,8 +87,9 @@ class Oauth2ScopeProviderTest extends KernelTestBase {
       Oauth2ScopeEntityAdapter::class,
       Oauth2ScopeEntity::class,
       [
-        'dynamic_scope',
-        'dynamic_scope_child',
+        'dynamic_scope' => 'dynamic_scope',
+        'dynamic_scope_child' => 'dynamic_scope:child',
+        'dynamic_scope_child_child' => 'dynamic_scope:child:child',
       ]
     );
   }
@@ -90,8 +102,9 @@ class Oauth2ScopeProviderTest extends KernelTestBase {
       Oauth2ScopePluginAdapter::class,
       Oauth2ScopePlugin::class,
       [
-        'static_scope',
-        'static_scope_child',
+        'static_scope' => 'static_scope',
+        'static_scope:child' => 'static_scope:child',
+        'static_scope:child:child' => 'static_scope:child:child',
       ]
     );
   }
@@ -107,23 +120,54 @@ class Oauth2ScopeProviderTest extends KernelTestBase {
    *   The scope ids to test.
    */
   private function testScopeProvider(string $scope_provider, string $scope_instance, array $scope_ids) {
+    $expected_count = 3;
     $this->enableScopeProvider($scope_provider);
-    /** @var \Drupal\simple_oauth\Oauth2ScopeAdapterInterface $scope_provider */
+    /** @var \Drupal\simple_oauth\Oauth2ScopeProvider $scope_provider */
     $scope_provider = \Drupal::service('simple_oauth.oauth2_scope.provider');
     // Test loading a single scope.
-    $scope_id = reset($scope_ids);
-    $scope = $scope_provider->load($scope_id);
+    $scope = $scope_provider->load(key($scope_ids));
+    $this->assertInstanceOf($scope_instance, $scope);
+    $scope = $scope_provider->loadByName(reset($scope_ids));
     $this->assertInstanceOf($scope_instance, $scope);
     // Test loading all scopes.
     $scopes = $scope_provider->loadMultiple();
+    $this->assertCount($expected_count, $scopes);
     foreach ($scopes as $scope) {
       $this->assertInstanceOf($scope_instance, $scope);
     }
     // Test load multiple specific scopes.
-    $scopes = $scope_provider->loadMultiple($scope_ids);
+    $scopes = $scope_provider->loadMultiple(array_keys($scope_ids));
+    $this->assertCount($expected_count, $scopes);
     foreach ($scopes as $scope) {
       $this->assertInstanceOf($scope_instance, $scope);
     }
+    $scopes = $scope_provider->loadMultipleByNames(array_values($scope_ids));
+    $this->assertCount($expected_count, $scopes);
+    foreach ($scopes as $scope) {
+      $this->assertInstanceOf($scope_instance, $scope);
+    }
+
+    // Test retrieving flatten permission tree.
+    $scopes_indexed = array_values($scopes);
+
+    // The first scope is an umbrella scope.
+    $permissions = $scope_provider->getFlattenPermissionTree($scopes_indexed[0]);
+    $this->assertCount(2, $permissions);
+    $expected_permissions = [
+      'access content',
+      'debug simple_oauth tokens',
+    ];
+    $this->assertEquals($expected_permissions, $permissions);
+
+    // Second scope gives back its own and underlying permission.
+    $permissions = $scope_provider->getFlattenPermissionTree($scopes_indexed[1]);
+    $this->assertCount(2, $permissions);
+    $this->assertEquals($expected_permissions, $permissions);
+
+    // Third scope gives back its own permission.
+    $permissions = $scope_provider->getFlattenPermissionTree($scopes_indexed[2]);
+    $this->assertCount(1, $permissions);
+    $this->assertEquals(['access content'], $permissions);
   }
 
   /**

@@ -62,7 +62,7 @@ class Oauth2ScopePluginController extends ControllerBase {
     $build['table'] = [
       '#type' => 'table',
       '#header' => [
-        'label' => $this->t('Label'),
+        'name' => $this->t('Name'),
         'description' => $this->t('Description'),
         'operations' => $this->t('Operations'),
       ],
@@ -72,7 +72,7 @@ class Oauth2ScopePluginController extends ControllerBase {
     ];
 
     foreach ($this->scopeManager->getDefinitions() as $plugin_definition) {
-      $row['label'] = $plugin_definition['label'];
+      $row['name'] = $plugin_definition['id'];
       $row['description'] = $plugin_definition['description'];
       $row['operations']['data'] = [
         '#type' => 'operations',
@@ -111,10 +111,6 @@ class Oauth2ScopePluginController extends ControllerBase {
         'id' => [
           'key' => 'id',
           'value' => $plugin_definition['id'],
-        ],
-        'label' => [
-          'key' => 'label',
-          'value' => $plugin_definition['label'],
         ],
         'description' => [
           'key' => 'description',

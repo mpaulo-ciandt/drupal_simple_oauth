@@ -5,7 +5,7 @@ namespace Drupal\simple_oauth;
 /**
  * OAuth2 scope provider.
  */
-class Oauth2ScopeProvider implements Oauth2ScopeAdapterInterface {
+class Oauth2ScopeProvider implements Oauth2ScopeProviderInterface {
 
   /**
    * The OAuth2 scope adapter.
@@ -36,6 +36,48 @@ class Oauth2ScopeProvider implements Oauth2ScopeAdapterInterface {
    */
   public function loadMultiple(array $ids = NULL): array {
     return $this->adapter->loadMultiple($ids);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function loadByName(string $name): ?Oauth2ScopeInterface {
+    return $this->adapter->loadByName($name);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function loadMultipleByNames(array $names): array {
+    return $this->adapter->loadMultipleByNames($names);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function loadChildren(string $parent_id): array {
+    return $this->adapter->loadChildren($parent_id);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getFlattenPermissionTree(Oauth2ScopeInterface $scope, array &$permissions = []): array {
+    if (!$scope->isUmbrella()) {
+      $permission = $scope->getPermission();
+      if (!in_array($permission, $permissions)) {
+        $permissions[] = $permission;
+      }
+    }
+
+    $children = $this->loadChildren($scope->id());
+
+    foreach ($children as $child) {
+      $this->getFlattenPermissionTree($child, $permissions);
+    }
+
+    sort($permissions);
+    return $permissions;
   }
 
 }

@@ -114,63 +114,87 @@ class Oauth2ScopeManagerTest extends UnitTestCase {
       ],
     ];
     return [
-      'required_label' => [
+      'plugin_id_with_spaces' => [
+        'definition' => [
+          'description' => 'plugin id with spaces',
+          'grant_types' => $default_grant_types,
+          'umbrella' => TRUE,
+        ],
+        'plugin_id' => 'plugin id with spaces',
+      ],
+      'plugin_id_with_semicolons' => [
+        'definition' => [
+          'description' => 'plugin id with semicolons',
+          'grant_types' => $default_grant_types,
+          'umbrella' => TRUE,
+        ],
+        'plugin_id' => 'plugin;id;with;semicolons',
+      ],
+      'plugin_id_with_dashes' => [
+        'definition' => [
+          'description' => 'plugin id with dashes',
+          'grant_types' => $default_grant_types,
+          'umbrella' => TRUE,
+        ],
+        'plugin_id' => 'plugin-id-with-dashes',
+      ],
+      'required_description' => [
         'definition' => [
           'grant_types' => $default_grant_types,
           'umbrella' => TRUE,
         ],
-        'plugin_id' => 'required_label',
+        'plugin_id' => 'required:description',
       ],
       'required_grant_types' => [
         'definition' => [
-          'label' => 'required:grant_types',
+          'description' => 'required grant types',
           'umbrella' => TRUE,
         ],
-        'plugin_id' => 'required_grant_types',
+        'plugin_id' => 'required:grant:types',
       ],
       'undefined_grant_type' => [
         'definition' => [
-          'label' => 'undefined:grant_type',
+          'description' => 'undefined grant type',
           'grant_types' => [
             'undefined_grant_type',
           ],
           'umbrella' => TRUE,
         ],
-        'plugin_id' => 'undefined_grant_type',
+        'plugin_id' => 'undefined:grant_type',
       ],
       'required_umbrella' => [
         'definition' => [
-          'label' => 'required:umbrella',
+          'description' => 'required umbrella',
           'grant_types' => $default_grant_types,
         ],
-        'plugin_id' => 'required_umbrella',
+        'plugin_id' => 'required:umbrella',
       ],
       'required_permission' => [
         'definition' => [
-          'label' => 'required:permission',
+          'description' => 'required permission',
           'grant_types' => $default_grant_types,
           'umbrella' => FALSE,
         ],
-        'plugin_id' => 'required_permission',
+        'plugin_id' => 'required:permission',
       ],
       'undefined_permission' => [
         'definition' => [
-          'label' => 'undefined:permission',
+          'description' => 'undefined permission',
           'grant_types' => $default_grant_types,
           'umbrella' => FALSE,
           'permission' => 'undefined permission',
         ],
-        'plugin_id' => 'required_permission',
+        'plugin_id' => 'required:permission',
       ],
       'self_parent' => [
         'definition' => [
-          'label' => 'self:parent',
+          'description' => 'self parent',
           'grant_types' => $default_grant_types,
           'umbrella' => FALSE,
           'permission' => 'view oauth2 scopes',
-          'parent' => 'self_parent',
+          'parent' => 'self:parent',
         ],
-        'plugin_id' => 'self_parent',
+        'plugin_id' => 'self:parent',
       ],
     ];
   }
