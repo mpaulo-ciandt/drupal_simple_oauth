@@ -18,6 +18,7 @@ class Oauth2ScopePluginTest extends KernelTestBase {
     'serialization',
     'simple_oauth',
     'simple_oauth_test',
+    'system',
     'user',
   ];
 
