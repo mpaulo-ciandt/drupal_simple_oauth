@@ -19,6 +19,7 @@ class Oauth2ScopePluginManagerTest extends KernelTestBase {
     'serialization',
     'simple_oauth',
     'simple_oauth_test',
+    'system',
     'user',
   ];
 
@@ -68,6 +69,22 @@ class Oauth2ScopePluginManagerTest extends KernelTestBase {
         ],
         'parent' => 'static_scope',
         'permission' => 'debug simple_oauth tokens',
+        'class' => 'Drupal\\simple_oauth\\Plugin\\Oauth2Scope',
+      ],
+      'static_scope:child:child' => [
+        'id' => 'static_scope:child:child',
+        'description' => 'Test static:scope:child:child description',
+        'umbrella' => FALSE,
+        'grant_types' => [
+          'authorization_code' => [
+            'description' => 'Test authorization_code description',
+          ],
+          'client_credentials' => [
+            'description' => 'Test client_credentials description',
+          ],
+        ],
+        'parent' => 'static_scope:child',
+        'permission' => 'access content',
         'class' => 'Drupal\\simple_oauth\\Plugin\\Oauth2Scope',
       ],
     ];
