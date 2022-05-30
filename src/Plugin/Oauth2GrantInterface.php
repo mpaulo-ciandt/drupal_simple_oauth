@@ -3,6 +3,7 @@
 namespace Drupal\simple_oauth\Plugin;
 
 use Drupal\Component\Plugin\PluginInspectionInterface;
+use Drupal\consumers\Entity\Consumer;
 use League\OAuth2\Server\Grant\GrantTypeInterface;
 
 /**
@@ -13,10 +14,15 @@ interface Oauth2GrantInterface extends PluginInspectionInterface {
   /**
    * Gets the grant object.
    *
+   * @param \Drupal\consumers\Entity\Consumer $client
+   *   The consumer entity.
+   *
    * @return \League\OAuth2\Server\Grant\GrantTypeInterface
-   *   The grant type.
+   *   The grant type object.
+   *
+   * @throws \Exception
    */
-  public function getGrantType(): GrantTypeInterface;
+  public function getGrantType(Consumer $client): GrantTypeInterface;
 
   /**
    * Get the grant type label.

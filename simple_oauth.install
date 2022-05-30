@@ -201,7 +201,6 @@ function simple_oauth_update_8604() {
     ->setDescription(new TranslatableMarkup('The number of seconds that the refresh token will be valid.'))
     ->setRevisionable(TRUE)
     ->setTranslatable(FALSE)
-    ->setRequired(TRUE)
     ->setSetting('unsigned', TRUE)
     ->setDefaultValue(1209600);
 
@@ -268,7 +267,6 @@ function simple_oauth_update_8606() {
     $consumer->set('remember_approval', $remember_clients);
     $consumer->set('access_token_expiration', $access_token_expiration);
     $consumer->set('refresh_token_expiration', $refresh_token_expiration);
+    $consumer->save();
   }
-
-  $consumer->save();
 }

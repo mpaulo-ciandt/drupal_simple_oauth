@@ -155,7 +155,6 @@ function simple_oauth_entity_base_field_info(EntityTypeInterface $entity_type) {
       ])
       ->setRevisionable(TRUE)
       ->setTranslatable(FALSE)
-      ->setRequired(TRUE)
       ->setSetting('unsigned', TRUE)
       ->setDefaultValue(1209600);
 

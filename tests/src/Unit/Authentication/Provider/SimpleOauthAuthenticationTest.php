@@ -32,7 +32,7 @@ class SimpleOauthAuthenticationTest extends UnitTestCase {
   /**
    * {@inheritdoc}
    */
-  protected function setUp() {
+  protected function setUp(): void {
     parent::setUp();
 
     $resource_server = $this->prophesize(ResourceServerInterface::class);
@@ -64,7 +64,10 @@ class SimpleOauthAuthenticationTest extends UnitTestCase {
     );
   }
 
-  public function hasTokenValueProvider() {
+  /**
+   * Data provider for ::testHasTokenValue.
+   */
+  public function hasTokenValueProvider(): array {
     $token = $this->getRandomGenerator()->name();
     $data = [];
 

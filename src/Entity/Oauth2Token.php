@@ -7,6 +7,7 @@ use Drupal\Core\Entity\ContentEntityBase;
 use Drupal\Core\Entity\EntityChangedTrait;
 use Drupal\Core\Entity\EntityTypeInterface;
 use Drupal\Core\Field\FieldStorageDefinitionInterface;
+use Drupal\simple_oauth\Oauth2ScopeInterface;
 use Drupal\user\EntityOwnerTrait;
 
 /**
@@ -209,8 +210,26 @@ class Oauth2Token extends ContentEntityBase implements Oauth2TokenInterface {
   /**
    * {@inheritdoc}
    */
-  public function isRevoked() {
+  public function isRevoked(): bool {
     return !$this->get('status')->value;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function hasPermission(string $permission): bool {
+    /** @var \Drupal\simple_oauth\Oauth2ScopeProviderInterface $scope_provider */
+    $scope_provider = \Drupal::service('simple_oauth.oauth2_scope.provider');
+    /** @var \Drupal\simple_oauth\Plugin\Field\FieldType\Oauth2ScopeReferenceItemListInterface $field */
+    $field = $this->get('scopes');
+
+    foreach ($field->getScopes() as $scope) {
+      if (in_array($permission, $scope_provider->getFlattenPermissionTree($scope))) {
+        return TRUE;
+      }
+    }
+
+    return FALSE;
   }
 
   /**

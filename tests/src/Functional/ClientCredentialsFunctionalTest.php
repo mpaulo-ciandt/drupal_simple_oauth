@@ -12,9 +12,9 @@ use Drupal\Component\Serialization\Json;
 class ClientCredentialsFunctionalTest extends TokenBearerFunctionalTestBase {
 
   /**
-   * @inheritDoc
+   * {@inheritdoc}
    */
-  protected function setUp() {
+  protected function setUp(): void {
     parent::setUp();
     // Client credentials also need a valid default user set.
     $this->client->set('user_id', $this->user)->save();
@@ -53,19 +53,22 @@ class ClientCredentialsFunctionalTest extends TokenBearerFunctionalTestBase {
     $response = $this->post($this->url, $valid_payload);
     $this->assertValidTokenResponse($response, FALSE);
 
-    // 2. Test the valid without scopes.
+    // 2. Test default scopes on the client.
     $payload_no_scope = $valid_payload;
     unset($payload_no_scope['scope']);
     $response = $this->post($this->url, $payload_no_scope);
-    $this->assertValidTokenResponse($response, FALSE);
-
+    $parsed_response = $this->assertValidTokenResponse($response, FALSE);
+    $this->assertAccessTokenOnResource($parsed_response['access_token']);
   }
 
-  public function missingClientCredentialsProvider() {
+  /**
+   * Data provider for ::testMissingClientCredentialsGrant.
+   */
+  public function missingClientCredentialsProvider(): array {
     return [
       'grant_type' => [
         'grant_type',
-        'invalid_grant',
+        'unsupported_grant_type',
         400,
       ],
       'client_id' => [
@@ -102,11 +105,14 @@ class ClientCredentialsFunctionalTest extends TokenBearerFunctionalTestBase {
     $this->assertSame($code, $response->getStatusCode(), sprintf('Correct status code %d', $code));
   }
 
-  public function invalidClientCredentialsProvider() {
+  /**
+   * Data provider for ::testInvalidClientCredentialsGrant.
+   */
+  public function invalidClientCredentialsProvider(): array {
     return [
       'grant_type' => [
         'grant_type',
-        'invalid_grant',
+        'unsupported_grant_type',
         400,
       ],
       'client_id' => [
@@ -121,6 +127,7 @@ class ClientCredentialsFunctionalTest extends TokenBearerFunctionalTestBase {
       ],
     ];
   }
+
   /**
    * Test invalid ClientCredentials grant.
    *
@@ -134,12 +141,12 @@ class ClientCredentialsFunctionalTest extends TokenBearerFunctionalTestBase {
       'scope' => $this->scope,
     ];
 
-      $invalid_payload = $valid_payload;
-      $invalid_payload[$key] = $this->getRandomGenerator()->string(8, TRUE);
-      $response = $this->post($this->url, $invalid_payload);
-      $parsed_response = Json::decode((string) $response->getBody());
-      $this->assertSame($error, $parsed_response['error'], sprintf('Correct error code %s', $error));
-      $this->assertSame($code, $response->getStatusCode(), sprintf('Correct status code %d', $code));
+    $invalid_payload = $valid_payload;
+    $invalid_payload[$key] = $this->getRandomGenerator()->string(8, TRUE);
+    $response = $this->post($this->url, $invalid_payload);
+    $parsed_response = Json::decode((string) $response->getBody());
+    $this->assertSame($error, $parsed_response['error'], sprintf('Correct error code %s', $error));
+    $this->assertSame($code, $response->getStatusCode(), sprintf('Correct status code %d', $code));
   }
 
 }

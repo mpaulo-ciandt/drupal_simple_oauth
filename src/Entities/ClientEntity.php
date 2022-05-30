@@ -6,14 +6,19 @@ use Drupal\consumers\Entity\Consumer;
 use League\OAuth2\Server\Entities\Traits\ClientTrait;
 use League\OAuth2\Server\Entities\Traits\EntityTrait;
 
+/**
+ * The client entity.
+ */
 class ClientEntity implements ClientEntityInterface {
 
   use EntityTrait, ClientTrait;
 
   /**
+   * The consumer entity.
+   *
    * @var \Drupal\consumers\Entity\Consumer
    */
-  protected $entity;
+  protected Consumer $entity;
 
   /**
    * ClientEntity constructor.
@@ -25,26 +30,33 @@ class ClientEntity implements ClientEntityInterface {
     $this->entity = $entity;
     $this->setIdentifier($entity->uuid());
     $this->setName($entity->label());
-    if ($entity->hasField('redirect')) {
-      $this->redirectUri = $entity->get('redirect')->value;
-    }
-    if ($entity->hasField('confidential')) {
-      $this->isConfidential = (bool) $entity->get('confidential')->value;
-    }
+    $this->setRedirectUri($entity);
+    $this->isConfidential = (bool) $entity->get('confidential')->value;
   }
 
   /**
    * {@inheritdoc}
    */
-  public function setName($name) {
+  public function setName($name): void {
     $this->name = $name;
   }
 
   /**
    * {@inheritdoc}
    */
-  public function getDrupalEntity() {
+  public function getDrupalEntity(): Consumer {
     return $this->entity;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function setRedirectUri(Consumer $entity): void {
+    $redirect_uri = [];
+    foreach ($entity->get('redirect')->getValue() as $redirect) {
+      $redirect_uri[] = $redirect['value'];
+    }
+    $this->redirectUri = $redirect_uri;
   }
 
 }

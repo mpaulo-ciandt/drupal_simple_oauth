@@ -26,6 +26,8 @@ trait RequestHelperTrait {
    *
    * @return \Psr\Http\Message\ResponseInterface
    *   The response.
+   *
+   * @throws \GuzzleHttp\Exception\GuzzleException
    */
   protected function post(Url $url, array $data, array $options = []) {
     $post_url = $this->getAbsoluteUrl($url->toString());
@@ -41,11 +43,14 @@ trait RequestHelperTrait {
    * GET a resource, with options.
    *
    * @param \Drupal\Core\Url $url
+   *   The url object to perform get request on.
    * @param array $options
+   *   The request options.
    *
-   * @return mixed
+   * @return \Psr\Http\Message\ResponseInterface
+   *   Returns the response.
    */
-  protected function get(Url $url, $options = []) {
+  protected function get(Url $url, array $options = []) {
     $options += [
       RequestOptions::HTTP_ERRORS => FALSE,
     ];

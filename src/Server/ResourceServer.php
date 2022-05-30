@@ -7,7 +7,7 @@ use Drupal\Core\File\FileSystemInterface;
 use Drupal\Core\Site\Settings;
 use League\OAuth2\Server\CryptKey;
 use League\OAuth2\Server\Repositories\AccessTokenRepositoryInterface;
-use League\OAuth2\Server\ResourceServer as LeageResourceServer;
+use League\OAuth2\Server\ResourceServer as LeagueResourceServer;
 use Symfony\Bridge\PsrHttpMessage\HttpFoundationFactoryInterface;
 use Symfony\Bridge\PsrHttpMessage\HttpMessageFactoryInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -20,30 +20,30 @@ class ResourceServer implements ResourceServerInterface {
   /**
    * The decorated resource server.
    *
-   * @var \League\OAuth2\Server\ResourceServer
+   * @var \League\OAuth2\Server\ResourceServer|null
    */
-  protected $subject;
+  protected ?LeagueResourceServer $subject;
 
   /**
    * The message factory.
    *
    * @var \Symfony\Bridge\PsrHttpMessage\HttpMessageFactoryInterface
    */
-  protected $messageFactory;
+  protected HttpMessageFactoryInterface $messageFactory;
 
   /**
    * The HTTP foundation factory.
    *
    * @var \Symfony\Bridge\PsrHttpMessage\HttpFoundationFactoryInterface
    */
-  protected $foundationFactory;
+  protected HttpFoundationFactoryInterface $foundationFactory;
 
   /**
    * The file system.
    *
    * @var \Drupal\Core\File\FileSystemInterface
    */
-  protected $fileSystem;
+  protected FileSystemInterface $fileSystem;
 
   /**
    * ResourceServer constructor.
@@ -55,9 +55,8 @@ class ResourceServer implements ResourceServerInterface {
     HttpFoundationFactoryInterface $foundation_factory
   ) {
     try {
-      $public_key = $config_factory->get('simple_oauth.settings')
-        ->get('public_key');
-      $public_key_real = $public_key ? $this->fileSystem()->realpath($public_key): NULL;
+      $public_key = $config_factory->get('simple_oauth.settings')->get('public_key');
+      $public_key_real = $public_key ? $this->fileSystem()->realpath($public_key) : NULL;
       if ($public_key_real) {
         // Initialize the crypto key, optionally disabling the permissions
         // check.
@@ -66,12 +65,13 @@ class ResourceServer implements ResourceServerInterface {
           NULL,
           Settings::get('simple_oauth.key_permissions_check', TRUE)
         );
-        $this->subject = new LeageResourceServer(
+        $this->subject = new LeagueResourceServer(
           $access_token_repository,
           $crypt_key
         );
       }
-    } catch (\LogicException $exception) {
+    }
+    catch (\LogicException $exception) {
       trigger_error($exception, E_USER_WARNING);
     }
     $this->messageFactory = $message_factory;
@@ -94,7 +94,7 @@ class ResourceServer implements ResourceServerInterface {
   /**
    * {@inheritdoc}
    */
-  public function validateAuthenticatedRequest(Request $request) {
+  public function validateAuthenticatedRequest(Request $request): Request {
     if (!$this->subject) {
       throw new \LogicException(
         'Unable to create resource server. Make sure public and private keys are correctly configured.'

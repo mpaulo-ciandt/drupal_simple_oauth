@@ -4,7 +4,7 @@ namespace Drupal\simple_oauth\Entity;
 
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Entity\EntityListBuilder;
-use Drupal\user\RoleInterface;
+use Drupal\simple_oauth\Oauth2ScopeInterface;
 
 /**
  * Defines a class to build a listing of Access Token entities.
@@ -30,7 +30,7 @@ class Oauth2TokenListBuilder extends EntityListBuilder {
    * {@inheritdoc}
    */
   public function buildRow(EntityInterface $entity) {
-    /* @var $entity \Drupal\simple_oauth\Entity\Oauth2Token */
+    /** @var \Drupal\simple_oauth\Entity\Oauth2Token $entity **/
     $row['id'] = $entity->id();
     $row['type'] = $entity->bundle();
     $row['user'] = NULL;
@@ -43,11 +43,12 @@ class Oauth2TokenListBuilder extends EntityListBuilder {
     if (($client = $entity->get('client')) && $client->entity) {
       $row['client'] = $client->entity->toLink($client->entity->label(), 'edit-form');
     }
-    /** @var \Drupal\Core\Field\EntityReferenceFieldItemListInterface $scopes */
-    if ($scopes = $entity->get('scopes')) {
-      $row['scopes'] = implode(', ', array_map(function (RoleInterface $role) {
-        return $role->label();
-      }, $scopes->referencedEntities()));
+    /** @var \Drupal\simple_oauth\Plugin\Field\FieldType\Oauth2ScopeReferenceItemListInterface $scopes */
+    if (!$entity->get('scopes')->isEmpty()) {
+      $scope_names = array_map(function (Oauth2ScopeInterface $scope) {
+        return $scope->getName();
+      }, $entity->get('scopes')->getScopes());
+      $row['scopes'] = implode(', ', $scope_names);
     }
 
     return $row + parent::buildRow($entity);

@@ -15,8 +15,14 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
  */
 class UserClaimsNormalizer extends NormalizerBase implements NormalizerInterface {
 
+  /**
+   * {@inheritdoc}
+   */
   protected $supportedInterfaceOrClass = UserEntityWithClaims::class;
 
+  /**
+   * {@inheritdoc}
+   */
   protected $format = 'json';
 
   /**
@@ -31,14 +37,14 @@ class UserClaimsNormalizer extends NormalizerBase implements NormalizerInterface
    *
    * @var string[]
    */
-  protected $claims;
+  protected array $claims;
 
   /**
    * The module handler.
    *
    * @var \Drupal\Core\Extension\ModuleHandlerInterface
    */
-  protected $moduleHandler;
+  protected ModuleHandlerInterface $moduleHandler;
 
   /**
    * UserClaimsNormalizer constructor.
@@ -82,7 +88,7 @@ class UserClaimsNormalizer extends NormalizerBase implements NormalizerInterface
    * @return array
    *   The claims key/values.
    */
-  private function getClaimsFromAccount(AccountInterface $account) {
+  private function getClaimsFromAccount(AccountInterface $account): array {
     $profile_url = $account->toUrl('canonical', ['absolute' => TRUE])
       ->toString();
     $claim_values = [

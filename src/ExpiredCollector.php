@@ -3,6 +3,7 @@
 namespace Drupal\simple_oauth;
 
 use Drupal\Component\Datetime\TimeInterface;
+use Drupal\Core\Entity\EntityStorageInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Entity\Query\QueryException;
 use Drupal\Core\Session\AccountInterface;
@@ -18,21 +19,21 @@ class ExpiredCollector {
    *
    * @var \Drupal\Core\Entity\EntityStorageInterface
    */
-  protected $tokenStorage;
+  protected EntityStorageInterface $tokenStorage;
 
   /**
    * The client storage.
    *
    * @var \Drupal\Core\Entity\EntityStorageInterface
    */
-  protected $clientStorage;
+  protected EntityStorageInterface $clientStorage;
 
   /**
    * The date time to collect tokens.
    *
    * @var \Drupal\Component\Datetime\TimeInterface
    */
-  protected $dateTime;
+  protected TimeInterface $dateTime;
 
   /**
    * ExpiredCollector constructor.
@@ -59,7 +60,7 @@ class ExpiredCollector {
    * @return \Drupal\simple_oauth\Entity\Oauth2TokenInterface[]
    *   The expired tokens.
    */
-  public function collect($limit = 0) {
+  public function collect(int $limit = 0): array {
     $query = $this->tokenStorage->getQuery();
     $query->condition('expire', $this->dateTime->getRequestTime(), '<');
     // If limit available.
@@ -81,7 +82,7 @@ class ExpiredCollector {
    * @return \Drupal\simple_oauth\Entity\Oauth2TokenInterface[]
    *   The tokens.
    */
-  public function collectForAccount(AccountInterface $account) {
+  public function collectForAccount(AccountInterface $account): array {
     $query = $this->tokenStorage->getQuery();
     $query->condition('auth_user_id', $account->id());
     $query->condition('bundle', 'refresh_token', '!=');
@@ -121,7 +122,7 @@ class ExpiredCollector {
    * @return \Drupal\simple_oauth\Entity\Oauth2TokenInterface[]
    *   The tokens.
    */
-  public function collectForClient(Consumer $client) {
+  public function collectForClient(Consumer $client): array {
     $query = $this->tokenStorage->getQuery();
     $query->condition('client', $client->id());
     if (!$entity_ids = $query->execute()) {
@@ -137,6 +138,8 @@ class ExpiredCollector {
    *
    * @param \Drupal\simple_oauth\Entity\Oauth2TokenInterface[] $tokens
    *   The token entity IDs.
+   *
+   * @throws \Drupal\Core\Entity\EntityStorageException
    */
   public function deleteMultipleTokens(array $tokens = []) {
     $this->tokenStorage->delete($tokens);

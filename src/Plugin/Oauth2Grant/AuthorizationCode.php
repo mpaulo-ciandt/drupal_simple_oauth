@@ -2,7 +2,7 @@
 
 namespace Drupal\simple_oauth\Plugin\Oauth2Grant;
 
-use Drupal\Core\Config\ConfigFactoryInterface;
+use Drupal\consumers\Entity\Consumer;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\simple_oauth\Plugin\Oauth2GrantBase;
 use League\OAuth2\Server\Grant\AuthCodeGrant;
@@ -36,23 +36,12 @@ class AuthorizationCode extends Oauth2GrantBase implements ContainerFactoryPlugi
   protected RefreshTokenRepositoryInterface $refreshTokenRepository;
 
   /**
-   * The expiration for the code.
-   *
-   * @var \DateTime
-   */
-  protected $authCodeExpiration;
-
-  /**
    * Class constructor.
    */
-  public function __construct(array $configuration, $plugin_id, $plugin_definition, AuthCodeRepositoryInterface $auth_code_repository, RefreshTokenRepositoryInterface $refresh_token_repository, ConfigFactoryInterface $config_factory) {
+  public function __construct(array $configuration, $plugin_id, $plugin_definition, AuthCodeRepositoryInterface $auth_code_repository, RefreshTokenRepositoryInterface $refresh_token_repository) {
     parent::__construct($configuration, $plugin_id, $plugin_definition);
-    $settings = $config_factory->get('simple_oauth.settings');
     $this->authCodeRepository = $auth_code_repository;
     $this->refreshTokenRepository = $refresh_token_repository;
-    $this->authCodeExpiration = new \DateInterval(
-      sprintf('PT%dS', $settings->get('authorization_code_expiration'))
-    );
   }
 
   /**
@@ -64,20 +53,66 @@ class AuthorizationCode extends Oauth2GrantBase implements ContainerFactoryPlugi
       $plugin_id,
       $plugin_definition,
       $container->get('simple_oauth.repositories.auth_code'),
-      $container->get('simple_oauth.repositories.refresh_token'),
-      $container->get('config.factory')
+      $container->get('simple_oauth.repositories.refresh_token')
     );
   }
 
   /**
    * {@inheritdoc}
    */
-  public function getGrantType(): GrantTypeInterface {
-    return new AuthCodeGrant(
-      $this->authCodeRepository,
-      $this->refreshTokenRepository,
-      $this->authCodeExpiration
+  public function getGrantType(Consumer $client): GrantTypeInterface {
+    $auth_code_ttl = new \DateInterval(
+      sprintf('PT%dS', $client->get('access_token_expiration')->value)
     );
+
+    $refresh_token_enabled = $this->isRefreshTokenEnabled($client);
+
+    /** @var \Drupal\simple_oauth\Repositories\OptionalRefreshTokenRepositoryInterface $refresh_token_repository */
+    $refresh_token_repository = $this->refreshTokenRepository;
+    if (!$refresh_token_enabled) {
+      $refresh_token_repository->disableRefreshToken();
+    }
+
+    $grant_type = new AuthCodeGrant(
+      $this->authCodeRepository,
+      $refresh_token_repository,
+      $auth_code_ttl
+    );
+
+    if ($refresh_token_enabled) {
+      $refresh_token = !$client->get('refresh_token_expiration')->isEmpty ? $client->get('refresh_token_expiration')->value : 1209600;
+      $refresh_token_ttl = new \DateInterval(
+        sprintf('PT%dS', $refresh_token)
+      );
+      $grant_type->setRefreshTokenTTL($refresh_token_ttl);
+    }
+
+    // Make PKCE optional.
+    $pkce_enabled = $client->get('pkce')->value;
+    if (!$pkce_enabled) {
+      $grant_type->disableRequireCodeChallengeForPublicClients();
+    }
+
+    return $grant_type;
+  }
+
+  /**
+   * Checks if refresh token is enabled on the client.
+   *
+   * @param \Drupal\consumers\Entity\Consumer $client
+   *   The consumer entity.
+   *
+   * @return bool
+   *   Returns boolean.
+   */
+  protected function isRefreshTokenEnabled(Consumer $client): bool {
+    foreach ($client->get('grant_types')->getValue() as $grant_type) {
+      if ($grant_type['value'] === 'refresh_token') {
+        return TRUE;
+      }
+    }
+
+    return FALSE;
   }
 
 }

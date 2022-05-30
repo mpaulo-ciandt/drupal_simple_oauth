@@ -17,19 +17,25 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 class SimpleOauthAuthenticationProvider implements AuthenticationProviderInterface {
 
   /**
+   * The resource server.
+   *
    * @var \Drupal\simple_oauth\Server\ResourceServerInterface
    */
-  protected $resourceServer;
+  protected ResourceServerInterface $resourceServer;
 
   /**
+   * The entity type manager.
+   *
    * @var \Drupal\Core\Entity\EntityTypeManagerInterface
    */
-  protected $entityTypeManager;
+  protected EntityTypeManagerInterface $entityTypeManager;
 
   /**
+   * The request policy.
+   *
    * @var \Drupal\simple_oauth\PageCache\SimpleOauthRequestPolicyInterface
    */
-  protected $oauthPageCacheRequestPolicy;
+  protected SimpleOauthRequestPolicyInterface $oauthPageCacheRequestPolicy;
 
   /**
    * Constructs a HTTP basic authentication provider object.

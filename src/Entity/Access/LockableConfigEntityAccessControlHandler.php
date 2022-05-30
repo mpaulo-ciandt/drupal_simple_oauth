@@ -1,12 +1,17 @@
 <?php
 
-namespace Drupal\simple_oauth;
+namespace Drupal\simple_oauth\Entity\Access;
 
 use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Entity\EntityAccessControlHandler;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Session\AccountInterface;
 
+/**
+ * Access controller for the Access Token type entity.
+ *
+ * @see \Drupal\simple_oauth\Entity\Oauth2TokenType.
+ */
 class LockableConfigEntityAccessControlHandler extends EntityAccessControlHandler {
 
   /**
