@@ -19,11 +19,11 @@ use Drupal\user\EntityOwnerTrait;
  *   label = @Translation("OAuth2 token"),
  *   bundle_label = @Translation("Token type"),
  *   handlers = {
- *     "list_builder" = "Drupal\simple_oauth\Oauth2TokenListBuilder",
+ *     "list_builder" = "Drupal\simple_oauth\Entity\Oauth2TokenListBuilder",
  *     "form" = {
  *       "delete" = "Drupal\simple_oauth\Entity\Form\Oauth2TokenDeleteForm",
  *     },
- *     "access" = "Drupal\simple_oauth\AccessTokenAccessControlHandler",
+ *     "access" = "Drupal\simple_oauth\Entity\Access\AccessTokenAccessControlHandler",
  *   },
  *   base_table = "oauth2_token",
  *   admin_permission = "administer simple_oauth entities",
@@ -35,8 +35,8 @@ use Drupal\user\EntityOwnerTrait;
  *   },
  *   bundle_entity_type = "oauth2_token_type",
  *   links = {
- *     "canonical" = "/admin/content/simple_oauth/{oauth2_token}",
- *     "delete-form" = "/admin/content/simple_oauth/{oauth2_token}/delete"
+ *     "canonical" = "/admin/content/simple_oauth/oauth2_token/{oauth2_token}",
+ *     "delete-form" = "/admin/content/simple_oauth/oauth2_token/{oauth2_token}/delete"
  *   },
  *   list_cache_tags = { "oauth2_token" },
  * )

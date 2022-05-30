@@ -216,4 +216,21 @@ class Oauth2GrantManager extends DefaultPluginManager implements Oauth2GrantMana
     return $this->fileSystem;
   }
 
+  /**
+   * Get the available plugins as form element options.
+   *
+   * @return array
+   *   Returns the options.
+   */
+  public static function getAvailablePluginsAsOptions(): array {
+    /** @var \Drupal\simple_oauth\Plugin\Oauth2GrantManagerInterface $plugin_manager */
+    $plugin_manager = \Drupal::service('plugin.manager.oauth2_grant.processor');
+    $options = [];
+    foreach ($plugin_manager->getDefinitions() as $plugin_id => $definition) {
+      $options[$plugin_id] = $definition['label'];
+    }
+
+    return $options;
+  }
+
 }

@@ -2,9 +2,13 @@
 
 namespace Drupal\simple_oauth\Plugin;
 
+use Drupal\Component\Plugin\PluginManagerInterface;
 use Drupal\consumers\Entity\Consumer;
 
-interface Oauth2GrantManagerInterface {
+/**
+ * Manages the OAuth2 grant plugins.
+ */
+interface Oauth2GrantManagerInterface extends PluginManagerInterface {
 
   /**
    * Gets the authorization server.

@@ -14,6 +14,7 @@ use Drupal\Core\Session\AccountInterface;
 use Drupal\consumers\Entity\Consumer;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Core\Url;
+use Drupal\simple_oauth\Entity\Oauth2ScopeEntityAdapter;
 use Drupal\user\RoleInterface;
 use Drupal\Core\Link;
 
@@ -59,6 +60,24 @@ function simple_oauth_entity_base_field_info(EntityTypeInterface $entity_type) {
     $fields['secret'] = BaseFieldDefinition::create('password')
       ->setLabel(new TranslatableMarkup('Secret'))
       ->setDescription(new TranslatableMarkup('The secret key of this client (hashed).'));
+
+    $fields['grant_types'] = BaseFieldDefinition::create('list_string')
+      ->setLabel(new TranslatableMarkup('Grant types'))
+      ->setDescription(new TranslatableMarkup('Enabled grant types.'))
+      ->setRevisionable(TRUE)
+      ->setTranslatable(FALSE)
+      ->setRequired(TRUE)
+      ->setCardinality(FieldStorageDefinitionInterface::CARDINALITY_UNLIMITED)
+      ->setSetting('allowed_values_function', 'Drupal\simple_oauth\Plugin\Oauth2GrantManager::getAvailablePluginsAsOptions')
+      ->setDisplayOptions('view', [
+        'label' => 'above',
+        'type' => 'string',
+        'weight' => -3,
+      ])
+      ->setDisplayOptions('form', [
+        'type' => 'options_buttons',
+        'weight' => -3,
+      ]);
 
     $fields['confidential'] = BaseFieldDefinition::create('boolean')
       ->setLabel(new TranslatableMarkup('Is Confidential?'))
@@ -231,3 +250,4 @@ function simple_oauth_consumers_list_alter(&$data, $context) {
     }
   }
 }
+
