@@ -6,6 +6,7 @@ use Drupal\Core\Url;
 use Drupal\simple_oauth\Entity\Oauth2Scope;
 use Drupal\user\Entity\Role;
 use Drupal\user\RoleInterface;
+use Drupal\user\UserInterface;
 use GuzzleHttp\Psr7\Query;
 use Drupal\simple_oauth\Oauth2ScopeInterface;
 
@@ -386,6 +387,52 @@ class AuthCodeFunctionalTest extends TokenBearerFunctionalTestBase {
     ]);
     $this->submitForm([], 'Allow');
     $this->getAndValidateCodeFromResponse();
+  }
+
+  /**
+   * Test registration with one time login.
+   */
+  public function testRegistrationWithOneTimeLogin() {
+    // Allow registration with administrator approval.
+    $this->config('user.settings')->set('register', UserInterface::REGISTER_VISITORS_ADMINISTRATIVE_APPROVAL)->save();
+    $valid_params = [
+      'response_type' => 'code',
+      'client_id' => $this->client->uuid(),
+      'client_secret' => $this->clientSecret,
+      'scope' => $this->scope,
+      'redirect_uri' => $this->redirectUri,
+    ];
+
+    // 1. Register user.
+    $destination_url = $this->authorizeUrl->setOption('query', $valid_params)->toString();
+    $this->drupalGet('user/register', [
+      'query' => [
+        'destination' => $destination_url,
+      ],
+    ]);
+    $edit['name'] = $this->randomMachineName();
+    $edit['mail'] = $edit['name'] . '@example.com';
+    $this->submitForm($edit, 'Create new account');
+
+    // 2. Approve user.
+    $this->container->get('entity_type.manager')->getStorage('user')->resetCache();
+    $user_storage = $this->container->get('entity_type.manager')->getStorage('user');
+    /** @var \Drupal\user\UserInterface[] $accounts */
+    $accounts = $user_storage->loadByProperties($edit);
+    $new_user = reset($accounts);
+    // Unblock user.
+    $new_user
+      ->set('status', TRUE)
+      ->save();
+
+    // 3. Login via the one time login.
+    $reset_url = user_pass_reset_url($new_user);
+    $this->drupalGet($reset_url);
+    $this->submitForm([], 'Log in');
+
+    // 4. After saving the user, authorization form will be available.
+    $this->submitForm([], 'Save');
+    $this->assertGrantForm();
   }
 
   /**

@@ -11,8 +11,11 @@ use Drupal\Core\Field\BaseFieldDefinition;
 use Drupal\Core\Field\FieldStorageDefinitionInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Session\AccountInterface;
+use Drupal\Core\Url;
 use Drupal\consumers\Entity\Consumer;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\Component\Utility\UrlHelper;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 
 /**
  * Implements hook_cron().
@@ -315,6 +318,67 @@ function simple_oauth_form_consumer_form_submit($entity_type_id, Consumer $entit
   // leave it alone.
   if ($new_secret = $form_state->getValue('new_secret')) {
     $entity->get('secret')->value = $new_secret;
+  }
+}
+
+/**
+ * Implements hook_form_FORM_ID_alter().
+ */
+function simple_oauth_form_user_register_form_alter(&$form, FormStateInterface $form_state) {
+  $form['actions']['submit']['#submit'][] = 'simple_oauth_user_register_form_submit';
+}
+
+/**
+ * Implements hook_form_FORM_ID_alter().
+ */
+function simple_oauth_form_user_form_alter(&$form, FormStateInterface $form_state) {
+  // Only add submit handler when resetting password.
+  if ($form_state->get('user_pass_reset')) {
+    $form['actions']['submit']['#submit'][] = 'simple_oauth_user_form_submit';
+  }
+}
+
+/**
+ * Submit handler for redirecting the user back to the authorize endpoint.
+ */
+function simple_oauth_user_form_submit(array &$form, FormStateInterface $form_state) {
+  $user = $form_state->getFormObject()->getEntity();
+  $current_user = \Drupal::currentUser();
+
+  // Only when the user is editing his own account on password reset,
+  // we redirect the user if there is an active authorization in progress.
+  if ($current_user->id() === $user->id() && $form_state->get('user_pass_reset')) {
+    $temp_store = \Drupal::service('tempstore.shared');
+    $store = $temp_store->get('simple_oauth');
+    $key = 'authorize:user:' . $user->id();
+    $authorize_query = $store->get($key);
+
+    if ($authorize_query) {
+      $store->delete($key);
+      $url = Url::fromRoute('oauth2_token.authorize', [], [
+        'query' => $authorize_query,
+      ]);
+      $response = new RedirectResponse($url->toString());
+      $form_state->setResponse($response);
+    }
+  }
+}
+
+/**
+ * Submit handler for storing the authorize input.
+ */
+function simple_oauth_user_register_form_submit(array &$form, FormStateInterface $form_state) {
+  $request = \Drupal::request();
+  $query = $request->query;
+  if ($query->has('destination')) {
+    $options = UrlHelper::parse($query->get('destination'));
+    if ($options['path'] === Url::fromRoute('oauth2_token.authorize')->toString()) {
+      $user = $form_state->getFormObject()->getEntity();
+      $temp_store = \Drupal::service('tempstore.shared');
+      $store = $temp_store->get('simple_oauth');
+      $key = 'authorize:user:' . $user->id();
+      $store->set($key, $options['query']);
+    }
   }
 }
 
