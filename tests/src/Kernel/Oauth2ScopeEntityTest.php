@@ -6,7 +6,6 @@ use Drupal\Core\Session\AccountInterface;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\simple_oauth\Entity\Oauth2Scope;
 use Drupal\simple_oauth\Oauth2ScopeInterface;
-use Drupal\user\RoleInterface;
 
 /**
  * Tests for OAuth2 scope entity.

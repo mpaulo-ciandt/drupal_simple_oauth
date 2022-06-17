@@ -1,6 +1,6 @@
 <?php
 
-namespace Drupal\Tests\simple_oauth\Kernel;
+namespace Drupal\Tests\simple_oauth_static_scope\Kernel;
 
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
@@ -10,7 +10,7 @@ use Drupal\simple_oauth\Oauth2ScopeInterface;
 /**
  * Test OAuth2 scopes plugin manager.
  *
- * @group simple_oauth
+ * @group simple_oauth_static_scope
  */
 class Oauth2ScopePluginManagerTest extends KernelTestBase {
 
@@ -20,7 +20,8 @@ class Oauth2ScopePluginManagerTest extends KernelTestBase {
   protected static $modules = [
     'serialization',
     'simple_oauth',
-    'simple_oauth_test',
+    'simple_oauth_static_scope',
+    'simple_oauth_static_scope_test',
     'system',
     'user',
   ];
@@ -28,7 +29,7 @@ class Oauth2ScopePluginManagerTest extends KernelTestBase {
   /**
    * The OAuth2 scope manager.
    *
-   * @var \Drupal\simple_oauth\Plugin\Oauth2ScopeManagerInterface
+   * @var \Drupal\simple_oauth_static_scope\Plugin\Oauth2ScopeManagerInterface
    */
   protected $oauth2ScopeManager;
 
@@ -41,7 +42,7 @@ class Oauth2ScopePluginManagerTest extends KernelTestBase {
     $this->installEntitySchema('user');
     $this->installConfig(['user']);
 
-    $this->oauth2ScopeManager = $this->container->get('plugin.manager.oauth2.scope');
+    $this->oauth2ScopeManager = $this->container->get('plugin.manager.oauth2_scope');
   }
 
   /**

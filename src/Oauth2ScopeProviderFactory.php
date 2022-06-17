@@ -3,9 +3,8 @@
 namespace Drupal\simple_oauth;
 
 use Drupal\Core\Config\ConfigFactoryInterface;
-use Drupal\Core\Config\ConfigValueException;
-use Drupal\Core\DependencyInjection\ClassResolverInterface;
 use Drupal\Core\Config\ImmutableConfig;
+use Drupal\simple_oauth\Plugin\ScopeProviderManagerInterface;
 
 /**
  * OAuth2 scope provider factory.
@@ -20,35 +19,33 @@ class Oauth2ScopeProviderFactory implements Oauth2ScopeProviderFactoryInterface 
   protected ImmutableConfig $config;
 
   /**
-   * The class resolver.
+   * The scope provider plugin manager.
    *
-   * @var \Drupal\Core\DependencyInjection\ClassResolverInterface
+   * @var \Drupal\simple_oauth\Plugin\ScopeProviderManagerInterface
    */
-  protected ClassResolverInterface $classResolver;
+  protected ScopeProviderManagerInterface $scopeProviderManager;
 
   /**
    * Constructs Oauth2ScopeProvider.
    *
    * @param \Drupal\Core\Config\ConfigFactoryInterface $config_factory
    *   The configuration factory.
-   * @param \Drupal\Core\DependencyInjection\ClassResolverInterface $class_resolver
-   *   The class resolver.
+   * @param \Drupal\simple_oauth\Plugin\ScopeProviderManagerInterface $scope_provider_manager
+   *   The scope provider plugin manager.
    */
-  public function __construct(ConfigFactoryInterface $config_factory, ClassResolverInterface $class_resolver) {
+  public function __construct(ConfigFactoryInterface $config_factory, ScopeProviderManagerInterface $scope_provider_manager) {
     $this->config = $config_factory->get('simple_oauth.settings');
-    $this->classResolver = $class_resolver;
+    $this->scopeProviderManager = $scope_provider_manager;
   }
 
   /**
    * {@inheritdoc}
    */
   public function get(): Oauth2ScopeAdapterInterface {
-    $class = $this->config->get('scope_provider');
-    $adapter = $this->classResolver->getInstanceFromDefinition($class);
-
-    if (!$adapter instanceof Oauth2ScopeAdapterInterface) {
-      throw new ConfigValueException('The "simple_oauth.settings" config did not specify a valid "scope_provider", must implement \Drupal\simple_oauth\Oauth2ScopeAdapterInterface.');
-    }
+    $plugin_id = $this->config->get('scope_provider');
+    /** @var \Drupal\simple_oauth\Plugin\ScopeProviderInterface $plugin */
+    $plugin = $this->scopeProviderManager->getInstance(['id' => $plugin_id]);
+    $adapter = $plugin->getScopeProviderAdapter();
 
     return new Oauth2ScopeProvider($adapter);
   }

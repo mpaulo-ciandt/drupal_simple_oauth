@@ -8,18 +8,15 @@ use Drupal\Core\Field\FieldStorageDefinitionInterface;
 use Drupal\entity_test\Entity\EntityTest;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
-use Drupal\simple_oauth\Entity\Oauth2Scope as Oauth2ScopeEntity;
-use Drupal\simple_oauth\Entity\Oauth2ScopeEntityAdapter;
 use Drupal\simple_oauth\Oauth2ScopeInterface;
-use Drupal\simple_oauth\Plugin\Oauth2ScopePluginAdapter;
 use Drupal\Tests\field\Kernel\FieldKernelTestBase;
 
 /**
- * Tests the OAuth2 scope reference field type.
+ * Test base class for OAuth2 scope reference field type.
  *
  * @group simple_oauth
  */
-class Oauth2ScopeReferenceItemTest extends FieldKernelTestBase {
+class Oauth2ScopeReferenceItemTestBase extends FieldKernelTestBase {
 
   /**
    * {@inheritdoc}
@@ -28,7 +25,6 @@ class Oauth2ScopeReferenceItemTest extends FieldKernelTestBase {
     'serialization',
     'system',
     'simple_oauth',
-    'simple_oauth_test',
     'user',
   ];
 
@@ -57,44 +53,7 @@ class Oauth2ScopeReferenceItemTest extends FieldKernelTestBase {
   }
 
   /**
-   * Test reference with static OAuth2 scopes.
-   */
-  public function testStaticOauth2ScopeReferenceItem(): void {
-    // Enable static scope provider.
-    $this->config('simple_oauth.settings')
-      ->set('scope_provider', Oauth2ScopePluginAdapter::class)
-      ->save();
-
-    $this->testOauth2ScopeReferenceItem([
-      'static_scope',
-      'static_scope:child',
-    ]);
-  }
-
-  /**
-   * Test reference with dynamic OAuth2 scopes.
-   */
-  public function testDynamicOauth2ScopeReferenceItem(): void {
-    // Enable static scope provider.
-    $this->config('simple_oauth.settings')
-      ->set('scope_provider', Oauth2ScopeEntityAdapter::class)
-      ->save();
-
-    Oauth2ScopeEntity::create([
-      'name' => 'dynamic_scope',
-    ])->save();
-    Oauth2ScopeEntity::create([
-      'name' => 'dynamic_scope:1',
-    ])->save();
-
-    $this->testOauth2ScopeReferenceItem([
-      'dynamic_scope',
-      'dynamic_scope_1',
-    ]);
-  }
-
-  /**
-   * Test assigning and loading scopes.
+   * Assert assigning and loading scopes.
    *
    * @param array $scope_ids
    *   Array with scope ids.
@@ -102,7 +61,7 @@ class Oauth2ScopeReferenceItemTest extends FieldKernelTestBase {
    * @throws \Drupal\Core\Entity\EntityStorageException
    * @throws \Drupal\Core\TypedData\Exception\MissingDataException
    */
-  private function testOauth2ScopeReferenceItem(array $scope_ids): void {
+  protected function assertOauth2ScopeReferenceItems(array $scope_ids): void {
     $entity = EntityTest::create([
       'field_oauth2_scope_reference' => $scope_ids,
     ]);

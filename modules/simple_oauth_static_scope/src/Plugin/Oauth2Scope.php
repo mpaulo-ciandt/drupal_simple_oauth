@@ -1,6 +1,6 @@
 <?php
 
-namespace Drupal\simple_oauth\Plugin;
+namespace Drupal\simple_oauth_static_scope\Plugin;
 
 use Drupal\Component\Plugin\PluginBase;
 use Drupal\simple_oauth\Oauth2ScopeInterface;
@@ -8,7 +8,7 @@ use Drupal\simple_oauth\Oauth2ScopeInterface;
 /**
  * Default object used for OAuth2 Scope plugins.
  *
- * @see \Drupal\simple_oauth\Plugin\Oauth2ScopeManager
+ * @see \Drupal\simple_oauth_static_scope\Plugin\Oauth2ScopeManager
  */
 class Oauth2Scope extends PluginBase implements Oauth2ScopePluginInterface {
 

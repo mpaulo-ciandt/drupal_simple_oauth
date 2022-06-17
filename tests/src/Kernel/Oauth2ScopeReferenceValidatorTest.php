@@ -7,8 +7,6 @@ use Drupal\Core\Field\FieldStorageDefinitionInterface;
 use Drupal\entity_test\Entity\EntityTest;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\simple_oauth\Entity\Oauth2Scope as Oauth2ScopeEntity;
-use Drupal\simple_oauth\Entity\Oauth2ScopeEntityAdapter;
-use Drupal\simple_oauth\Plugin\Oauth2ScopePluginAdapter;
 
 /**
  * Tests validation constraints for Oauth2ScopeReferenceValidator.
@@ -61,32 +59,6 @@ class Oauth2ScopeReferenceValidatorTest extends KernelTestBase {
   }
 
   /**
-   * Tests entity/dynamic scope reference.
-   */
-  public function testDynamicScopeReference(): void {
-    $this->testValidation(
-      Oauth2ScopeEntityAdapter::class,
-      [
-        'dynamic_scope',
-        'dynamic_scope_child',
-      ]
-    );
-  }
-
-  /**
-   * Test plugin/static scope reference.
-   */
-  public function testStaticScopeReference(): void {
-    $this->testValidation(
-      Oauth2ScopePluginAdapter::class,
-      [
-        'static_scope',
-        'static_scope:child',
-      ]
-    );
-  }
-
-  /**
    * Test reference to non-existing OAuth2 scope.
    */
   public function testOauth2ScopeReferenceNonExisting(): void {
@@ -106,23 +78,17 @@ class Oauth2ScopeReferenceValidatorTest extends KernelTestBase {
 
   /**
    * Test validation constraint.
-   *
-   * @param string $scope_provider
-   *   The OAuth2 scope adapter class.
-   * @param array $scope_ids
-   *   The scope ids to test.
    */
-  private function testValidation(string $scope_provider, array $scope_ids): void {
-    $this->config('simple_oauth.settings')
-      ->set('scope_provider', $scope_provider)
-      ->save();
-
+  public function testValidation(): void {
     $entity = EntityTest::create();
     $entity->save();
 
     $definition = BaseFieldDefinition::create('oauth2_scope_reference')
       ->setCardinality(FieldStorageDefinitionInterface::CARDINALITY_UNLIMITED);
-    $typed_data = $this->typedData->create($definition, $scope_ids);
+    $typed_data = $this->typedData->create($definition, [
+      'dynamic_scope',
+      'dynamic_scope_child',
+    ]);
     $violations = $typed_data->validate();
     $this->assertEquals(0, $violations->count(), 'Validation passed for correct value.');
   }

@@ -252,6 +252,15 @@ function simple_oauth_form_consumer_form_alter(array &$form, FormStateInterface 
     'pkce' => $form['pkce'],
   ];
 
+  // User is required when client credentials grant type is active.
+  $form['user_id']['widget'][0]['target_id']['#states'] = [
+    'required' => [
+      ':input[name="grant_types[client_credentials]"]' => [
+        'checked' => TRUE,
+      ],
+    ],
+  ];
+
   $form['client_credentials'] = [
     '#type' => 'details',
     '#title' => t('Client Credentials settings'),
@@ -266,6 +275,16 @@ function simple_oauth_form_consumer_form_alter(array &$form, FormStateInterface 
     ],
     'user_id' => $form['user_id'],
     'scopes' => $form['scopes'],
+  ];
+
+  // Refresh token expiration is required when client credentials
+  // grant type is active.
+  $form['refresh_token_expiration']['widget'][0]['value']['#states'] = [
+    'required' => [
+      ':input[name="grant_types[refresh_token]"]' => [
+        'checked' => TRUE,
+      ],
+    ],
   ];
 
   $form['refresh_token'] = [

@@ -1,12 +1,12 @@
 <?php
 
-namespace Drupal\simple_oauth\Controller;
+namespace Drupal\simple_oauth_static_scope\Controller;
 
 use Drupal\Component\Render\MarkupInterface;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Render\RendererInterface;
 use Drupal\Core\Url;
-use Drupal\simple_oauth\Plugin\Oauth2ScopeManagerInterface;
+use Drupal\simple_oauth_static_scope\Plugin\Oauth2ScopeManagerInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
@@ -17,7 +17,7 @@ class Oauth2ScopePluginController extends ControllerBase {
   /**
    * The scope plugin manager.
    *
-   * @var \Drupal\simple_oauth\Plugin\Oauth2ScopeManagerInterface
+   * @var \Drupal\simple_oauth_static_scope\Plugin\Oauth2ScopeManagerInterface
    */
   protected Oauth2ScopeManagerInterface $scopeManager;
 
@@ -31,7 +31,7 @@ class Oauth2ScopePluginController extends ControllerBase {
   /**
    * Oauth2ScopePluginController constructor.
    *
-   * @param \Drupal\simple_oauth\Plugin\Oauth2ScopeManagerInterface $oauth2_scope_manager
+   * @param \Drupal\simple_oauth_static_scope\Plugin\Oauth2ScopeManagerInterface $oauth2_scope_manager
    *   The scope plugin manager.
    * @param \Drupal\Core\Render\RendererInterface $renderer
    *   The renderer.
@@ -44,9 +44,9 @@ class Oauth2ScopePluginController extends ControllerBase {
   /**
    * {@inheritdoc}
    */
-  public static function create(ContainerInterface $container) {
+  public static function create(ContainerInterface $container): self {
     return new static(
-      $container->get('plugin.manager.oauth2.scope'),
+      $container->get('plugin.manager.oauth2_scope'),
       $container->get('renderer')
     );
   }
@@ -143,37 +143,31 @@ class Oauth2ScopePluginController extends ControllerBase {
         ],
         'value' => $grant_type['status'] ? 'TRUE' : 'FALSE',
       ];
-      $build['#rows']["{$grant_type_key}_description"] = [
-        'key' => [
-          'data' => [
-            '#prefix' => $this->getIndentation(2),
-            '#markup' => 'description',
+      if (!empty($grant_type['description'])) {
+        $build['#rows']["{$grant_type_key}_description"] = [
+          'key' => [
+            'data' => [
+              '#prefix' => $this->getIndentation(2),
+              '#markup' => 'description',
+            ],
           ],
-        ],
-        'value' => $grant_type['description'],
-      ];
+          'value' => $grant_type['description'],
+        ];
+      }
     }
 
     $build['#rows']['umbrella'] = [
       'key' => 'umbrella',
       'value' => $plugin_definition['umbrella'] ? 'TRUE' : 'FALSE',
     ];
-    $build['#rows']['parent'] = [
-      'key' => 'parent',
-      'value' => $plugin_definition['parent'],
-    ];
-    $build['#rows']['granularity'] = [
-      'key' => 'granularity',
-      'value' => $plugin_definition['granularity'],
-    ];
-    $build['#rows']['permission'] = [
-      'key' => 'permission',
-      'value' => $plugin_definition['permission'],
-    ];
-    $build['#rows']['role'] = [
-      'key' => 'role',
-      'value' => $plugin_definition['role'],
-    ];
+    foreach (['parent', 'granularity', 'permission', 'role'] as $key) {
+      if (!empty($plugin_definition[$key])) {
+        $build['#rows'][$key] = [
+          'key' => 'parent',
+          'value' => $plugin_definition[$key],
+        ];
+      }
+    }
 
     return $build;
   }
@@ -186,6 +180,8 @@ class Oauth2ScopePluginController extends ControllerBase {
    *
    * @return \Drupal\Component\Render\MarkupInterface
    *   Returns the rendered indentation.
+   *
+   * @throws \Exception
    */
   protected function getIndentation(int $depth = 1): MarkupInterface {
     $indentation = [

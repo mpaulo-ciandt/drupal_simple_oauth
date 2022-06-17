@@ -1,6 +1,6 @@
 <?php
 
-namespace Drupal\simple_oauth\Plugin;
+namespace Drupal\simple_oauth_static_scope\Plugin;
 
 use Drupal\Component\Plugin\PluginManagerInterface;
 

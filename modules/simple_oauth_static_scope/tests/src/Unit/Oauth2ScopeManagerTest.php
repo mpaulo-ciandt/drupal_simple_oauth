@@ -1,26 +1,26 @@
 <?php
 
-namespace Drupal\Tests\simple_oauth\Unit;
+namespace Drupal\Tests\simple_oauth_static_scope\Unit;
 
 use Drupal\Component\Plugin\Exception\PluginException;
 use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\Core\Language\Language;
 use Drupal\Core\Language\LanguageManagerInterface;
 use Drupal\Core\StringTranslation\TranslationInterface;
-use Drupal\simple_oauth\Plugin\Oauth2ScopeManager;
-use Drupal\simple_oauth\Plugin\Oauth2ScopeManagerInterface;
+use Drupal\simple_oauth_static_scope\Plugin\Oauth2ScopeManager;
+use Drupal\simple_oauth_static_scope\Plugin\Oauth2ScopeManagerInterface;
 use Drupal\Tests\UnitTestCase;
 
 /**
- * @coversDefaultClass \Drupal\simple_oauth\Plugin\Oauth2ScopeManager
- * @group simple_oauth
+ * @coversDefaultClass \Drupal\simple_oauth_static_scope\Plugin\Oauth2ScopeManager
+ * @group simple_oauth_static_scope
  */
 class Oauth2ScopeManagerTest extends UnitTestCase {
 
   /**
    * The tested scope plugin manager.
    *
-   * @var \Drupal\simple_oauth\Plugin\Oauth2ScopeManagerInterface
+   * @var \Drupal\simple_oauth_static_scope\Plugin\Oauth2ScopeManagerInterface
    */
   protected Oauth2ScopeManagerInterface $scopeManager;
 

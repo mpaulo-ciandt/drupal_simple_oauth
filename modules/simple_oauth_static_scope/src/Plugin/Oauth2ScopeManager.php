@@ -1,6 +1,6 @@
 <?php
 
-namespace Drupal\simple_oauth\Plugin;
+namespace Drupal\simple_oauth_static_scope\Plugin;
 
 use Drupal\Component\Plugin\Exception\PluginException;
 use Drupal\Core\Cache\CacheBackendInterface;
@@ -13,9 +13,8 @@ use Drupal\Core\Plugin\Discovery\YamlDiscovery;
 use Drupal\Core\Plugin\Factory\ContainerFactory;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\simple_oauth\Oauth2ScopeInterface;
+use Drupal\simple_oauth\Plugin\Oauth2GrantManagerInterface;
 use Drupal\user\PermissionHandlerInterface;
-use Drupal\user\RoleStorage;
-use Drupal\user\RoleStorageInterface;
 
 /**
  * Provides a plugin manager for static OAuth2 scopes.
@@ -24,14 +23,12 @@ use Drupal\user\RoleStorageInterface;
  * Each scope has the following structure:
  * @code
  *  "scope:name":
- *    label: STRING (required)
  *    description: STRING (required)
  *    umbrella: BOOLEAN (required)
- *    grant_types: [ (required)
+ *    grant_types: (required)
  *      GRANT_TYPE_PLUGIN_ID: (required: only known grant types)
  *        status: BOOLEAN (required)
  *        description: STRING
- *    ]
  *    parent: STRING
  *    granularity: STRING (required: if umbrella is FALSE, values: permission or role)
  *    permission: STRING (required: if umbrella is FALSE and granularity set to permission)
@@ -99,6 +96,9 @@ class Oauth2ScopeManager extends DefaultPluginManager implements Oauth2ScopeMana
    *   The permission handler.
    * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entity_type_manager
    *   The entity type manager.
+   *
+   * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
+   * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
    */
   public function __construct(
     ModuleHandlerInterface $module_handler,
@@ -134,7 +134,7 @@ class Oauth2ScopeManager extends DefaultPluginManager implements Oauth2ScopeMana
   /**
    * {@inheritdoc}
    */
-  protected function findDefinitions() {
+  protected function findDefinitions(): array {
     $definitions = parent::findDefinitions();
     $this->validateParent($definitions);
     return $definitions;
@@ -143,7 +143,7 @@ class Oauth2ScopeManager extends DefaultPluginManager implements Oauth2ScopeMana
   /**
    * {@inheritdoc}
    */
-  public function getDefinitions() {
+  public function getDefinitions(): ?array {
     $definitions = parent::getDefinitions();
     ksort($definitions);
     return $definitions;
@@ -152,7 +152,7 @@ class Oauth2ScopeManager extends DefaultPluginManager implements Oauth2ScopeMana
   /**
    * {@inheritdoc}
    */
-  public function processDefinition(&$definition, $plugin_id) {
+  public function processDefinition(&$definition, $plugin_id): void {
     parent::processDefinition($definition, $plugin_id);
 
     // Plugin id validation.
@@ -240,7 +240,8 @@ class Oauth2ScopeManager extends DefaultPluginManager implements Oauth2ScopeMana
     $instances = [];
 
     if (empty($ids)) {
-      $ids = array_keys($this->getDefinitions());
+      $definitions = $this->getDefinitions();
+      $ids = !empty($definitions) ? array_keys($definitions) : [];
     }
 
     foreach ($ids as $plugin_id) {
@@ -259,10 +260,11 @@ class Oauth2ScopeManager extends DefaultPluginManager implements Oauth2ScopeMana
   public function getChildrenInstances(string $parent_id): array {
     if (!isset($this->parentMap[$parent_id])) {
       $definitions = $this->getDefinitions();
-
-      foreach ($definitions as $plugin_id => $definition) {
-        if (isset($definition['parent']) && $definition['parent'] === $parent_id) {
-          $this->parentMap[$parent_id][] = $plugin_id;
+      if (!empty($definitions)) {
+        foreach ($definitions as $plugin_id => $definition) {
+          if (isset($definition['parent']) && $definition['parent'] === $parent_id) {
+            $this->parentMap[$parent_id][] = $plugin_id;
+          }
         }
       }
     }

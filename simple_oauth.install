@@ -127,7 +127,7 @@ function simple_oauth_update_8601() {
   $config = \Drupal::configFactory()
     ->getEditable('simple_oauth.settings');
   $config
-    ->set('scope_provider', Oauth2ScopeEntityAdapter::class)
+    ->set('scope_provider', 'dynamic')
     ->save();
 }
 

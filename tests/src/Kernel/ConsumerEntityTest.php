@@ -4,8 +4,8 @@ namespace Drupal\Tests\simple_oauth\Kernel;
 
 use Drupal\consumers\Entity\Consumer;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\simple_oauth\Entity\Oauth2Scope;
 use Drupal\simple_oauth\Oauth2ScopeInterface;
-use Drupal\simple_oauth\Plugin\Oauth2ScopePluginAdapter;
 
 /**
  * Tests for consumer entity.
@@ -25,7 +25,6 @@ class ConsumerEntityTest extends KernelTestBase {
     'serialization',
     'system',
     'simple_oauth',
-    'simple_oauth_test',
     'user',
   ];
 
@@ -41,22 +40,33 @@ class ConsumerEntityTest extends KernelTestBase {
     $this->installEntitySchema('oauth2_token');
     $this->installEntitySchema('user');
     $this->installConfig(['user']);
-
-    // Enable static scope provider.
     $this->installConfig(['simple_oauth']);
-    $this->config('simple_oauth.settings')
-      ->set('scope_provider', Oauth2ScopePluginAdapter::class)
-      ->save();
   }
 
   /**
    * Tests create operation for consumer entity.
    */
-  public function testCreate() {
+  public function testCreate(): void {
+    $scope = Oauth2Scope::create([
+      'name' => 'test:test',
+      'description' => $this->getRandomGenerator()->sentences(5),
+      'grant_types' => [
+        'authorization_code' => [
+          'status' => TRUE,
+        ],
+        'client_credentials' => [
+          'status' => TRUE,
+        ],
+      ],
+      'umbrella' => FALSE,
+      'granularity' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
+      'permission' => 'view own simple_oauth entities',
+    ]);
+    $scope->save();
     $values = [
       'label' => 'test',
       'grant_types' => ['authorization_code', 'client_credentials'],
-      'scopes' => ['static_scope', 'static_scope:child'],
+      'scopes' => [$scope->id()],
       'confidential' => TRUE,
       'pkce' => TRUE,
       'redirect' => [
@@ -93,7 +103,7 @@ class ConsumerEntityTest extends KernelTestBase {
   /**
    * Test default values for the enriched BaseFields on the consumer entity.
    */
-  public function testDefaultValues() {
+  public function testDefaultValues(): void {
     $consumer = Consumer::create([
       'label' => 'test client',
       'grant_types' => ['authorization_code'],

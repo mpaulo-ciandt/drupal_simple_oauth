@@ -1,6 +1,6 @@
 <?php
 
-namespace Drupal\simple_oauth\Plugin;
+namespace Drupal\simple_oauth_static_scope\Plugin;
 
 use Drupal\Component\Plugin\Exception\PluginNotFoundException;
 use Drupal\Core\DependencyInjection\ContainerInjectionInterface;
@@ -16,14 +16,14 @@ class Oauth2ScopePluginAdapter implements Oauth2ScopeAdapterInterface, Container
   /**
    * The scope plugin manager.
    *
-   * @var \Drupal\simple_oauth\Plugin\Oauth2ScopeManagerInterface
+   * @var \Drupal\simple_oauth_static_scope\Plugin\Oauth2ScopeManagerInterface
    */
   protected Oauth2ScopeManagerInterface $scopeManager;
 
   /**
    * Oauth2ScopePluginAdapter constructor.
    *
-   * @param \Drupal\simple_oauth\Plugin\Oauth2ScopeManagerInterface $oauth2_scope_manager
+   * @param \Drupal\simple_oauth_static_scope\Plugin\Oauth2ScopeManagerInterface $oauth2_scope_manager
    *   The scope plugin manager.
    */
   public function __construct(Oauth2ScopeManagerInterface $oauth2_scope_manager) {
@@ -33,9 +33,9 @@ class Oauth2ScopePluginAdapter implements Oauth2ScopeAdapterInterface, Container
   /**
    * {@inheritdoc}
    */
-  public static function create(ContainerInterface $container) {
+  public static function create(ContainerInterface $container): self {
     return new static(
-      $container->get('plugin.manager.oauth2.scope')
+      $container->get('plugin.manager.oauth2_scope')
     );
   }
 

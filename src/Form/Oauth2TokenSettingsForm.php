@@ -8,8 +8,7 @@ use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Messenger\MessengerInterface;
 use Drupal\Core\Url;
-use Drupal\simple_oauth\Entity\Oauth2ScopeEntityAdapter;
-use Drupal\simple_oauth\Plugin\Oauth2ScopePluginAdapter;
+use Drupal\simple_oauth\Plugin\ScopeProviderManagerInterface;
 use Drupal\simple_oauth\Service\Filesystem\FileSystemChecker;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
@@ -25,14 +24,7 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
    *
    * @var \Drupal\simple_oauth\Service\Filesystem\FileSystemChecker
    */
-  protected $fileSystemChecker;
-
-  /**
-   * The messenger service.
-   *
-   * @var \Drupal\Core\Messenger\MessengerInterface
-   */
-  protected $messenger;
+  protected FileSystemChecker $fileSystemChecker;
 
   /**
    * The entity type manager.
@@ -40,6 +32,13 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
    * @var \Drupal\Core\Entity\EntityTypeManagerInterface
    */
   protected EntityTypeManagerInterface $entityTypeManager;
+
+  /**
+   * The scope provider plugin manager.
+   *
+   * @var \Drupal\simple_oauth\Plugin\ScopeProviderManagerInterface
+   */
+  protected ScopeProviderManagerInterface $scopeProviderManager;
 
   /**
    * Oauth2TokenSettingsForm constructor.
@@ -52,63 +51,54 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
    *   The messenger service.
    * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entity_type_manager
    *   The entity type manager.
+   * @param \Drupal\simple_oauth\Plugin\ScopeProviderManagerInterface $scope_provider_manager
+   *   The scope provider plugin manager.
    */
   public function __construct(
     ConfigFactoryInterface $configFactory,
     FileSystemChecker $file_system_checker,
     MessengerInterface $messenger,
-    EntityTypeManagerInterface $entity_type_manager
+    EntityTypeManagerInterface $entity_type_manager,
+    ScopeProviderManagerInterface $scope_provider_manager
   ) {
     parent::__construct($configFactory);
     $this->fileSystemChecker = $file_system_checker;
     $this->messenger = $messenger;
     $this->entityTypeManager = $entity_type_manager;
+    $this->scopeProviderManager = $scope_provider_manager;
   }
 
   /**
-   * Creates the form.
-   *
-   * @param \Symfony\Component\DependencyInjection\ContainerInterface $container
-   *   The container.
-   *
-   * @return \Drupal\simple_oauth\Form\Oauth2TokenSettingsForm
-   *   The form.
+   * {@inheritdoc}
    */
-  public static function create(ContainerInterface $container) {
+  public static function create(ContainerInterface $container): self {
     return new static(
       $container->get('config.factory'),
       $container->get('simple_oauth.filesystem_checker'),
       $container->get('messenger'),
-      $container->get('entity_type.manager')
+      $container->get('entity_type.manager'),
+      $container->get('plugin.manager.scope_provider')
     );
   }
 
   /**
-   * Returns a unique string identifying the form.
-   *
-   * @return string
-   *   The unique string identifying the form.
+   * {@inheritdoc}
    */
-  public function getFormId() {
+  public function getFormId(): string {
     return 'oauth2_token_settings';
   }
 
   /**
    * {@inheritdoc}
    */
-  protected function getEditableConfigNames() {
+  protected function getEditableConfigNames(): array {
     return ['simple_oauth.settings'];
   }
 
   /**
-   * Form submission handler.
-   *
-   * @param array $form
-   *   An associative array containing the structure of the form.
-   * @param \Drupal\Core\Form\FormStateInterface $form_state
-   *   The current state of the form.
+   * {@inheritdoc}
    */
-  public function submitForm(array &$form, FormStateInterface $form_state) {
+  public function submitForm(array &$form, FormStateInterface $form_state): void {
     $this->config('simple_oauth.settings')
       ->set('scope_provider', $form_state->getValue('scope_provider'))
       ->set('token_cron_batch_size', $form_state->getValue('token_cron_batch_size'))
@@ -119,24 +109,17 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
   }
 
   /**
-   * Defines the settings form for Access Token entities.
-   *
-   * @param array $form
-   *   An associative array containing the structure of the form.
-   * @param \Drupal\Core\Form\FormStateInterface $form_state
-   *   The current state of the form.
-   *
-   * @return array
-   *   Form definition array.
+   * {@inheritdoc}
    */
-  public function buildForm(array $form, FormStateInterface $form_state) {
+  public function buildForm(array $form, FormStateInterface $form_state): array {
     $config = $this->config('simple_oauth.settings');
+    $scope_provider_options = $this->getScopeProviderOptions();
     $form['scope_provider'] = [
       '#type' => 'select',
       '#title' => $this->t('Scope provider'),
-      '#description' => $this->t('The dynamic scope provider makes use of config entity; which makes it possible to manage the scopes via the UI. The static scope provider makes use of YAML files across modules; which makes it possible to apply static analysis.'),
-      '#options' => $this->getScopeProviderOptions(),
-      '#disabled' => $this->originalScopeProviderHasData(),
+      '#description' => $this->t('The active scope provider. The dynamic scope provider makes use of config entity; which makes it possible to manage the scopes via the UI.'),
+      '#options' => $scope_provider_options,
+      '#disabled' => $this->originalScopeProviderHasData() || count($scope_provider_options) === 1,
       '#required' => TRUE,
       '#default_value' => $config->get('scope_provider'),
     ];
@@ -212,7 +195,7 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
    * @param array $complete_form
    *   The complete form structure.
    */
-  public function validateExistingFile(array &$element, FormStateInterface $form_state, array &$complete_form) {
+  public function validateExistingFile(array &$element, FormStateInterface $form_state, array &$complete_form): void {
     if (!empty($element['#value'])) {
       $path = $element['#value'];
       // Does the file exist?
@@ -233,10 +216,12 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
    *   Returns the options.
    */
   protected function getScopeProviderOptions(): array {
-    return [
-      Oauth2ScopeEntityAdapter::class => 'Dynamic (Entity)',
-      Oauth2ScopePluginAdapter::class => 'Static (YAML)',
-    ];
+    $options = [];
+    foreach ($this->scopeProviderManager->getInstances() as $plugin) {
+      $options[$plugin->getPluginId()] = $plugin->label();
+    }
+
+    return $options;
   }
 
   /**
@@ -244,6 +229,9 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
    *
    * @return bool
    *   Returns boolean, indicating if there is referenced data.
+   *
+   * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
+   * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
    */
   protected function originalScopeProviderHasData(): bool {
     $consumer_storage = $this->entityTypeManager->getStorage('consumer');
