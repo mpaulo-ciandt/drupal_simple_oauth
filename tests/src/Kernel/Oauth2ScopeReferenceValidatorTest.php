@@ -48,6 +48,8 @@ class Oauth2ScopeReferenceValidatorTest extends KernelTestBase {
     $this->installEntitySchema('oauth2_scope');
     $this->installEntitySchema('entity_test');
     $this->installConfig(['simple_oauth']);
+    $this->installEntitySchema('user');
+    $this->installConfig(['user']);
     $this->typedData = $this->container->get('typed_data_manager');
 
     Oauth2ScopeEntity::create([
@@ -61,7 +63,7 @@ class Oauth2ScopeReferenceValidatorTest extends KernelTestBase {
   /**
    * Tests entity/dynamic scope reference.
    */
-  public function testDynamicScopeReference() {
+  public function testDynamicScopeReference(): void {
     $this->testValidation(
       Oauth2ScopeEntityAdapter::class,
       [
@@ -74,7 +76,7 @@ class Oauth2ScopeReferenceValidatorTest extends KernelTestBase {
   /**
    * Test plugin/static scope reference.
    */
-  public function testStaticScopeReference() {
+  public function testStaticScopeReference(): void {
     $this->testValidation(
       Oauth2ScopePluginAdapter::class,
       [
@@ -87,7 +89,7 @@ class Oauth2ScopeReferenceValidatorTest extends KernelTestBase {
   /**
    * Test reference to non-existing OAuth2 scope.
    */
-  public function testOauth2ScopeReferenceNonExisting() {
+  public function testOauth2ScopeReferenceNonExisting(): void {
     $entity = EntityTest::create();
     $entity->save();
 
@@ -110,7 +112,7 @@ class Oauth2ScopeReferenceValidatorTest extends KernelTestBase {
    * @param array $scope_ids
    *   The scope ids to test.
    */
-  private function testValidation(string $scope_provider, array $scope_ids) {
+  private function testValidation(string $scope_provider, array $scope_ids): void {
     $this->config('simple_oauth.settings')
       ->set('scope_provider', $scope_provider)
       ->save();

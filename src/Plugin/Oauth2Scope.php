@@ -3,11 +3,12 @@
 namespace Drupal\simple_oauth\Plugin;
 
 use Drupal\Component\Plugin\PluginBase;
+use Drupal\simple_oauth\Oauth2ScopeInterface;
 
 /**
  * Default object used for OAuth2 Scope plugins.
  *
- * @see \Drupal\oauth2\Plugin\Oauth2ScopeManager
+ * @see \Drupal\simple_oauth\Plugin\Oauth2ScopeManager
  */
 class Oauth2Scope extends PluginBase implements Oauth2ScopePluginInterface {
 
@@ -72,8 +73,22 @@ class Oauth2Scope extends PluginBase implements Oauth2ScopePluginInterface {
   /**
    * {@inheritdoc}
    */
+  public function getGranularity(): ?string {
+    return !$this->isUmbrella() ? $this->pluginDefinition['granularity'] : NULL;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function getPermission(): ?string {
-    return !$this->isUmbrella() ? $this->pluginDefinition['permission'] : NULL;
+    return !$this->isUmbrella() && $this->getGranularity() === Oauth2ScopeInterface::GRANULARITY_PERMISSION ? $this->pluginDefinition['permission'] : NULL;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getRole(): ?string {
+    return !$this->isUmbrella() && $this->getGranularity() === Oauth2ScopeInterface::GRANULARITY_ROLE ? $this->pluginDefinition['role'] : NULL;
   }
 
 }

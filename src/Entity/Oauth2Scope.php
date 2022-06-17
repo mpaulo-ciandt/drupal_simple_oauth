@@ -5,6 +5,9 @@ namespace Drupal\simple_oauth\Entity;
 use Drupal\Core\Config\Entity\ConfigEntityBase;
 use Drupal\Core\Config\Entity\ConfigEntityInterface;
 use Drupal\Core\Entity\EntityStorageInterface;
+use Drupal\simple_oauth\Oauth2ScopeInterface;
+use Drupal\user\Entity\Role;
+use Drupal\user\RoleInterface;
 
 /**
  * Defines the OAuth2 Scope entity.
@@ -51,7 +54,9 @@ use Drupal\Core\Entity\EntityStorageInterface;
  *     "grant_types",
  *     "umbrella",
  *     "parent",
- *     "permission"
+ *     "granularity",
+ *     "permission",
+ *     "role",
  *   },
  *   list_cache_tags = { "oauth2_scope" },
  * )
@@ -101,11 +106,25 @@ class Oauth2Scope extends ConfigEntityBase implements Oauth2ScopeEntityInterface
   protected ?string $parent = NULL;
 
   /**
+   * Granularity of the permission mapping.
+   *
+   * @var string|null
+   */
+  protected ?string $granularity = NULL;
+
+  /**
    * The referenced permission.
    *
    * @var string|null
    */
   protected ?string $permission = NULL;
+
+  /**
+   * The referenced role.
+   *
+   * @var string|null
+   */
+  protected ?string $role = NULL;
 
   /**
    * {@inheritdoc}
@@ -187,8 +206,22 @@ class Oauth2Scope extends ConfigEntityBase implements Oauth2ScopeEntityInterface
   /**
    * {@inheritdoc}
    */
+  public function getGranularity(): ?string {
+    return $this->granularity;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function getPermission(): ?string {
-    return !$this->isUmbrella() ? $this->permission : NULL;
+    return !$this->isUmbrella() && $this->getGranularity() === Oauth2ScopeInterface::GRANULARITY_PERMISSION ? $this->permission : NULL;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getRole(): ?string {
+    return !$this->isUmbrella() && $this->getGranularity() === Oauth2ScopeInterface::GRANULARITY_ROLE ? $this->role : NULL;
   }
 
   /**

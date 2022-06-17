@@ -2,8 +2,10 @@
 
 namespace Drupal\Tests\simple_oauth\Kernel;
 
+use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\simple_oauth\Oauth2ScopeInterface;
 
 /**
  * Test OAuth2 scopes plugin manager.
@@ -36,13 +38,16 @@ class Oauth2ScopePluginManagerTest extends KernelTestBase {
   protected function setUp(): void {
     parent::setUp();
 
+    $this->installEntitySchema('user');
+    $this->installConfig(['user']);
+
     $this->oauth2ScopeManager = $this->container->get('plugin.manager.oauth2.scope');
   }
 
   /**
    * Tests that scope plugins are discovered correctly.
    */
-  public function testDiscovery() {
+  public function testDiscovery(): void {
     $expected_scopes = [
       'static_scope' => [
         'id' => 'static_scope',
@@ -50,6 +55,7 @@ class Oauth2ScopePluginManagerTest extends KernelTestBase {
         'umbrella' => TRUE,
         'grant_types' => [
           'authorization_code' => [
+            'status' => TRUE,
             'description' => 'Test authorization_code description',
           ],
         ],
@@ -61,13 +67,16 @@ class Oauth2ScopePluginManagerTest extends KernelTestBase {
         'umbrella' => FALSE,
         'grant_types' => [
           'authorization_code' => [
+            'status' => TRUE,
             'description' => 'Test authorization_code description',
           ],
           'client_credentials' => [
+            'status' => TRUE,
             'description' => 'Test client_credentials description',
           ],
         ],
         'parent' => 'static_scope',
+        'granularity' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
         'permission' => 'debug simple_oauth tokens',
         'class' => 'Drupal\\simple_oauth\\Plugin\\Oauth2Scope',
       ],
@@ -77,14 +86,45 @@ class Oauth2ScopePluginManagerTest extends KernelTestBase {
         'umbrella' => FALSE,
         'grant_types' => [
           'authorization_code' => [
+            'status' => TRUE,
             'description' => 'Test authorization_code description',
           ],
           'client_credentials' => [
+            'status' => TRUE,
             'description' => 'Test client_credentials description',
           ],
         ],
         'parent' => 'static_scope:child',
+        'granularity' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
         'permission' => 'access content',
+        'class' => 'Drupal\\simple_oauth\\Plugin\\Oauth2Scope',
+      ],
+      'static_scope:role' => [
+        'id' => 'static_scope:role',
+        'description' => 'Test static_scope:role description',
+        'umbrella' => FALSE,
+        'grant_types' => [
+          'authorization_code' => [
+            'status' => TRUE,
+            'description' => 'Test authorization_code description',
+          ],
+        ],
+        'granularity' => Oauth2ScopeInterface::GRANULARITY_ROLE,
+        'role' => AccountInterface::AUTHENTICATED_ROLE,
+        'class' => 'Drupal\\simple_oauth\\Plugin\\Oauth2Scope',
+      ],
+      'static_scope:role:child' => [
+        'id' => 'static_scope:role:child',
+        'description' => 'Test static_scope:role:child description',
+        'umbrella' => FALSE,
+        'grant_types' => [
+          'authorization_code' => [
+            'status' => TRUE,
+            'description' => 'Test authorization_code description',
+          ],
+        ],
+        'granularity' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
+        'permission' => 'debug simple_oauth tokens',
         'class' => 'Drupal\\simple_oauth\\Plugin\\Oauth2Scope',
       ],
     ];
@@ -100,7 +140,7 @@ class Oauth2ScopePluginManagerTest extends KernelTestBase {
   /**
    * Tests that the scope plugin is translatable.
    */
-  public function testTranslation() {
+  public function testTranslation(): void {
     $scope = $this->oauth2ScopeManager->getDefinition('static_scope');
     $expected_instance = TranslatableMarkup::class;
     $this->assertInstanceOf($expected_instance, $scope['description']);

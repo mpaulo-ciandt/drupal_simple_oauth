@@ -6,6 +6,7 @@ use Drupal\Component\Serialization\Json;
 use Drupal\consumers\Entity\Consumer;
 use Drupal\Core\Url;
 use Drupal\simple_oauth\Entity\Oauth2Scope;
+use Drupal\simple_oauth\Oauth2ScopeInterface;
 use Drupal\Tests\BrowserTestBase;
 use Psr\Http\Message\ResponseInterface;
 
@@ -123,6 +124,7 @@ abstract class TokenBearerFunctionalTestBase extends BrowserTestBase {
         ],
       ],
       'umbrella' => FALSE,
+      'granularity' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
       'permission' => 'access content',
     ]);
     $scope_2 = Oauth2Scope::create([
@@ -139,6 +141,7 @@ abstract class TokenBearerFunctionalTestBase extends BrowserTestBase {
         ],
       ],
       'umbrella' => FALSE,
+      'granularity' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
       'permission' => 'debug simple_oauth tokens',
     ]);
     $scope_1->save();
@@ -197,7 +200,7 @@ abstract class TokenBearerFunctionalTestBase extends BrowserTestBase {
    *
    * @throws \Behat\Mink\Exception\ExpectationException
    */
-  protected function assertAccessTokenOnResource(string $access_token) {
+  protected function assertAccessTokenOnResource(string $access_token): void {
     $resource_path = Url::fromRoute('oauth2_resource.test')->toString();
     $this->drupalGet($resource_path, [], [
       'Authorization' => "Bearer {$access_token}",

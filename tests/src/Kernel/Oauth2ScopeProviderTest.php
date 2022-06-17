@@ -2,11 +2,14 @@
 
 namespace Drupal\Tests\simple_oauth\Kernel;
 
+use Drupal\Core\Session\AccountInterface;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\simple_oauth\Entity\Oauth2Scope as Oauth2ScopeEntity;
 use Drupal\simple_oauth\Entity\Oauth2ScopeEntityAdapter;
+use Drupal\simple_oauth\Oauth2ScopeInterface;
 use Drupal\simple_oauth\Plugin\Oauth2Scope as Oauth2ScopePlugin;
 use Drupal\simple_oauth\Plugin\Oauth2ScopePluginAdapter;
+use Drupal\user\Entity\Role;
 
 /**
  * Tests OAuth2 Scope provider.
@@ -39,6 +42,11 @@ class Oauth2ScopeProviderTest extends KernelTestBase {
     $this->installEntitySchema('oauth2_scope');
     $this->installEntitySchema('consumer');
     $this->installConfig(['simple_oauth']);
+    $this->installEntitySchema('user');
+    $this->installConfig(['user']);
+
+    $role = Role::load(AccountInterface::AUTHENTICATED_ROLE);
+    $role->grantPermission('access content')->save();
 
     Oauth2ScopeEntity::create([
       'name' => 'dynamic_scope',
@@ -62,6 +70,7 @@ class Oauth2ScopeProviderTest extends KernelTestBase {
       ],
       'umbrella' => FALSE,
       'parent' => 'dynamic_scope',
+      'granularity' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
       'permission' => 'debug simple_oauth tokens',
     ])->save();
     Oauth2ScopeEntity::create([
@@ -75,14 +84,42 @@ class Oauth2ScopeProviderTest extends KernelTestBase {
       ],
       'umbrella' => FALSE,
       'parent' => 'dynamic_scope_child',
+      'granularity' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
       'permission' => 'access content',
+    ])->save();
+    Oauth2ScopeEntity::create([
+      'name' => 'dynamic_scope:role',
+      'description' => 'Dynamic scope dynamic_scope:role description',
+      'grant_types' => [
+        'authorization_code' => [
+          'status' => TRUE,
+          'description' => 'Test authorization_code description',
+        ],
+      ],
+      'umbrella' => FALSE,
+      'granularity' => Oauth2ScopeInterface::GRANULARITY_ROLE,
+      'role' => AccountInterface::AUTHENTICATED_ROLE,
+    ])->save();
+    Oauth2ScopeEntity::create([
+      'name' => 'dynamic_scope:role:child',
+      'description' => 'Dynamic scope dynamic_scope:role:child description',
+      'grant_types' => [
+        'authorization_code' => [
+          'status' => TRUE,
+          'description' => 'Test authorization_code description',
+        ],
+      ],
+      'umbrella' => FALSE,
+      'parent' => 'dynamic_scope_role',
+      'granularity' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
+      'permission' => 'debug simple_oauth tokens',
     ])->save();
   }
 
   /**
    * Tests entity/dynamic scope provider.
    */
-  public function testDynamicScopeProvider() {
+  public function testDynamicScopeProvider(): void {
     $this->testScopeProvider(
       Oauth2ScopeEntityAdapter::class,
       Oauth2ScopeEntity::class,
@@ -90,6 +127,8 @@ class Oauth2ScopeProviderTest extends KernelTestBase {
         'dynamic_scope' => 'dynamic_scope',
         'dynamic_scope_child' => 'dynamic_scope:child',
         'dynamic_scope_child_child' => 'dynamic_scope:child:child',
+        'dynamic_scope_role' => 'dynamic_scope:role',
+        'dynamic_scope_role_child' => 'dynamic_scope:role:child',
       ]
     );
   }
@@ -97,7 +136,7 @@ class Oauth2ScopeProviderTest extends KernelTestBase {
   /**
    * Test plugin/static scope provider.
    */
-  public function testStaticScopeProvider() {
+  public function testStaticScopeProvider(): void {
     $this->testScopeProvider(
       Oauth2ScopePluginAdapter::class,
       Oauth2ScopePlugin::class,
@@ -105,6 +144,8 @@ class Oauth2ScopeProviderTest extends KernelTestBase {
         'static_scope' => 'static_scope',
         'static_scope:child' => 'static_scope:child',
         'static_scope:child:child' => 'static_scope:child:child',
+        'static_scope:role' => 'static_scope:role',
+        'static_scope:role:child' => 'static_scope:role:child',
       ]
     );
   }
@@ -119,8 +160,8 @@ class Oauth2ScopeProviderTest extends KernelTestBase {
    * @param array $scope_ids
    *   The scope ids to test.
    */
-  private function testScopeProvider(string $scope_provider, string $scope_instance, array $scope_ids) {
-    $expected_count = 3;
+  private function testScopeProvider(string $scope_provider, string $scope_instance, array $scope_ids): void {
+    $expected_count = 5;
     $this->enableScopeProvider($scope_provider);
     /** @var \Drupal\simple_oauth\Oauth2ScopeProvider $scope_provider */
     $scope_provider = \Drupal::service('simple_oauth.oauth2_scope.provider');
@@ -168,6 +209,17 @@ class Oauth2ScopeProviderTest extends KernelTestBase {
     $permissions = $scope_provider->getFlattenPermissionTree($scopes_indexed[2]);
     $this->assertCount(1, $permissions);
     $this->assertEquals(['access content'], $permissions);
+
+    // Fourth scope gives back permissions referenced by the associated role and
+    // underlying child permission.
+    $permissions = $scope_provider->getFlattenPermissionTree($scopes_indexed[3]);
+    $this->assertCount(2, $permissions);
+    $this->assertEquals($permissions, $permissions);
+
+    // Fifth scope gives back its own permission.
+    $permissions = $scope_provider->getFlattenPermissionTree($scopes_indexed[4]);
+    $this->assertCount(1, $permissions);
+    $this->assertEquals(['debug simple_oauth tokens'], $permissions);
   }
 
   /**
@@ -176,7 +228,7 @@ class Oauth2ScopeProviderTest extends KernelTestBase {
    * @param string $scope_provider
    *   The OAuth2 scope adapter class.
    */
-  private function enableScopeProvider(string $scope_provider) {
+  private function enableScopeProvider(string $scope_provider): void {
     $this->config('simple_oauth.settings')
       ->set('scope_provider', $scope_provider)
       ->save();

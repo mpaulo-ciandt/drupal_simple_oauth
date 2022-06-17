@@ -39,9 +39,15 @@ simple_oauth.oauth2_scope.*:
     parent:
       type: string
       label: 'Parent'
+    granularity:
+      type: string
+      label: 'Granularity'
     permission:
       type: string
       label: 'Permission'
+    role:
+      type: string
+      label: 'Role'
     langcode:
       type: string
       label: 'Language code'

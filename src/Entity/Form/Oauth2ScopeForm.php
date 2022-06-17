@@ -3,9 +3,8 @@
 namespace Drupal\simple_oauth\Entity\Form;
 
 use Drupal\Core\Entity\EntityForm;
-use Drupal\Core\Entity\EntityStorageInterface;
-use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\simple_oauth\Oauth2ScopeInterface;
 use Drupal\simple_oauth\Plugin\Oauth2GrantManager;
 use Drupal\user\PermissionHandlerInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -20,16 +19,9 @@ class Oauth2ScopeForm extends EntityForm {
   /**
    * The scope entity.
    *
-   * @var \Drupal\oauth2_server\ScopeInterface
+   * @var \Drupal\simple_oauth\Entity\Oauth2ScopeEntityInterface
    */
   protected $entity;
-
-  /**
-   * The scope storage.
-   *
-   * @var \Drupal\Core\Entity\EntityStorageInterface
-   */
-  protected EntityStorageInterface $scopeStorage;
 
   /**
    * The permission handler.
@@ -39,37 +31,21 @@ class Oauth2ScopeForm extends EntityForm {
   protected PermissionHandlerInterface $permissionHandler;
 
   /**
-   * Scope Form constructor.
-   *
-   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entity_type_manager
-   *   The entity type manager.
-   * @param \Drupal\user\PermissionHandlerInterface $permission_handler
-   *   The permission handler.
-   *
-   * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
-   * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
+   * {@inheritdoc}
    */
-  public function __construct(EntityTypeManagerInterface $entity_type_manager, PermissionHandlerInterface $permission_handler) {
-    $this->scopeStorage = $entity_type_manager->getStorage('oauth2_scope');
-    $this->permissionHandler = $permission_handler;
+  public static function create(ContainerInterface $container): self {
+    $instance = parent::create($container);
+    $instance->permissionHandler = $container->get('user.permissions');
+
+    return $instance;
   }
 
   /**
    * {@inheritdoc}
    */
-  public static function create(ContainerInterface $container) {
-    return new static(
-      $container->get('entity_type.manager'),
-      $container->get('user.permissions')
-    );
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public function form(array $form, FormStateInterface $form_state) {
-    /** @var \Drupal\simple_oauth\Entity\Oauth2ScopeEntityInterface $scope */
+  public function form(array $form, FormStateInterface $form_state): array {
     $scope = $this->entity;
+    $scope_storage = $this->entityTypeManager->getStorage('oauth2_scope');
 
     $form['name'] = [
       '#type' => 'machine_name',
@@ -79,7 +55,7 @@ class Oauth2ScopeForm extends EntityForm {
       '#maxlength' => 64,
       '#machine_name' => [
         'replace_pattern' => '[^a-z0-9_:]+',
-        'exists' => [$this->scopeStorage, 'load'],
+        'exists' => [$scope_storage, 'load'],
       ],
       '#description' => $this->t('A unique name for this scope. It must only contain lowercase letters, numbers, underscores, and colons.'),
     ];
@@ -139,6 +115,16 @@ class Oauth2ScopeForm extends EntityForm {
         ],
       ],
     ];
+    $form['granularity'] = [
+      '#type' => 'select',
+      '#title' => $this->t('Granularity'),
+      '#options' => [
+        Oauth2ScopeInterface::GRANULARITY_PERMISSION => $this->t('Permission'),
+        Oauth2ScopeInterface::GRANULARITY_ROLE => $this->t('Role'),
+      ],
+      '#default_value' => $scope->getGranularity(),
+      '#description' => $this->t('Map scope to a single permission or role.'),
+    ];
     $form['permission'] = [
       '#type' => 'select',
       '#title' => $this->t('Permission'),
@@ -148,9 +134,28 @@ class Oauth2ScopeForm extends EntityForm {
       '#states' => [
         'visible' => [
           '#edit-umbrella' => ['checked' => FALSE],
+          ':input[name="granularity"]' => ['value' => Oauth2ScopeInterface::GRANULARITY_PERMISSION],
         ],
         'required' => [
           '#edit-umbrella' => ['checked' => FALSE],
+          ':input[name="granularity"]' => ['value' => Oauth2ScopeInterface::GRANULARITY_PERMISSION],
+        ],
+      ],
+    ];
+    $form['role'] = [
+      '#type' => 'select',
+      '#title' => $this->t('Role'),
+      '#options' => $this->getRoleOptions(),
+      '#default_value' => $scope->getRole(),
+      '#description' => $this->t('Reference the scope to a permission; this leverages the resource access.'),
+      '#states' => [
+        'visible' => [
+          '#edit-umbrella' => ['checked' => FALSE],
+          ':input[name="granularity"]' => ['value' => Oauth2ScopeInterface::GRANULARITY_ROLE],
+        ],
+        'required' => [
+          '#edit-umbrella' => ['checked' => FALSE],
+          ':input[name="granularity"]' => ['value' => Oauth2ScopeInterface::GRANULARITY_ROLE],
         ],
       ],
     ];
@@ -170,7 +175,7 @@ class Oauth2ScopeForm extends EntityForm {
   /**
    * {@inheritdoc}
    */
-  public function validateForm(array &$form, FormStateInterface $form_state) {
+  public function validateForm(array &$form, FormStateInterface $form_state): void {
     parent::validateForm($form, $form_state);
 
     $grant_types = $form_state->getValue('grant_types');
@@ -189,7 +194,7 @@ class Oauth2ScopeForm extends EntityForm {
   /**
    * {@inheritdoc}
    */
-  public function submitForm(array &$form, FormStateInterface $form_state) {
+  public function submitForm(array &$form, FormStateInterface $form_state): void {
     parent::submitForm($form, $form_state);
     $this->messenger()->addMessage($this->t('The scope configuration has been saved.'));
     $form_state->setRedirect('entity.oauth2_scope.collection');
@@ -204,7 +209,7 @@ class Oauth2ScopeForm extends EntityForm {
   protected function getParentOptions(): array {
     $options = [];
     /** @var \Drupal\simple_oauth\Entity\Oauth2ScopeEntityInterface[] $scopes */
-    $scopes = $this->scopeStorage->loadMultiple();
+    $scopes = $this->entityTypeManager->getStorage('oauth2_scope')->loadMultiple();
     foreach ($scopes as $key => $scope) {
       // Exclude current scope and don't allow recursive reference.
       if (
@@ -230,6 +235,22 @@ class Oauth2ScopeForm extends EntityForm {
       $provider = $permission['provider'];
       $display_name = $this->moduleHandler->getName($provider);
       $options[$display_name][$key] = strip_tags($permission['title']);
+    }
+
+    return $options;
+  }
+
+  /**
+   * Get the role options.
+   *
+   * @return array
+   *   Returns the role options.
+   */
+  protected function getRoleOptions(): array {
+    $options = [];
+    $user_storage = $this->entityTypeManager->getStorage('user_role');
+    foreach ($user_storage->loadMultiple() as $role) {
+      $options[$role->id()] = $role->label();
     }
 
     return $options;

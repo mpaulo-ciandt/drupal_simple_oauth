@@ -23,7 +23,7 @@ class ClientCredentialsFunctionalTest extends TokenBearerFunctionalTestBase {
   /**
    * Ensure incorrectly-configured clients without a user are unusable.
    */
-  public function testMisconfiguredClient() {
+  public function testMisconfiguredClient(): void {
     $this->client->set('user_id', NULL)->save();
     // 1. Craft a valid request.
     $valid_payload = [
@@ -42,7 +42,7 @@ class ClientCredentialsFunctionalTest extends TokenBearerFunctionalTestBase {
   /**
    * Test the valid ClientCredentials grant.
    */
-  public function testClientCredentialsGrant() {
+  public function testClientCredentialsGrant(): void {
     // 1. Test the valid response.
     $valid_payload = [
       'grant_type' => 'client_credentials',
@@ -89,7 +89,7 @@ class ClientCredentialsFunctionalTest extends TokenBearerFunctionalTestBase {
    *
    * @dataProvider missingClientCredentialsProvider
    */
-  public function testMissingClientCredentialsGrant(string $key, string $error, int $code) {
+  public function testMissingClientCredentialsGrant(string $key, string $error, int $code): void {
     $valid_payload = [
       'grant_type' => 'client_credentials',
       'client_id' => $this->client->uuid(),
@@ -133,7 +133,7 @@ class ClientCredentialsFunctionalTest extends TokenBearerFunctionalTestBase {
    *
    * @dataProvider invalidClientCredentialsProvider
    */
-  public function testInvalidClientCredentialsGrant(string $key, string $error, int $code) {
+  public function testInvalidClientCredentialsGrant(string $key, string $error, int $code): void {
     $valid_payload = [
       'grant_type' => 'client_credentials',
       'client_id' => $this->client->uuid(),

@@ -68,7 +68,7 @@ class RefreshFunctionalTest extends TokenBearerFunctionalTestBase {
   /**
    * Test the valid Refresh grant.
    */
-  public function testRefreshGrant() {
+  public function testRefreshGrant(): void {
     // 1. Test the valid response.
     $valid_payload = [
       'grant_type' => 'refresh_token',
@@ -139,7 +139,7 @@ class RefreshFunctionalTest extends TokenBearerFunctionalTestBase {
    *
    * @dataProvider missingRefreshGrantProvider
    */
-  public function testMissingRefreshGrant(string $key, string $error, int $code) {
+  public function testMissingRefreshGrant(string $key, string $error, int $code): void {
     $valid_payload = [
       'grant_type' => 'refresh_token',
       'client_id' => $this->client->uuid(),
@@ -189,7 +189,7 @@ class RefreshFunctionalTest extends TokenBearerFunctionalTestBase {
    *
    * @dataProvider invalidRefreshProvider
    */
-  public function testInvalidRefreshGrant(string $key, string $error, int $code) {
+  public function testInvalidRefreshGrant(string $key, string $error, int $code): void {
     $valid_payload = [
       'grant_type' => 'refresh_token',
       'client_id' => $this->client->uuid(),

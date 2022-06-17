@@ -40,6 +40,8 @@ class Oauth2ScopeReferenceItemTest extends FieldKernelTestBase {
 
     $this->installEntitySchema('oauth2_scope');
     $this->installConfig(['simple_oauth']);
+    $this->installEntitySchema('user');
+    $this->installConfig(['user']);
 
     FieldStorageConfig::create([
       'field_name' => 'field_oauth2_scope_reference',
@@ -57,7 +59,7 @@ class Oauth2ScopeReferenceItemTest extends FieldKernelTestBase {
   /**
    * Test reference with static OAuth2 scopes.
    */
-  public function testStaticOauth2ScopeReferenceItem() {
+  public function testStaticOauth2ScopeReferenceItem(): void {
     // Enable static scope provider.
     $this->config('simple_oauth.settings')
       ->set('scope_provider', Oauth2ScopePluginAdapter::class)
@@ -72,7 +74,7 @@ class Oauth2ScopeReferenceItemTest extends FieldKernelTestBase {
   /**
    * Test reference with dynamic OAuth2 scopes.
    */
-  public function testDynamicOauth2ScopeReferenceItem() {
+  public function testDynamicOauth2ScopeReferenceItem(): void {
     // Enable static scope provider.
     $this->config('simple_oauth.settings')
       ->set('scope_provider', Oauth2ScopeEntityAdapter::class)
@@ -100,7 +102,7 @@ class Oauth2ScopeReferenceItemTest extends FieldKernelTestBase {
    * @throws \Drupal\Core\Entity\EntityStorageException
    * @throws \Drupal\Core\TypedData\Exception\MissingDataException
    */
-  private function testOauth2ScopeReferenceItem(array $scope_ids) {
+  private function testOauth2ScopeReferenceItem(array $scope_ids): void {
     $entity = EntityTest::create([
       'field_oauth2_scope_reference' => $scope_ids,
     ]);

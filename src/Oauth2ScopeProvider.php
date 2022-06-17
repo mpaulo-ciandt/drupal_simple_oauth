@@ -2,6 +2,8 @@
 
 namespace Drupal\simple_oauth;
 
+use Drupal\user\Entity\Role;
+
 /**
  * OAuth2 scope provider.
  */
@@ -64,9 +66,19 @@ class Oauth2ScopeProvider implements Oauth2ScopeProviderInterface {
    */
   public function getFlattenPermissionTree(Oauth2ScopeInterface $scope, array &$permissions = []): array {
     if (!$scope->isUmbrella()) {
-      $permission = $scope->getPermission();
-      if (!in_array($permission, $permissions)) {
-        $permissions[] = $permission;
+      if ($scope->getGranularity() === Oauth2ScopeInterface::GRANULARITY_ROLE) {
+        $user_role = Role::load($scope->getRole());
+        if ($user_role) {
+          foreach ($user_role->getPermissions() as $permission) {
+            $permissions = $this->addPermission($permission, $permissions);
+          }
+        }
+      }
+      elseif ($scope->getGranularity() === Oauth2ScopeInterface::GRANULARITY_PERMISSION) {
+        $permission = $scope->getPermission();
+        if ($permission) {
+          $permissions = $this->addPermission($permission, $permissions);
+        }
       }
     }
 
@@ -77,6 +89,25 @@ class Oauth2ScopeProvider implements Oauth2ScopeProviderInterface {
     }
 
     sort($permissions);
+    return $permissions;
+  }
+
+  /**
+   * Adds a permission to the flatten permission tree.
+   *
+   * @param string $permission
+   *   The permission to add.
+   * @param array $permissions
+   *   The flatten permission tree.
+   *
+   * @return array
+   *   The flatten permission tree.
+   */
+  private function addPermission(string $permission, array $permissions): array {
+    if (!in_array($permission, $permissions)) {
+      $permissions[] = $permission;
+    }
+
     return $permissions;
   }
 

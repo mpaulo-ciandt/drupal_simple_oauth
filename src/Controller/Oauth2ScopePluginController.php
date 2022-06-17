@@ -92,13 +92,16 @@ class Oauth2ScopePluginController extends ControllerBase {
   /**
    * Provides the view page for the static scope (YAML).
    *
+   * @param string $plugin_id
+   *   The OAuth2 scope plugin id.
+   *
    * @return array
    *   A render array as expected by
    *   \Drupal\Core\Render\RendererInterface::render().
    *
    * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
    */
-  public function view($plugin_id): array {
+  public function view(string $plugin_id): array {
     $plugin_definition = $this->scopeManager->getDefinition($plugin_id);
 
     $build = [
@@ -131,17 +134,24 @@ class Oauth2ScopePluginController extends ControllerBase {
           ],
         ],
       ];
-      foreach (['status', 'description'] as $property) {
-        $build['#rows']["{$grant_type_key}_{$property}"] = [
-          'key' => [
-            'data' => [
-              '#prefix' => $this->getIndentation(2),
-              '#markup' => $property,
-            ],
+      $build['#rows']["{$grant_type_key}_status"] = [
+        'key' => [
+          'data' => [
+            '#prefix' => $this->getIndentation(2),
+            '#markup' => 'status',
           ],
-          'value' => $grant_type[$property],
-        ];
-      }
+        ],
+        'value' => $grant_type['status'] ? 'TRUE' : 'FALSE',
+      ];
+      $build['#rows']["{$grant_type_key}_description"] = [
+        'key' => [
+          'data' => [
+            '#prefix' => $this->getIndentation(2),
+            '#markup' => 'description',
+          ],
+        ],
+        'value' => $grant_type['description'],
+      ];
     }
 
     $build['#rows']['umbrella'] = [
@@ -152,9 +162,17 @@ class Oauth2ScopePluginController extends ControllerBase {
       'key' => 'parent',
       'value' => $plugin_definition['parent'],
     ];
+    $build['#rows']['granularity'] = [
+      'key' => 'granularity',
+      'value' => $plugin_definition['granularity'],
+    ];
     $build['#rows']['permission'] = [
       'key' => 'permission',
       'value' => $plugin_definition['permission'],
+    ];
+    $build['#rows']['role'] = [
+      'key' => 'role',
+      'value' => $plugin_definition['role'],
     ];
 
     return $build;

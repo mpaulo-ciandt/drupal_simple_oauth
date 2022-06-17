@@ -9,6 +9,7 @@ use Drupal\user\RoleInterface;
 use Drupal\user\UserInterface;
 use GuzzleHttp\Psr7\Query;
 use Drupal\simple_oauth\Oauth2ScopeInterface;
+use Psr\Http\Message\ResponseInterface;
 
 /**
  * The auth code test.
@@ -60,7 +61,7 @@ class AuthCodeFunctionalTest extends TokenBearerFunctionalTestBase {
   /**
    * Test the valid AuthCode grant with a public client.
    */
-  public function testPublicAuthCodeGrant() {
+  public function testPublicAuthCodeGrant(): void {
     $this->client->set('confidential', FALSE)->save();
     $valid_params = [
       'response_type' => 'code',
@@ -103,7 +104,7 @@ class AuthCodeFunctionalTest extends TokenBearerFunctionalTestBase {
   /**
    * Test the automatic authorization when enabled on client.
    */
-  public function testAutomaticAuthorization() {
+  public function testAutomaticAuthorization(): void {
     $this->client->set('automatic_authorization', TRUE);
     $this->client->save();
 
@@ -144,7 +145,7 @@ class AuthCodeFunctionalTest extends TokenBearerFunctionalTestBase {
   /**
    * Tests functionality remember approval, which is enabled by default.
    */
-  public function testDefaultEnabledRememberApproval() {
+  public function testDefaultEnabledRememberApproval(): void {
     $valid_params = [
       'response_type' => 'code',
       'client_id' => $this->client->uuid(),
@@ -186,7 +187,7 @@ class AuthCodeFunctionalTest extends TokenBearerFunctionalTestBase {
   /**
    * Test confidential clients enforce a client secret.
    */
-  public function testConfidentialAuthCodeGrant() {
+  public function testConfidentialAuthCodeGrant(): void {
     $this->client->set('confidential', TRUE)->save();
     $valid_params = [
       'response_type' => 'code',
@@ -278,7 +279,7 @@ class AuthCodeFunctionalTest extends TokenBearerFunctionalTestBase {
   /**
    * Test the AuthCode grant with PKCE.
    */
-  public function testClientAuthCodeGrantWithPkce() {
+  public function testClientAuthCodeGrantWithPkce(): void {
     $this->client->set('pkce', TRUE);
     $this->client->set('confidential', FALSE);
     $this->client->save();
@@ -336,7 +337,7 @@ class AuthCodeFunctionalTest extends TokenBearerFunctionalTestBase {
   /**
    * Test the optional redirect uri.
    */
-  public function testOptionalRedirectUri() {
+  public function testOptionalRedirectUri(): void {
     // Not providing redirect uri, this means the redirect uri set on the client
     // will be used.
     $valid_params = [
@@ -392,7 +393,7 @@ class AuthCodeFunctionalTest extends TokenBearerFunctionalTestBase {
   /**
    * Test registration with one time login.
    */
-  public function testRegistrationWithOneTimeLogin() {
+  public function testRegistrationWithOneTimeLogin(): void {
     // Allow registration with administrator approval.
     $this->config('user.settings')->set('register', UserInterface::REGISTER_VISITORS_ADMINISTRATIVE_APPROVAL)->save();
     $valid_params = [
@@ -441,7 +442,7 @@ class AuthCodeFunctionalTest extends TokenBearerFunctionalTestBase {
    * @throws \Behat\Mink\Exception\ElementNotFoundException
    * @throws \Behat\Mink\Exception\ExpectationException
    */
-  protected function assertGrantForm() {
+  protected function assertGrantForm(): void {
     $assert_session = $this->assertSession();
     $assert_session->statusCodeEquals(200);
     $assert_session->titleEquals('Grant Access to Client | Drupal');
@@ -452,12 +453,12 @@ class AuthCodeFunctionalTest extends TokenBearerFunctionalTestBase {
   /**
    * Get the code in the response after granting access to scopes.
    *
-   * @return mixed
+   * @return string
    *   The code.
    *
    * @throws \Behat\Mink\Exception\ExpectationException
    */
-  protected function getAndValidateCodeFromResponse() {
+  protected function getAndValidateCodeFromResponse(): string {
     $query = $this->getQueryAndValidateRedirect();
     $this->assertArrayHasKey('code', $query);
     return $query['code'];
@@ -498,7 +499,7 @@ class AuthCodeFunctionalTest extends TokenBearerFunctionalTestBase {
    * @return \Psr\Http\Message\ResponseInterface
    *   The response.
    */
-  protected function postGrantedCodeWithScopes(string $code, string $scopes, bool $send_secret = TRUE) {
+  protected function postGrantedCodeWithScopes(string $code, string $scopes, bool $send_secret = TRUE): ResponseInterface {
     $valid_payload = [
       'grant_type' => 'authorization_code',
       'client_id' => $this->client->uuid(),

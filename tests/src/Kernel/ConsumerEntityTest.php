@@ -39,6 +39,8 @@ class ConsumerEntityTest extends KernelTestBase {
     $this->installEntitySchema('file');
     $this->installEntitySchema('consumer');
     $this->installEntitySchema('oauth2_token');
+    $this->installEntitySchema('user');
+    $this->installConfig(['user']);
 
     // Enable static scope provider.
     $this->installConfig(['simple_oauth']);

@@ -96,7 +96,7 @@ class Oauth2ScopeManagerTest extends UnitTestCase {
    * @covers ::processDefinition
    * @dataProvider pluginExceptionsData
    */
-  public function testProcessDefinition($definition, $plugin_id): void {
+  public function testProcessDefinition(array $definition, string $plugin_id): void {
     $this->expectException(PluginException::class);
     $this->scopeManager->processDefinition($definition, $plugin_id);
   }

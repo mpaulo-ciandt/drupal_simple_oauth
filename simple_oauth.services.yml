@@ -83,7 +83,13 @@ services:
     parent: default_plugin_manager
   plugin.manager.oauth2.scope:
     class: Drupal\simple_oauth\Plugin\Oauth2ScopeManager
-    arguments: [ '@module_handler', '@cache.discovery', '@language_manager', '@plugin.manager.oauth2_grant.processor', '@user.permissions' ]
+    arguments:
+      - '@module_handler'
+      - '@cache.discovery'
+      - '@language_manager'
+      - '@plugin.manager.oauth2_grant.processor'
+      - '@user.permissions'
+      - '@entity_type.manager'
   simple_oauth.expired_collector:
     class: Drupal\simple_oauth\ExpiredCollector
     arguments: [ '@entity_type.manager', '@datetime.time' ]

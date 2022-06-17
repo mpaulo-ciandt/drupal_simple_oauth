@@ -10,6 +10,16 @@ namespace Drupal\simple_oauth;
 interface Oauth2ScopeInterface {
 
   /**
+   * The permission granularity.
+   */
+  const GRANULARITY_PERMISSION = 'permission';
+
+  /**
+   * The role granularity.
+   */
+  const GRANULARITY_ROLE = 'role';
+
+  /**
    * Get the scope id.
    *
    * @return string
@@ -80,11 +90,27 @@ interface Oauth2ScopeInterface {
   public function getParent(): ?string;
 
   /**
+   * Get the granularity.
+   *
+   * @return string
+   *   Returns the granularity (permission or role).
+   */
+  public function getGranularity(): ?string;
+
+  /**
    * Get the referenced permission.
    *
    * @return string|null
    *   Returns the permission.
    */
   public function getPermission(): ?string;
+
+  /**
+   * Get the role.
+   *
+   * @return string|null
+   *   Returns the role id.
+   */
+  public function getRole(): ?string;
 
 }
