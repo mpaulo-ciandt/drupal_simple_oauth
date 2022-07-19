@@ -236,6 +236,7 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
   protected function originalScopeProviderHasData(): bool {
     $consumer_storage = $this->entityTypeManager->getStorage('consumer');
     $query = $consumer_storage->getQuery()
+      ->accessCheck()
       ->condition('scopes', NULL, 'IS NOT NULL')
       ->range(0, 1);
     $result = $query->execute();

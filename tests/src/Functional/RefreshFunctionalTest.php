@@ -23,7 +23,7 @@ class RefreshFunctionalTest extends TokenBearerFunctionalTestBase {
    *
    * @var string
    */
-  protected $refreshToken;
+  protected string $refreshToken;
 
   /**
    * {@inheritdoc}

@@ -22,7 +22,7 @@ class EntityCollectorTest extends UnitTestCase {
    * @covers ::collect
    */
   public function testCollect() {
-    list($expired_collector, $query,) = $this->buildProphecies();
+    list($expired_collector, $query) = $this->buildProphecies();
     $query->condition('expire', 42, '<')->shouldBeCalledTimes(1);
     $this->assertEquals([1, 52], array_map(function ($entity) {
       return $entity->id();
@@ -33,7 +33,7 @@ class EntityCollectorTest extends UnitTestCase {
    * @covers ::collectForClient
    */
   public function testCollectForClient() {
-    list($expired_collector, $query,) = $this->buildProphecies();
+    list($expired_collector, $query) = $this->buildProphecies();
     $client = $this->prophesize(Consumer::class);
     $client->id()->willReturn(35);
     $query->condition('client', 35)->shouldBeCalledTimes(1);
@@ -82,6 +82,7 @@ class EntityCollectorTest extends UnitTestCase {
 
     $token_storage = $this->prophesize(EntityStorageInterface::class);
     $token_query = $this->prophesize(QueryInterface::class);
+    $token_query->accessCheck()->willReturn(TRUE);
     $token_query->execute()->willReturn([1 => '1', 52 => '52']);
     $token_storage->getQuery()->willReturn($token_query->reveal());
     $token1 = $this->prophesize(Oauth2Token::class);
@@ -95,6 +96,7 @@ class EntityCollectorTest extends UnitTestCase {
 
     $client_storage = $this->prophesize(EntityStorageInterface::class);
     $client_query = $this->prophesize(QueryInterface::class);
+    $client_query->accessCheck()->willReturn(TRUE);
     $client_query->execute()->willReturn([6 => '6']);
     $client_storage->getQuery()->willReturn($client_query->reveal());
     $client6 = $this->prophesize(Consumer::class);

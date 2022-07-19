@@ -62,6 +62,7 @@ class ExpiredCollector {
    */
   public function collect(int $limit = 0): array {
     $query = $this->tokenStorage->getQuery();
+    $query->accessCheck();
     $query->condition('expire', $this->dateTime->getRequestTime(), '<');
     // If limit available.
     if (!empty($limit)) {
@@ -84,6 +85,7 @@ class ExpiredCollector {
    */
   public function collectForAccount(AccountInterface $account): array {
     $query = $this->tokenStorage->getQuery();
+    $query->accessCheck();
     $query->condition('auth_user_id', $account->id());
     $query->condition('bundle', 'refresh_token', '!=');
     $entity_ids = $query->execute();
@@ -124,6 +126,7 @@ class ExpiredCollector {
    */
   public function collectForClient(Consumer $client): array {
     $query = $this->tokenStorage->getQuery();
+    $query->accessCheck();
     $query->condition('client', $client->id());
     if (!$entity_ids = $query->execute()) {
       return [];
