@@ -12,6 +12,7 @@ use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\simple_oauth\Plugin\Oauth2GrantManager;
 use Drupal\simple_oauth\Entity\Oauth2Scope;
 use Drupal\simple_oauth\Oauth2ScopeInterface;
+use Drupal\simple_oauth\Entity\Oauth2TokenStorageSchema;
 
 /**
  * Define the default batch size.
@@ -313,4 +314,17 @@ function simple_oauth_update_8605() {
     ->setCardinality(FieldStorageDefinitionInterface::CARDINALITY_UNLIMITED)
     ->setTranslatable(FALSE);
   $entity_definition_update_manager->installFieldStorageDefinition($field_name, $entity_type_id, $provider, $field_definition);
+}
+
+/**
+ * Add indexes to oauth2_token value field.
+ */
+function simple_oauth_update_8606() {
+  $entity_type_manager = \Drupal::entityTypeManager();
+  $definition_update_manager = \Drupal::entityDefinitionUpdateManager();
+
+  $entity_type = $entity_type_manager->getDefinition('oauth2_token')
+    ->setHandlerClass('storage_schema', Oauth2TokenStorageSchema::class);
+  // Regenerate entity type indexes.
+  $definition_update_manager->updateEntityType($entity_type);
 }
