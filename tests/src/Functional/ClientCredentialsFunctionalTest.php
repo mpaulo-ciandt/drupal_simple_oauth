@@ -12,9 +12,9 @@ use Drupal\Component\Serialization\Json;
 class ClientCredentialsFunctionalTest extends TokenBearerFunctionalTestBase {
 
   /**
-   * @inheritDoc
+   * {@inheritdoc}
    */
-  protected function setUp() {
+  protected function setUp(): void {
     parent::setUp();
     // Client credentials also need a valid default user set.
     $this->client->set('user_id', $this->user)->save();
@@ -23,7 +23,7 @@ class ClientCredentialsFunctionalTest extends TokenBearerFunctionalTestBase {
   /**
    * Ensure incorrectly-configured clients without a user are unusable.
    */
-  public function testMisconfiguredClient() {
+  public function testMisconfiguredClient(): void {
     $this->client->set('user_id', NULL)->save();
     // 1. Craft a valid request.
     $valid_payload = [
@@ -42,7 +42,7 @@ class ClientCredentialsFunctionalTest extends TokenBearerFunctionalTestBase {
   /**
    * Test the valid ClientCredentials grant.
    */
-  public function testClientCredentialsGrant() {
+  public function testClientCredentialsGrant(): void {
     // 1. Test the valid response.
     $valid_payload = [
       'grant_type' => 'client_credentials',
@@ -61,7 +61,10 @@ class ClientCredentialsFunctionalTest extends TokenBearerFunctionalTestBase {
 
   }
 
-  public function missingClientCredentialsProvider() {
+  /**
+   * Data provider for ::testMissingClientCredentialsGrant.
+   */
+  public function missingClientCredentialsProvider(): array {
     return [
       'grant_type' => [
         'grant_type',
@@ -86,7 +89,7 @@ class ClientCredentialsFunctionalTest extends TokenBearerFunctionalTestBase {
    *
    * @dataProvider missingClientCredentialsProvider
    */
-  public function testMissingClientCredentialsGrant(string $key, string $error, int $code) {
+  public function testMissingClientCredentialsGrant(string $key, string $error, int $code): void {
     $valid_payload = [
       'grant_type' => 'client_credentials',
       'client_id' => $this->client->uuid(),
@@ -102,7 +105,10 @@ class ClientCredentialsFunctionalTest extends TokenBearerFunctionalTestBase {
     $this->assertSame($code, $response->getStatusCode(), sprintf('Correct status code %d', $code));
   }
 
-  public function invalidClientCredentialsProvider() {
+  /**
+   * Data provider for ::testInvalidClientCredentialsGrant.
+   */
+  public function invalidClientCredentialsProvider(): array {
     return [
       'grant_type' => [
         'grant_type',
@@ -126,7 +132,7 @@ class ClientCredentialsFunctionalTest extends TokenBearerFunctionalTestBase {
    *
    * @dataProvider invalidClientCredentialsProvider
    */
-  public function testInvalidClientCredentialsGrant(string $key, string $error, int $code) {
+  public function testInvalidClientCredentialsGrant(string $key, string $error, int $code): void {
     $valid_payload = [
       'grant_type' => 'client_credentials',
       'client_id' => $this->client->uuid(),
@@ -134,12 +140,12 @@ class ClientCredentialsFunctionalTest extends TokenBearerFunctionalTestBase {
       'scope' => $this->scope,
     ];
 
-      $invalid_payload = $valid_payload;
-      $invalid_payload[$key] = $this->getRandomGenerator()->string(8, TRUE);
-      $response = $this->post($this->url, $invalid_payload);
-      $parsed_response = Json::decode((string) $response->getBody());
-      $this->assertSame($error, $parsed_response['error'], sprintf('Correct error code %s', $error));
-      $this->assertSame($code, $response->getStatusCode(), sprintf('Correct status code %d', $code));
+    $invalid_payload = $valid_payload;
+    $invalid_payload[$key] = $this->getRandomGenerator()->string(8, TRUE);
+    $response = $this->post($this->url, $invalid_payload);
+    $parsed_response = Json::decode((string) $response->getBody());
+    $this->assertSame($error, $parsed_response['error'], sprintf('Correct error code %s', $error));
+    $this->assertSame($code, $response->getStatusCode(), sprintf('Correct status code %d', $code));
   }
 
 }

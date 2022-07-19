@@ -25,7 +25,7 @@ abstract class TokenBearerFunctionalTestBase extends BrowserTestBase {
   /**
    * {@inheritdoc}
    */
-  public static $modules = [
+  protected static $modules = [
     'image',
     'node',
     'serialization',
@@ -39,7 +39,7 @@ abstract class TokenBearerFunctionalTestBase extends BrowserTestBase {
    *
    * @var \Drupal\Core\Url
    */
-  protected $url;
+  protected Url $url;
 
   /**
    * The client.
@@ -60,7 +60,7 @@ abstract class TokenBearerFunctionalTestBase extends BrowserTestBase {
    *
    * @var string
    */
-  protected $clientSecret;
+  protected string $clientSecret;
 
   /**
    * The HTTP client to make requests.
@@ -91,7 +91,7 @@ abstract class TokenBearerFunctionalTestBase extends BrowserTestBase {
   /**
    * {@inheritdoc}
    */
-  protected function setUp() {
+  protected function setUp(): void {
     parent::setUp();
 
     $this->url = Url::fromRoute('oauth2_token.token');
@@ -163,7 +163,7 @@ abstract class TokenBearerFunctionalTestBase extends BrowserTestBase {
    * @return array
    *   An array representing the response of "/oauth/token".
    */
-  protected function assertValidTokenResponse(ResponseInterface $response, $has_refresh = FALSE) {
+  protected function assertValidTokenResponse(ResponseInterface $response, bool $has_refresh = FALSE): array {
     $this->assertEquals(200, $response->getStatusCode());
     $parsed_response = Json::decode((string) $response->getBody());
     $this->assertSame('Bearer', $parsed_response['token_type']);

@@ -5,19 +5,16 @@ namespace Drupal\Tests\simple_oauth\Functional;
 use Drupal\Component\Serialization\Json;
 
 /**
+ * The password grant type tests.
+ *
  * @group simple_oauth
  */
 class PasswordFunctionalTest extends TokenBearerFunctionalTestBase {
 
   /**
-   * @var string
-   */
-  protected $path;
-
-  /**
    * Ensure public clients still validate client secrets when they are sent.
    */
-  public function testValidateSecretEvenIfPublic() {
+  public function testValidateSecretEvenIfPublic(): void {
     $this->client->set('confidential', FALSE)->save();
     // 1. Send an invalid secret.
     $invalid_payload = [
@@ -57,7 +54,7 @@ class PasswordFunctionalTest extends TokenBearerFunctionalTestBase {
   /**
    * Test the valid Password grant.
    */
-  public function testPasswordGrant() {
+  public function testPasswordGrant(): void {
     $this->client->set('confidential', FALSE);
     $this->client->set('secret', NULL)->save();
     // 1. Test the valid request.
@@ -101,7 +98,10 @@ class PasswordFunctionalTest extends TokenBearerFunctionalTestBase {
     $this->assertValidTokenResponse($response, TRUE);
   }
 
-  public function missingPasswordGrantProvider() {
+  /**
+   * Data provider for ::testMissingPasswordGrant.
+   */
+  public function missingPasswordGrantProvider(): array {
     return [
       'grant_type' => [
         'grant_type',
@@ -136,7 +136,7 @@ class PasswordFunctionalTest extends TokenBearerFunctionalTestBase {
    *
    * @dataProvider missingPasswordGrantProvider
    */
-  public function testMissingPasswordGrant(string $key, string $error, int $code) {
+  public function testMissingPasswordGrant(string $key, string $error, int $code): void {
     $valid_payload = [
       'grant_type' => 'password',
       'client_id' => $this->client->uuid(),
@@ -154,7 +154,10 @@ class PasswordFunctionalTest extends TokenBearerFunctionalTestBase {
     $this->assertSame($code, $response->getStatusCode(), sprintf('Correct status code %d', $code));
   }
 
-  public function invalidPasswordProvider() {
+  /**
+   * Data provider for ::testInvalidPasswordGrant.
+   */
+  public function invalidPasswordProvider(): array {
     return [
       'grant_type' => [
         'grant_type',
@@ -189,7 +192,7 @@ class PasswordFunctionalTest extends TokenBearerFunctionalTestBase {
    *
    * @dataProvider invalidPasswordProvider
    */
-  public function testInvalidPasswordGrant(string $key, string $error, int $code) {
+  public function testInvalidPasswordGrant(string $key, string $error, int $code): void {
     $valid_payload = [
       'grant_type' => 'password',
       'client_id' => $this->client->uuid(),
@@ -207,7 +210,10 @@ class PasswordFunctionalTest extends TokenBearerFunctionalTestBase {
     $this->assertSame($code, $response->getStatusCode(), sprintf('Correct status code %d', $code));
   }
 
-  public function testInvalidSecretValidatedOnPublicClient() {
+  /**
+   * Test invalid secret on public client.
+   */
+  public function testInvalidSecretValidatedOnPublicClient(): void {
     $invalid_payload = [
       'grant_type' => 'password',
       'client_id' => $this->client->uuid(),
@@ -222,4 +228,5 @@ class PasswordFunctionalTest extends TokenBearerFunctionalTestBase {
     $response = $this->post($this->url, $invalid_payload);
     $this->assertEquals(401, $response->getStatusCode());
   }
+
 }
