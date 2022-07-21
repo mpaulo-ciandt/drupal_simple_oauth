@@ -61,6 +61,13 @@ class ResourceServer implements ResourceServerInterface {
   protected KeyRepositoryInterface $keyRepository;
 
   /**
+   * The Access Token Repository service.
+   *
+   * @var \League\OAuth2\Server\Repositories\AccessTokenRepositoryInterface
+   */
+  protected AccessTokenRepositoryInterface $accessTokenRepository;
+
+  /**
    * ResourceServer constructor.
    */
   public function __construct(
@@ -70,28 +77,9 @@ class ResourceServer implements ResourceServerInterface {
     HttpFoundationFactoryInterface $foundation_factory,
     KeyRepositoryInterface $key_repository
   ) {
-    try {
-      $this->configFactory = $config_factory;
-      $this->keyRepository = $key_repository;
-
-      $public_key_real = $this->getPublicKey();
-      if ($public_key_real) {
-        // Initialize the crypto key, optionally disabling the permissions
-        // check.
-        $crypt_key = new CryptKey(
-          $public_key_real,
-          NULL,
-          Settings::get('simple_oauth.key_permissions_check', TRUE)
-        );
-        $this->subject = new LeagueResourceServer(
-          $access_token_repository,
-          $crypt_key
-        );
-      }
-    }
-    catch (\LogicException $exception) {
-      trigger_error($exception, E_USER_WARNING);
-    }
+    $this->configFactory = $config_factory;
+    $this->keyRepository = $key_repository;
+    $this->accessTokenRepository = $access_token_repository;
     $this->messageFactory = $message_factory;
     $this->foundationFactory = $foundation_factory;
   }
@@ -113,7 +101,9 @@ class ResourceServer implements ResourceServerInterface {
    * {@inheritdoc}
    */
   public function validateAuthenticatedRequest(Request $request): Request {
-    if (!$this->subject) {
+    $subject = $this->getResourceServer();
+
+    if (!$subject) {
       throw new \LogicException(
         'Unable to create resource server. Make sure public and private keys are correctly configured.'
       );
@@ -141,11 +131,46 @@ class ResourceServer implements ResourceServerInterface {
 
     if ($config->get('keys_storage') === 'key') {
       $key_id = $config->get('key_public_key');
-      return $this->keyRepository->getKey($key_id)->getKeyValue();
+      if ($this->keyRepository->getKey($key_id)) {
+        return $this->keyRepository->getKey($key_id)->getKeyValue();
+      }
     }
 
     $public_key = $config->get('public_key');
     return $public_key ? $this->fileSystem()->realpath($public_key) : NULL;
+  }
+
+  /**
+   * Returns the resource repository service.
+   *
+   * @return \League\OAuth2\Server\ResourceServer|null
+   */
+  protected function getResourceServer(): ?LeagueResourceServer {
+    if ($this->subject) {
+      return $this->subject;
+    }
+
+    try {
+      $public_key_real = $this->getPublicKey();
+      if ($public_key_real) {
+        // Initialize the crypto key, optionally disabling the permissions
+        // check.
+        $crypt_key = new CryptKey(
+          $public_key_real,
+          NULL,
+          Settings::get('simple_oauth.key_permissions_check', TRUE)
+        );
+        $this->subject = new LeagueResourceServer(
+          $this->accessTokenRepository,
+          $crypt_key
+        );
+      }
+    }
+    catch (\LogicException $exception) {
+      trigger_error($exception, E_USER_WARNING);
+    }
+
+    return $this->subject;
   }
 
 }
