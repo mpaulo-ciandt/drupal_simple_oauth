@@ -45,6 +45,7 @@ services:
       - '@simple_oauth.repositories.access_token'
       - '@simple_oauth.repositories.refresh_token'
       - '@simple_oauth.server.response_type'
+      - '@key.repository'
   simple_oauth.server.resource_server:
     class: Drupal\simple_oauth\Server\ResourceServer
     arguments:
@@ -52,6 +53,7 @@ services:
       - '@config.factory'
       - '@psr7.http_message_factory'
       - '@psr7.http_foundation_factory'
+      - '@key.repository'
   simple_oauth.repositories.client:
     class: Drupal\simple_oauth\Repositories\ClientRepository
     arguments: [ '@entity_type.manager', '@password' ]

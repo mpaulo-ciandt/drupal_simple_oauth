@@ -4,6 +4,7 @@ namespace Drupal\simple_oauth\Form;
 
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Messenger\MessengerInterface;
@@ -41,6 +42,13 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
   protected ScopeProviderManagerInterface $scopeProviderManager;
 
   /**
+   * The module handler service.
+   *
+   * @var \Drupal\Core\Extension\ModuleHandlerInterface
+   */
+  protected ModuleHandlerInterface $moduleHandler;
+
+  /**
    * Oauth2TokenSettingsForm constructor.
    *
    * @param \Drupal\Core\Config\ConfigFactoryInterface $configFactory
@@ -59,13 +67,15 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
     FileSystemChecker $file_system_checker,
     MessengerInterface $messenger,
     EntityTypeManagerInterface $entity_type_manager,
-    ScopeProviderManagerInterface $scope_provider_manager
+    ScopeProviderManagerInterface $scope_provider_manager,
+    ModuleHandlerInterface $module_handler
   ) {
     parent::__construct($configFactory);
     $this->fileSystemChecker = $file_system_checker;
     $this->messenger = $messenger;
     $this->entityTypeManager = $entity_type_manager;
     $this->scopeProviderManager = $scope_provider_manager;
+    $this->moduleHandler = $module_handler;
   }
 
   /**
@@ -77,7 +87,8 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
       $container->get('simple_oauth.filesystem_checker'),
       $container->get('messenger'),
       $container->get('entity_type.manager'),
-      $container->get('plugin.manager.scope_provider')
+      $container->get('plugin.manager.scope_provider'),
+      $container->get('module_handler'),
     );
   }
 
@@ -99,12 +110,20 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
    * {@inheritdoc}
    */
   public function submitForm(array &$form, FormStateInterface $form_state): void {
-    $this->config('simple_oauth.settings')
+    $config = $this->config('simple_oauth.settings')
       ->set('scope_provider', $form_state->getValue('scope_provider'))
       ->set('token_cron_batch_size', $form_state->getValue('token_cron_batch_size'))
       ->set('public_key', $form_state->getValue('public_key'))
       ->set('private_key', $form_state->getValue('private_key'))
-      ->save();
+      ->set('keys_storage', $form_state->getValue('keys_storage'));
+
+    if ($this->moduleHandler->moduleExists('key')) {
+      $config->set('key_private_key', $form_state->getValue('key_private_key'));
+      $config->set('key_public_key', $form_state->getValue('key_public_key'));
+    }
+
+    $config->save();
+
     parent::submitForm($form, $form_state);
   }
 
@@ -129,14 +148,72 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
       '#description' => $this->t('The number of expired token to delete per batch during cron cron.'),
       '#default_value' => $config->get('token_cron_batch_size') ?: 0,
     ];
+
+    $form['keys_storage'] = [
+      '#type' => 'select',
+      '#title' => t('Private key storage'),
+      '#description' => t('The storage for the private key. After installation of the <a href=":link">Key module</a> you can optionally choose different options to store your keys.', [':link' => 'https://www.drupal.org/project/key']),
+      '#options' => [
+        'file' => $this->t('File'),
+      ],
+      '#default_value' => $config->get('keys_storage'),
+    ];
+
+    $isKeyInstalled = $this->moduleHandler->moduleExists('key');
+    if ($isKeyInstalled) {
+      $form['keys_storage']['#options']['key'] = $this->t('Key');
+
+      $form['key_private_key'] = [
+        '#type' => 'key_select',
+        '#rows' => 30,
+        '#title' => t('RSA Private key'),
+        '#default_value' => $config->get('key_private_key'),
+        '#description' => t('Private key'),
+        '#required' => $isKeyInstalled,
+        '#states' => [
+          'visible' => [
+            ':input[name="keys_storage"]' => ['value' => 'key'],
+          ],
+          'required' => [
+            ':input[name="keys_storage"]' => ['value' => 'key'],
+          ],
+        ],
+      ];
+
+      $form['key_public_key'] = [
+        '#type' => 'key_select',
+        '#rows' => 30,
+        '#title' => t('RSA Public key'),
+        '#default_value' => $config->get('key_public_key'),
+        '#description' => t('Public key'),
+        '#required' => $isKeyInstalled,
+        '#states' => [
+          'visible' => [
+            ':input[name="keys_storage"]' => ['value' => 'key'],
+          ],
+          'required' => [
+            ':input[name="keys_storage"]' => ['value' => 'key'],
+          ],
+        ],
+      ];
+    }
+
     $form['public_key'] = [
       '#type' => 'textfield',
       '#title' => $this->t('Public Key'),
       '#description' => $this->t('The path to the public key file.'),
       '#default_value' => $config->get('public_key'),
       '#element_validate' => ['::validateExistingFile'],
-      '#required' => TRUE,
+      '#required' => !$isKeyInstalled,
       '#attributes' => ['id' => 'pubk'],
+      '#states' => [
+        'visible' => [
+          ':input[name="keys_storage"]' => ['value' => 'file'],
+        ],
+        'required' => [
+          ':input[name="keys_storage"]' => ['value' => 'file'],
+        ],
+      ],
     ];
     $form['private_key'] = [
       '#type' => 'textfield',
@@ -144,8 +221,16 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
       '#description' => $this->t('The path to the private key file.'),
       '#default_value' => $config->get('private_key'),
       '#element_validate' => ['::validateExistingFile'],
-      '#required' => TRUE,
+      '#required' => !$isKeyInstalled,
       '#attributes' => ['id' => 'pk'],
+      '#states' => [
+        'visible' => [
+          ':input[name="keys_storage"]' => ['value' => 'file'],
+        ],
+        'required' => [
+          ':input[name="keys_storage"]' => ['value' => 'file'],
+        ],
+      ],
     ];
 
     $form['actions'] = [

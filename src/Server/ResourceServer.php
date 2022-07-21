@@ -5,6 +5,7 @@ namespace Drupal\simple_oauth\Server;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\File\FileSystemInterface;
 use Drupal\Core\Site\Settings;
+use Drupal\key\KeyRepositoryInterface;
 use League\OAuth2\Server\CryptKey;
 use League\OAuth2\Server\Repositories\AccessTokenRepositoryInterface;
 use League\OAuth2\Server\ResourceServer as LeagueResourceServer;
@@ -46,17 +47,34 @@ class ResourceServer implements ResourceServerInterface {
   protected FileSystemInterface $fileSystem;
 
   /**
+   * The configuration factory.
+   *
+   * @var \Drupal\Core\Config\ConfigFactoryInterface
+   */
+  protected ConfigFactoryInterface $configFactory;
+
+  /**
+   * Key repository service.
+   *
+   * @var \Drupal\key\KeyRepositoryInterface
+   */
+  protected KeyRepositoryInterface $keyRepository;
+
+  /**
    * ResourceServer constructor.
    */
   public function __construct(
     AccessTokenRepositoryInterface $access_token_repository,
     ConfigFactoryInterface $config_factory,
     HttpMessageFactoryInterface $message_factory,
-    HttpFoundationFactoryInterface $foundation_factory
+    HttpFoundationFactoryInterface $foundation_factory,
+    KeyRepositoryInterface $key_repository
   ) {
     try {
-      $public_key = $config_factory->get('simple_oauth.settings')->get('public_key');
-      $public_key_real = $public_key ? $this->fileSystem()->realpath($public_key) : NULL;
+      $this->configFactory = $config_factory;
+      $this->keyRepository = $key_repository;
+
+      $public_key_real = $this->getPublicKey();
       if ($public_key_real) {
         // Initialize the crypto key, optionally disabling the permissions
         // check.
@@ -111,6 +129,23 @@ class ResourceServer implements ResourceServerInterface {
 
     // Convert back to the Drupal/Symfony HttpFoundation objects.
     return $this->foundationFactory->createRequest($output_psr7_request);
+  }
+
+  /**
+   * Returns the private key.
+   *
+   * @return false|mixed|string|null
+   */
+  protected function getPublicKey(): mixed {
+    $config = $this->configFactory->get('simple_oauth.settings');
+
+    if ($config->get('keys_storage') === 'key') {
+      $key_id = $config->get('key_public_key');
+      return $this->keyRepository->getKey($key_id)->getKeyValue();
+    }
+
+    $public_key = $config->get('public_key');
+    return $public_key ? $this->fileSystem()->realpath($public_key) : NULL;
   }
 
 }
