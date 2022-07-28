@@ -71,9 +71,13 @@ class Oauth2GenerateKeyForm extends FormBase {
     ];
 
     $disclaimer = '<p>'
-      . $this->t('This is the directory where the public and private keys will be stored after generation. This <strong>SHOULD</strong> be located outside of your webroot to avoid making them public unintentionally.')
+      . $this->t('This is the directory where the public and private keys will be stored after generation.')
+      . '</p><p>'
+      . $this->t('This <strong>SHOULD</strong> be located outside of your webroot to avoid making them public unintentionally.')
       . '</p><p>'
       . $this->t('Any keys already present in this directory will be deleted.')
+      . '</p><p>'
+      . $this->t('Example: use <strong>/../oauth_keys</strong> for <strong>oauth_keys</strong> folder outside of @drupal_root.', ['@drupal_root' => DRUPAL_ROOT])
       . '</p>';
     // Private Key Path.
     $form['key_settings']['directory'] = [
@@ -114,7 +118,7 @@ class Oauth2GenerateKeyForm extends FormBase {
     $values = $form_state->getValues();
 
     // Get Private key path.
-    $dir_path = $values['directory'];
+    $dir_path = DRUPAL_ROOT . $values['directory'];
     if (!isset($dir_path)) {
       $response->addCommand(new InvokeCommand('#key-error-message', 'show'));
       return $response->addCommand(new HtmlCommand('#key-error-message', $this->t('The directory is required.')));
@@ -136,10 +140,10 @@ class Oauth2GenerateKeyForm extends FormBase {
 
     // Update private key field if id was supplied on the build form.
     if (isset($values['pk_id'])) {
-      $response->addCommand(new InvokeCommand('#' . $values['pk_id'], 'val', [$dir_path . '/private.key']));
+      $response->addCommand(new InvokeCommand('#' . $values['pk_id'], 'val', [$values['directory'] . '/private.key']));
     }
     if (isset($values['pubk_id'])) {
-      $response->addCommand(new InvokeCommand('#' . $values['pubk_id'], 'val', [$dir_path . '/public.key']));
+      $response->addCommand(new InvokeCommand('#' . $values['pubk_id'], 'val', [$values['directory'] . '/public.key']));
     }
 
     return $response;
