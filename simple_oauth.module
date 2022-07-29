@@ -29,8 +29,8 @@ function simple_oauth_cron() {
   // Deleting one batch of expired tokens.
   if (!empty($expired_tokens = $collector->collect($token_cron_batch_size))) {
     $collector->deleteMultipleTokens($expired_tokens);
-    $logger->notice('Deleted @limit expired tokens in cron.', [
-      '@limit' => $token_cron_batch_size,
+    $logger->notice('Deleted @num expired tokens in cron.', [
+      '@num' => count($expired_tokens),
     ]);
   }
 }
