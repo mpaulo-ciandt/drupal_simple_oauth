@@ -146,7 +146,7 @@ class ResourceServer implements ResourceServerInterface {
    * @return \League\OAuth2\Server\ResourceServer|null
    */
   protected function getResourceServer(): ?LeagueResourceServer {
-    if ($this->subject) {
+    if (isset($this->subject)) {
       return $this->subject;
     }
 
