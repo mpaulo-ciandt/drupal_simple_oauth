@@ -2,6 +2,7 @@
 
 namespace Drupal\simple_oauth\Authentication;
 
+use Drupal\Core\Entity\EntityInterface;
 use Drupal\consumers\Entity\ConsumerInterface;
 use Drupal\Core\Entity\EntityStorageInterface;
 use Drupal\Core\Entity\EntityTypeInterface;
@@ -940,6 +941,20 @@ class TokenAuthUser implements TokenAuthUserInterface {
    */
   public function isSyncing() {
     return $this->subject->isSyncing();
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getOriginalDefaultRevision(): ?EntityInterface {
+    return $this->subject->getOriginalDefaultRevision();
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function setOriginalDefaultRevision(?EntityInterface $original) {
+    return $this->subject->setOriginalDefaultRevision($original);
   }
 
 }
