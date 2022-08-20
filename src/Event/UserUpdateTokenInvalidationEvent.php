@@ -51,7 +51,7 @@ final class UserUpdateTokenInvalidationEvent extends Event {
    *   Determination.
    */
   public function willInvalidateAccessTokens(): bool {
-    return $this->invalidateRefreshTokens;
+    return $this->invalidateAccessTokens;
   }
 
   /**
