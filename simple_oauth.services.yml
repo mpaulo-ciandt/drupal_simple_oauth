@@ -109,3 +109,7 @@ services:
     arguments: [ '@entity_type.manager', '%simple_oauth.openid.claims%', '@module_handler' ]
     tags:
       - { name: normalizer, priority: 21 }
+  Drupal\simple_oauth\EntityUpdateHookHandler:
+    arguments:
+      - '@simple_oauth.expired_collector'
+      - '@event_dispatcher'
