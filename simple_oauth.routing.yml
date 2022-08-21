@@ -67,7 +67,6 @@ oauth2_token.authorize:
   methods: [GET, POST]
   requirements:
     _access: 'TRUE'
-    _format: 'json'
   options:
     no_cache: TRUE
 
