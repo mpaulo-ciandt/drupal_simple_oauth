@@ -58,6 +58,7 @@ oauth2_token.token:
   methods: [POST]
   requirements:
     _access: 'TRUE'
+    _format: 'json'
 oauth2_token.authorize:
   path: '/oauth/authorize'
   defaults:
@@ -66,6 +67,7 @@ oauth2_token.authorize:
   methods: [GET, POST]
   requirements:
     _access: 'TRUE'
+    _format: 'json'
   options:
     no_cache: TRUE
 
@@ -89,6 +91,7 @@ simple_oauth.userinfo:
   methods: [GET, POST]
   requirements:
     _role: 'authenticated'
+    _format: 'json'
   options:
     _auth: ['oauth2']
 simple_oauth.jwks:
@@ -99,6 +102,7 @@ simple_oauth.jwks:
   methods: [GET]
   requirements:
     _role: 'authenticated'
+    _format: 'json'
   options:
     _auth: ['oauth2']
 
