@@ -21,7 +21,7 @@ final class EarlyFormatSetter extends RequestFormatRouteFilter {
   public function filter(RouteCollection $collection, Request $request) {
     if (is_null($request->getRequestFormat(NULL))) {
       $possible_formats = static::getAvailableFormats($collection);
-      if ($possible_formats === ['json']) {
+      if ($collection->count() === 1 && current(iterator_to_array($collection->getIterator()))->getOption('_simple_oauth_set_default_format') && $possible_formats === ['json']) {
         $request->setRequestFormat('json');
       }
     }

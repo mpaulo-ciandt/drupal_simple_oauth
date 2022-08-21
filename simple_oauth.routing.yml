@@ -33,8 +33,8 @@ entity.oauth2_token.delete_form:
 oauth2_token.settings:
   path: '/admin/config/people/simple_oauth'
   defaults:
-   _form: '\Drupal\simple_oauth\Entity\Form\Oauth2TokenSettingsForm'
-   _title: 'Simple OAuth Settings'
+    _form: '\Drupal\simple_oauth\Entity\Form\Oauth2TokenSettingsForm'
+    _title: 'Simple OAuth Settings'
   requirements:
     _permission: 'administer simple_oauth entities'
   options:
@@ -59,6 +59,8 @@ oauth2_token.token:
   requirements:
     _access: 'TRUE'
     _format: 'json'
+  options:
+    _simple_oauth_set_default_format: true
 oauth2_token.authorize:
   path: '/oauth/authorize'
   defaults:
@@ -81,6 +83,7 @@ oauth2_token.user_debug:
   options:
     _auth: ['oauth2']
     no_cache: TRUE
+    _simple_oauth_set_default_format: true
 
 simple_oauth.userinfo:
   path: '/oauth/userinfo'
@@ -93,6 +96,7 @@ simple_oauth.userinfo:
     _format: 'json'
   options:
     _auth: ['oauth2']
+    _simple_oauth_set_default_format: true
 simple_oauth.jwks:
   path: '/oauth/jwks'
   defaults:
@@ -104,6 +108,7 @@ simple_oauth.jwks:
     _format: 'json'
   options:
     _auth: ['oauth2']
+    _simple_oauth_set_default_format: true
 
 simple_oauth.settings.openid_connect:
   path: '/admin/config/people/simple_oauth/openid-connect'
