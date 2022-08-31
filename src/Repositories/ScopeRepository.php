@@ -68,14 +68,22 @@ class ScopeRepository implements ScopeRepositoryInterface {
     }
 
     $role_ids = $user->getRoles();
-    // Given a user, only allow the roles that the user already has, regardless
-    // of what has been requested.
-    $scopes = array_filter($scopes, function (ScopeEntityInterface $scope) use ($role_ids) {
-      return in_array($scope->getIdentifier(), $role_ids);
-    });
+    if ($scopes === []) {
+      // If client has not requested a specific scope, set all available scopes.
+      $scopes = array_reduce($role_ids, function ($scopes, $role_id)  {
+        return $this->addRoleToScopes($scopes, $role_id);
+      }, $scopes);
+    }
+    else {
+      // If client has set scopes, only allow the roles that the user already
+      // has, regardless of what has been requested.
+      $scopes = array_filter($scopes, function (ScopeEntityInterface $scope) use ($role_ids) {
+        return in_array($scope->getIdentifier(), $role_ids);
+      });
+      // Make sure that the Authenticated role is added as well.
+      $scopes = $this->addRoleToScopes($scopes, RoleInterface::AUTHENTICATED_ID);
+    }
 
-    // Make sure that the Authenticated role is added as well.
-    $scopes = $this->addRoleToScopes($scopes, RoleInterface::AUTHENTICATED_ID);
     // Make sure that the client roles are added to the scopes as well.
     /** @var \Drupal\consumers\Entity\Consumer $client_drupal_entity */
     $client_drupal_entity = $client_entity->getDrupalEntity();
