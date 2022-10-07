@@ -167,8 +167,8 @@ class Oauth2AuthorizeController extends ControllerBase {
     $url = Url::fromRoute('user.login', [], [
       'query' => ['destination' => $destination->toString()],
     ]);
-    // Client ID and secret may be passed as Basic Auth. Copy the headers.
-    return RedirectResponse::create($url->toString(), 302, $request->headers->all());
+    // Client ID and secret may be passed as Basic Auth.
+    return RedirectResponse::create($url->toString());
   }
 
 }
