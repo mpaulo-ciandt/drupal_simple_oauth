@@ -1,22 +1,23 @@
 <?php
 
-namespace Drupal\Tests\simple_oauth\Functional;
+namespace Drupal\Tests\simple_oauth\Kernel;
 
 use Drupal\Component\Serialization\Json;
+use Symfony\Component\HttpFoundation\Request;
 
 /**
  * The client credentials test.
  *
  * @group simple_oauth
  */
-class ClientCredentialsFunctionalTest extends TokenBearerFunctionalTestBase {
+class ClientCredentialsTest extends AuthorizedRequestBase {
 
   /**
    * {@inheritdoc}
    */
   protected function setUp(): void {
     parent::setUp();
-    // Client credentials also need a valid default user set.
+    // Client credentials need a valid default user set.
     $this->client->set('user_id', $this->user)->save();
   }
 
@@ -25,16 +26,15 @@ class ClientCredentialsFunctionalTest extends TokenBearerFunctionalTestBase {
    */
   public function testMisconfiguredClient(): void {
     $this->client->set('user_id', NULL)->save();
-    // 1. Craft a valid request.
-    $valid_payload = [
+    $request = Request::create($this->url->toString(), 'POST', [
       'grant_type' => 'client_credentials',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       'client_secret' => $this->clientSecret,
       'scope' => $this->scope,
-    ];
-    // 2. The client is misconfigured.
-    $response = $this->post($this->url, $valid_payload);
-    $parsed_response = Json::decode((string) $response->getBody());
+    ]);
+    $response = $this->httpKernel->handle($request);
+    $parsed_response = Json::decode((string) $response->getContent());
+
     $this->assertEquals(500, $response->getStatusCode());
     $this->assertStringContainsString('Invalid default user for client.', $parsed_response['message']);
   }
@@ -44,20 +44,21 @@ class ClientCredentialsFunctionalTest extends TokenBearerFunctionalTestBase {
    */
   public function testClientCredentialsGrant(): void {
     // 1. Test the valid response.
-    $valid_payload = [
+    $parameters = [
       'grant_type' => 'client_credentials',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       'client_secret' => $this->clientSecret,
       'scope' => $this->scope,
     ];
-    $response = $this->post($this->url, $valid_payload);
-    $this->assertValidTokenResponse($response, FALSE);
+    $request = Request::create($this->url->toString(), 'POST', $parameters);
+    $response = $this->httpKernel->handle($request);
+    $this->assertValidTokenResponse($response);
 
     // 2. Test default scopes on the client.
-    $payload_no_scope = $valid_payload;
-    unset($payload_no_scope['scope']);
-    $response = $this->post($this->url, $payload_no_scope);
-    $parsed_response = $this->assertValidTokenResponse($response, FALSE);
+    unset($parameters['scope']);
+    $request = Request::create($this->url->toString(), 'POST', $parameters);
+    $response = $this->httpKernel->handle($request);
+    $parsed_response = $this->assertValidTokenResponse($response);
     $this->assertAccessTokenOnResource($parsed_response['access_token']);
   }
 
@@ -90,17 +91,16 @@ class ClientCredentialsFunctionalTest extends TokenBearerFunctionalTestBase {
    * @dataProvider missingClientCredentialsProvider
    */
   public function testMissingClientCredentialsGrant(string $key, string $error, int $code): void {
-    $valid_payload = [
+    $parameters = [
       'grant_type' => 'client_credentials',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       'client_secret' => $this->clientSecret,
       'scope' => $this->scope,
     ];
-
-    $invalid_payload = $valid_payload;
-    unset($invalid_payload[$key]);
-    $response = $this->post($this->url, $invalid_payload);
-    $parsed_response = Json::decode((string) $response->getBody());
+    unset($parameters[$key]);
+    $request = Request::create($this->url->toString(), 'POST', $parameters);
+    $response = $this->httpKernel->handle($request);
+    $parsed_response = Json::decode((string) $response->getContent());
     $this->assertSame($error, $parsed_response['error'], sprintf('Correct error code %s', $error));
     $this->assertSame($code, $response->getStatusCode(), sprintf('Correct status code %d', $code));
   }
@@ -134,17 +134,16 @@ class ClientCredentialsFunctionalTest extends TokenBearerFunctionalTestBase {
    * @dataProvider invalidClientCredentialsProvider
    */
   public function testInvalidClientCredentialsGrant(string $key, string $error, int $code): void {
-    $valid_payload = [
+    $parameters = [
       'grant_type' => 'client_credentials',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       'client_secret' => $this->clientSecret,
       'scope' => $this->scope,
     ];
-
-    $invalid_payload = $valid_payload;
-    $invalid_payload[$key] = $this->getRandomGenerator()->string(8, TRUE);
-    $response = $this->post($this->url, $invalid_payload);
-    $parsed_response = Json::decode((string) $response->getBody());
+    $parameters[$key] = $this->getRandomGenerator()->string(8, TRUE);
+    $request = Request::create($this->url->toString(), 'POST', $parameters);
+    $response = $this->httpKernel->handle($request);
+    $parsed_response = Json::decode((string) $response->getContent());
     $this->assertSame($error, $parsed_response['error'], sprintf('Correct error code %s', $error));
     $this->assertSame($code, $response->getStatusCode(), sprintf('Correct status code %d', $code));
   }

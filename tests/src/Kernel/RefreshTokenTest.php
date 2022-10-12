@@ -1,29 +1,27 @@
 <?php
 
-namespace Drupal\Tests\simple_oauth\Functional;
+namespace Drupal\Tests\simple_oauth\Kernel;
 
 use Drupal\Component\Serialization\Json;
 use Drupal\Core\Url;
 use Drupal\user\Entity\Role;
 use Drupal\user\RoleInterface;
 use GuzzleHttp\Psr7\Query;
-use League\OAuth2\Server\CryptTrait;
+use Symfony\Component\HttpFoundation\Request;
 
 /**
- * The refresh tests.
+ * The refresh token tests.
  *
  * @group simple_oauth
  */
-class RefreshFunctionalTest extends TokenBearerFunctionalTestBase {
-
-  use CryptTrait;
+class RefreshTokenTest extends AuthorizedRequestBase {
 
   /**
    * The refresh token.
    *
    * @var string
    */
-  protected string $refreshToken;
+  protected $refreshToken;
 
   /**
    * {@inheritdoc}
@@ -36,32 +34,34 @@ class RefreshFunctionalTest extends TokenBearerFunctionalTestBase {
     ]);
     $this->client->set('automatic_authorization', TRUE);
     $this->client->save();
-    $this->drupalLogin($this->user);
-    $params = [
+    $current_user = $this->container->get('current_user');
+    $current_user->setAccount($this->user);
+
+    $authorize_url = Url::fromRoute('oauth2_token.authorize')->toString();
+
+    $parameters = [
       'response_type' => 'code',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       'client_secret' => $this->clientSecret,
       'scope' => $this->scope,
       'redirect_uri' => $this->redirectUri,
     ];
-    $this->drupalGet(Url::fromRoute('oauth2_token.authorize')->toString(), [
-      'query' => $params,
-    ]);
-    $session = $this->getSession();
-    $parsed_url = parse_url($session->getCurrentUrl());
+    $request = Request::create($authorize_url, 'GET', $parameters);
+    $response = $this->httpKernel->handle($request);
+    $parsed_url = parse_url($response->headers->get('location'));
     $parsed_query = Query::parse($parsed_url['query']);
     $code = $parsed_query['code'];
-    $payload = [
+    $parameters = [
       'grant_type' => 'authorization_code',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       'client_secret' => $this->clientSecret,
       'code' => $code,
       'scope' => $this->scope,
       'redirect_uri' => $this->redirectUri,
     ];
-    $response = $this->post($this->url, $payload);
-    $body = (string) $response->getBody();
-    $parsed_response = Json::decode($body);
+    $request = Request::create($this->url->toString(), 'POST', $parameters);
+    $response = $this->httpKernel->handle($request);
+    $parsed_response = Json::decode((string) $response->getContent());
     $this->refreshToken = $parsed_response['refresh_token'];
   }
 
@@ -70,39 +70,42 @@ class RefreshFunctionalTest extends TokenBearerFunctionalTestBase {
    */
   public function testRefreshGrant(): void {
     // 1. Test the valid response.
-    $valid_payload = [
+    $parameters = [
       'grant_type' => 'refresh_token',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       'client_secret' => $this->clientSecret,
       'refresh_token' => $this->refreshToken,
       'scope' => $this->scope,
     ];
-    $response = $this->post($this->url, $valid_payload);
+    $request = Request::create($this->url->toString(), 'POST', $parameters);
+    $response = $this->httpKernel->handle($request);
     $this->assertValidTokenResponse($response, TRUE);
 
     // 2. Test the valid without scopes.
     // We need to use the new refresh token, the old one is revoked.
-    $parsed_response = Json::decode((string) $response->getBody());
-    $valid_payload = [
+    $parsed_response = Json::decode((string) $response->getContent());
+    $parameters = [
       'grant_type' => 'refresh_token',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       'client_secret' => $this->clientSecret,
       'refresh_token' => $parsed_response['refresh_token'],
       'scope' => $this->scope,
     ];
-    $response = $this->post($this->url, $valid_payload);
+    $request = Request::create($this->url->toString(), 'POST', $parameters);
+    $response = $this->httpKernel->handle($request);
     $this->assertValidTokenResponse($response, TRUE);
 
     // 3. Test that the token was revoked.
-    $valid_payload = [
+    $parameters = [
       'grant_type' => 'refresh_token',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       'client_secret' => $this->clientSecret,
       'refresh_token' => $this->refreshToken,
     ];
-    $response = $this->post($this->url, $valid_payload);
-    $parsed_response = Json::decode((string) $response->getBody());
-    $this->assertSame(401, $response->getStatusCode());
+    $request = Request::create($this->url->toString(), 'POST', $parameters);
+    $response = $this->httpKernel->handle($request);
+    $this->assertEquals(401, $response->getStatusCode());
+    $parsed_response = Json::decode((string) $response->getContent());
     $this->assertSame('invalid_request', $parsed_response['error']);
   }
 
@@ -140,20 +143,20 @@ class RefreshFunctionalTest extends TokenBearerFunctionalTestBase {
    * @dataProvider missingRefreshGrantProvider
    */
   public function testMissingRefreshGrant(string $key, string $error, int $code): void {
-    $valid_payload = [
+    $parameters = [
       'grant_type' => 'refresh_token',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       'client_secret' => $this->clientSecret,
       'refresh_token' => $this->refreshToken,
       'scope' => $this->scope,
     ];
 
-    $invalid_payload = $valid_payload;
-    unset($invalid_payload[$key]);
-    $response = $this->post($this->url, $invalid_payload);
-    $parsed_response = Json::decode((string) $response->getBody());
-    $this->assertSame($error, $parsed_response['error'], sprintf('Correct error code %s', $error));
-    $this->assertSame($code, $response->getStatusCode(), sprintf('Correct status code %d', $code));
+    unset($parameters[$key]);
+    $request = Request::create($this->url->toString(), 'POST', $parameters);
+    $response = $this->httpKernel->handle($request);
+    $parsed_response = Json::decode((string) $response->getContent());
+    $this->assertEquals($error, $parsed_response['error'], sprintf('Correct error code %s', $error));
+    $this->assertEquals($code, $response->getStatusCode(), sprintf('Correct status code %d', $code));
   }
 
   /**
@@ -190,20 +193,20 @@ class RefreshFunctionalTest extends TokenBearerFunctionalTestBase {
    * @dataProvider invalidRefreshProvider
    */
   public function testInvalidRefreshGrant(string $key, string $error, int $code): void {
-    $valid_payload = [
+    $parameters = [
       'grant_type' => 'refresh_token',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       'client_secret' => $this->clientSecret,
       'refresh_token' => $this->refreshToken,
       'scope' => $this->scope,
     ];
 
-    $invalid_payload = $valid_payload;
-    $invalid_payload[$key] = $this->getRandomGenerator()->string(8, TRUE);
-    $response = $this->post($this->url, $invalid_payload);
-    $parsed_response = Json::decode((string) $response->getBody());
-    $this->assertSame($error, $parsed_response['error'], sprintf('Correct error code %s', $error));
-    $this->assertSame($code, $response->getStatusCode(), sprintf('Correct status code %d', $code));
+    $parameters[$key] = $this->getRandomGenerator()->string(8, TRUE);
+    $request = Request::create($this->url->toString(), 'POST', $parameters);
+    $response = $this->httpKernel->handle($request);
+    $parsed_response = Json::decode((string) $response->getContent());
+    $this->assertEquals($error, $parsed_response['error'], sprintf('Correct error code %s', $error));
+    $this->assertEquals($code, $response->getStatusCode(), sprintf('Correct status code %d', $code));
   }
 
 }
