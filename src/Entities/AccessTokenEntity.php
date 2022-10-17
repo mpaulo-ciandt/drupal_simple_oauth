@@ -52,6 +52,9 @@ class AccessTokenEntity implements AccessTokenEntityInterface {
     if (isset($private_claims['iss'])) {
       $builder->issuedBy($private_claims['iss']);
     }
+    if (isset($private_claims['sub'])) {
+      $builder->relatedTo($private_claims['sub']);
+    }
     foreach ($private_claims as $claim_name => $value) {
       if (in_array($claim_name, RegisteredClaims::ALL)) {
         // Skip registered claims, as they are added above already.

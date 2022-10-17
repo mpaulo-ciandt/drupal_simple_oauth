@@ -50,6 +50,9 @@ class OpenIdConnectIdTokenResponse extends IdTokenResponse {
     if (isset($claims['iss'])) {
       $builder->issuedBy($claims['iss']);
     }
+    if (isset($claims['sub'])) {
+      $builder->relatedTo($claims['sub']);
+    }
     foreach ($claims as $claim_name => $value) {
       if (in_array($claim_name, RegisteredClaims::ALL)) {
         // Skip registered claims, as they are added above already.
