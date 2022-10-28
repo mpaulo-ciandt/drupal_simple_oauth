@@ -7,7 +7,7 @@ use Drupal\Core\Entity\EntityStorageInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Entity\Query\QueryInterface;
 use Drupal\Core\Session\AccountInterface;
-use Drupal\consumers\Entity\Consumer;
+use Drupal\consumers\Entity\ConsumerInterface;
 use Drupal\simple_oauth\Entity\Oauth2Token;
 use Drupal\simple_oauth\ExpiredCollector;
 use Drupal\Tests\UnitTestCase;
@@ -34,7 +34,7 @@ class EntityCollectorTest extends UnitTestCase {
    */
   public function testCollectForClient() {
     list($expired_collector, $query) = $this->buildProphecies();
-    $client = $this->prophesize(Consumer::class);
+    $client = $this->prophesize(ConsumerInterface::class);
     $client->id()->willReturn(35);
     $query->condition('client', 35)->shouldBeCalledTimes(1);
     $tokens = $expired_collector->collectForClient($client->reveal());
@@ -99,7 +99,7 @@ class EntityCollectorTest extends UnitTestCase {
     $client_query->accessCheck()->willReturn(TRUE);
     $client_query->execute()->willReturn([6 => '6']);
     $client_storage->getQuery()->willReturn($client_query->reveal());
-    $client6 = $this->prophesize(Consumer::class);
+    $client6 = $this->prophesize(ConsumerInterface::class);
     $client6->id()->willReturn(6);
     $client_storage->loadByProperties([
       'user_id' => 22,

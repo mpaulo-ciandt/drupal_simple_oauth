@@ -44,7 +44,7 @@ abstract class TokenBearerFunctionalTestBase extends BrowserTestBase {
   /**
    * The client.
    *
-   * @var \Drupal\consumers\Entity\Consumer
+   * @var \Drupal\consumers\Entity\ConsumerInterface
    */
   protected $client;
 
@@ -123,6 +123,7 @@ abstract class TokenBearerFunctionalTestBase extends BrowserTestBase {
     $this->client = Consumer::create([
       'owner_id' => '',
       'label' => $this->getRandomGenerator()->name(),
+      'client_id' => $this->getRandomGenerator()->string(),
       'secret' => $this->clientSecret,
       'confidential' => TRUE,
       'third_party' => TRUE,

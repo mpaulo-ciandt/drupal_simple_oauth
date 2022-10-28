@@ -130,6 +130,7 @@ class RolesNegotiationFunctionalTest extends BrowserTestBase {
     // Create a Consumer.
     $this->client = Consumer::create([
       'owner_id' => 1,
+      'client_id' => $this->getRandomGenerator()->string(),
       'user_id' => $this->user->id(),
       'label' => $this->getRandomGenerator()->name(),
       'secret' => $this->clientSecret,
@@ -291,7 +292,7 @@ class RolesNegotiationFunctionalTest extends BrowserTestBase {
   private function getAccessToken(array $scopes = []): ?string {
     $valid_payload = [
       'grant_type' => 'client_credentials',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       'client_secret' => $this->clientSecret,
     ];
     if (!empty($scopes)) {

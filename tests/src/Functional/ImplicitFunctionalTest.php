@@ -54,7 +54,7 @@ class ImplicitFunctionalTest extends TokenBearerFunctionalTestBase {
   public function testImplicitGrant(): void {
     $valid_params = [
       'response_type' => 'token',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       'client_secret' => $this->clientSecret,
     ];
     // 1. Anonymous request invites the user to log in.
@@ -99,7 +99,7 @@ class ImplicitFunctionalTest extends TokenBearerFunctionalTestBase {
     $this->client->save();
     $valid_params = [
       'response_type' => 'token',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       'client_secret' => $this->clientSecret,
     ];
     // 1. Anonymous request invites the user to log in.

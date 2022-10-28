@@ -19,7 +19,7 @@ class PasswordFunctionalTest extends TokenBearerFunctionalTestBase {
     // 1. Send an invalid secret.
     $invalid_payload = [
       'grant_type' => 'password',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       'client_secret' => 'invalidClientSecret',
       'username' => $this->user->getAccountName(),
       'password' => $this->user->pass_raw,
@@ -30,7 +30,7 @@ class PasswordFunctionalTest extends TokenBearerFunctionalTestBase {
     // 2. A valid secret is validated correctly.
     $valid_payload = [
       'grant_type' => 'password',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       'client_secret' => $this->clientSecret,
       'username' => $this->user->getAccountName(),
       'password' => $this->user->pass_raw,
@@ -41,7 +41,7 @@ class PasswordFunctionalTest extends TokenBearerFunctionalTestBase {
     // 3. The client has a secret registered, so it's always required.
     $invalid_payload = [
       'grant_type' => 'password',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       // No client secret sent.
       'username' => $this->user->getAccountName(),
       'password' => $this->user->pass_raw,
@@ -60,7 +60,7 @@ class PasswordFunctionalTest extends TokenBearerFunctionalTestBase {
     // 1. Test the valid request.
     $valid_payload = [
       'grant_type' => 'password',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       // This is a public client. PKCE and secrets are tested elsewhere.
       'username' => $this->user->getAccountName(),
       'password' => $this->user->pass_raw,
@@ -90,7 +90,7 @@ class PasswordFunctionalTest extends TokenBearerFunctionalTestBase {
     $response = $this->post($this->url, $payload_no_scope,
       [
         'auth' => [
-          $this->client->uuid(),
+          $this->client->getClientId(),
           $this->clientSecret,
         ],
       ]
@@ -139,7 +139,7 @@ class PasswordFunctionalTest extends TokenBearerFunctionalTestBase {
   public function testMissingPasswordGrant(string $key, string $error, int $code): void {
     $valid_payload = [
       'grant_type' => 'password',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       'client_secret' => $this->clientSecret,
       'username' => $this->user->getAccountName(),
       'password' => $this->user->pass_raw,
@@ -195,7 +195,7 @@ class PasswordFunctionalTest extends TokenBearerFunctionalTestBase {
   public function testInvalidPasswordGrant(string $key, string $error, int $code): void {
     $valid_payload = [
       'grant_type' => 'password',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       'client_secret' => $this->clientSecret,
       'username' => $this->user->getAccountName(),
       'password' => $this->user->pass_raw,
@@ -216,7 +216,7 @@ class PasswordFunctionalTest extends TokenBearerFunctionalTestBase {
   public function testInvalidSecretValidatedOnPublicClient(): void {
     $invalid_payload = [
       'grant_type' => 'password',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       'client_secret' => $this->getRandomGenerator()->string(8, TRUE),
       'username' => $this->user->getAccountName(),
       'password' => $this->user->pass_raw,

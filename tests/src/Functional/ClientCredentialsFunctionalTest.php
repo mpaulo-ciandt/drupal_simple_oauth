@@ -28,7 +28,7 @@ class ClientCredentialsFunctionalTest extends TokenBearerFunctionalTestBase {
     // 1. Craft a valid request.
     $valid_payload = [
       'grant_type' => 'client_credentials',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       'client_secret' => $this->clientSecret,
       'scope' => $this->scope,
     ];
@@ -46,7 +46,7 @@ class ClientCredentialsFunctionalTest extends TokenBearerFunctionalTestBase {
     // 1. Test the valid response.
     $valid_payload = [
       'grant_type' => 'client_credentials',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       'client_secret' => $this->clientSecret,
       'scope' => $this->scope,
     ];
@@ -92,7 +92,7 @@ class ClientCredentialsFunctionalTest extends TokenBearerFunctionalTestBase {
   public function testMissingClientCredentialsGrant(string $key, string $error, int $code): void {
     $valid_payload = [
       'grant_type' => 'client_credentials',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       'client_secret' => $this->clientSecret,
       'scope' => $this->scope,
     ];
@@ -135,7 +135,7 @@ class ClientCredentialsFunctionalTest extends TokenBearerFunctionalTestBase {
   public function testInvalidClientCredentialsGrant(string $key, string $error, int $code): void {
     $valid_payload = [
       'grant_type' => 'client_credentials',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       'client_secret' => $this->clientSecret,
       'scope' => $this->scope,
     ];

@@ -30,7 +30,7 @@ class RefreshFunctionalTest extends TokenBearerFunctionalTestBase {
     $this->scope = 'authenticated';
     $valid_payload = [
       'grant_type' => 'password',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       'client_secret' => $this->clientSecret,
       'username' => $this->user->getAccountName(),
       'password' => $this->user->pass_raw,
@@ -49,7 +49,7 @@ class RefreshFunctionalTest extends TokenBearerFunctionalTestBase {
     // 1. Test the valid response.
     $valid_payload = [
       'grant_type' => 'refresh_token',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       'client_secret' => $this->clientSecret,
       'refresh_token' => $this->refreshToken,
       'scope' => $this->scope,
@@ -62,7 +62,7 @@ class RefreshFunctionalTest extends TokenBearerFunctionalTestBase {
     $parsed_response = Json::decode((string) $response->getBody());
     $valid_payload = [
       'grant_type' => 'refresh_token',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       'client_secret' => $this->clientSecret,
       'refresh_token' => $parsed_response['refresh_token'],
       'scope' => $this->scope,
@@ -73,7 +73,7 @@ class RefreshFunctionalTest extends TokenBearerFunctionalTestBase {
     // 3. Test that the token token was revoked.
     $valid_payload = [
       'grant_type' => 'refresh_token',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       'client_secret' => $this->clientSecret,
       'refresh_token' => $this->refreshToken,
     ];
@@ -119,7 +119,7 @@ class RefreshFunctionalTest extends TokenBearerFunctionalTestBase {
   public function testMissingRefreshGrant(string $key, string $error, int $code): void {
     $valid_payload = [
       'grant_type' => 'refresh_token',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       'client_secret' => $this->clientSecret,
       'refresh_token' => $this->refreshToken,
       'scope' => $this->scope,
@@ -169,7 +169,7 @@ class RefreshFunctionalTest extends TokenBearerFunctionalTestBase {
   public function testInvalidRefreshGrant(string $key, string $error, int $code): void {
     $valid_payload = [
       'grant_type' => 'refresh_token',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       'client_secret' => $this->clientSecret,
       'refresh_token' => $this->refreshToken,
       'scope' => $this->scope,

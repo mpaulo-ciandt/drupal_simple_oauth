@@ -83,7 +83,7 @@ class AuthCodeFunctionalTest extends TokenBearerFunctionalTestBase {
     $this->client->set('confidential', FALSE)->save();
     $valid_params = [
       'response_type' => 'code',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       // Not sending a client secret.
       'redirect_uri' => Url::fromRoute('oauth2_token.test_token', [], [
         'absolute' => TRUE,
@@ -126,7 +126,7 @@ class AuthCodeFunctionalTest extends TokenBearerFunctionalTestBase {
 
     $valid_params = [
       'response_type' => 'code',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       'redirect_uri' => Url::fromRoute('oauth2_token.test_token', [], [
         'absolute' => TRUE,
       ])->toString(),
@@ -162,7 +162,7 @@ class AuthCodeFunctionalTest extends TokenBearerFunctionalTestBase {
   public function testRememberClient(): void {
     $valid_params = [
       'response_type' => 'code',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       'redirect_uri' => Url::fromRoute('oauth2_token.test_token', [], [
         'absolute' => TRUE,
       ])->toString(),
@@ -203,7 +203,7 @@ class AuthCodeFunctionalTest extends TokenBearerFunctionalTestBase {
     $this->client->set('confidential', TRUE)->save();
     $valid_params = [
       'response_type' => 'code',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       'client_secret' => $this->clientSecret,
       'redirect_uri' => Url::fromRoute('oauth2_token.test_token', [], [
         'absolute' => TRUE,
@@ -305,7 +305,7 @@ class AuthCodeFunctionalTest extends TokenBearerFunctionalTestBase {
 
     $valid_params = [
       'response_type' => 'code',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       'code_challenge' => $code_challenge,
       'code_challenge_method' => 'S256',
       'redirect_uri' => Url::fromRoute('oauth2_token.test_token', [], [
@@ -336,7 +336,7 @@ class AuthCodeFunctionalTest extends TokenBearerFunctionalTestBase {
     // Request the access and refresh token.
     $valid_payload = [
       'grant_type' => 'authorization_code',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       'code_verifier' => $code_verifier,
       'scope' => $this->scope . ' ' . $this->extraRole->id(),
       'code' => $code,
@@ -396,7 +396,7 @@ class AuthCodeFunctionalTest extends TokenBearerFunctionalTestBase {
   protected function postGrantedCodeWithScopes(string $code, string $scopes, bool $send_secret = TRUE): ResponseInterface {
     $valid_payload = [
       'grant_type' => 'authorization_code',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       'code' => $code,
       'scope' => $scopes,
       'redirect_uri' => $this->redirectUri,
