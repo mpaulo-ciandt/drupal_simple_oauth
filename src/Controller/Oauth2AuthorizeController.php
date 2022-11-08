@@ -114,7 +114,8 @@ class Oauth2AuthorizeController extends ControllerBase {
    */
   public function authorize(Request $request) {
     $response_type = $request->get('response_type');
-    if (!$response_type) {
+    if (!$response_type
+        || !preg_match('/[A-Za-z0-9_]/', $response_type)) {
       return OAuthServerException::invalidRequest('response_type')
         ->generateHttpResponse(new Response());
     }
