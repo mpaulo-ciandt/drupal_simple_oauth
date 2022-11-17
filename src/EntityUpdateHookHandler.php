@@ -2,7 +2,7 @@
 
 namespace Drupal\simple_oauth;
 
-use Drupal\consumers\Entity\Consumer;
+use Drupal\consumers\Entity\ConsumerInterface;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\simple_oauth\Event\UserUpdateTokenInvalidationEvent;
 use Drupal\user\UserInterface;
@@ -69,7 +69,7 @@ final class EntityUpdateHookHandler {
           ));
       }
     }
-    if ($entity instanceof Consumer) {
+    if ($entity instanceof ConsumerInterface) {
       $this->collector
         ->deleteMultipleTokens($this->collector->collectForClient($entity));
     }
