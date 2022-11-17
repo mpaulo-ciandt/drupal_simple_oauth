@@ -36,7 +36,7 @@ class ScopeEntity implements ScopeEntityInterface, CacheableDependencyInterface 
   /**
    * {@inheritdoc}
    */
-  public function jsonSerialize() {
+  public function jsonSerialize(): mixed {
     return $this->getIdentifier();
   }
 
