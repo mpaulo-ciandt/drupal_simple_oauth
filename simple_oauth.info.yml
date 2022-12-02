@@ -7,3 +7,4 @@ configure: oauth2_token.settings
 dependencies:
   - drupal:serialization
   - consumers:consumers
+  - drupal:options
