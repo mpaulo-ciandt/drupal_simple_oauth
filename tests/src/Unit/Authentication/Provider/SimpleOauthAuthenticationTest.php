@@ -71,7 +71,7 @@ class SimpleOauthAuthenticationTest extends UnitTestCase {
    * Data provider for ::testHasTokenValue.
    */
   public function hasTokenValueProvider(): array {
-    $token = $this->getRandomGenerator()->name();
+    $token = $this->randomMachineName();
     $data = [];
 
     // 1. Authentication header.
