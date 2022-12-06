@@ -76,6 +76,13 @@ class SimpleOauthAuthenticationProvider implements AuthenticationProviderInterfa
     // Update the request with the OAuth information.
     try {
       $auth_request = $this->resourceServer->validateAuthenticatedRequest($request);
+
+      $tokens = $this->entityTypeManager->getStorage('oauth2_token')->loadByProperties([
+        'value' => $auth_request->get('oauth_access_token_id'),
+      ]);
+      $token = reset($tokens);
+
+      $account = new TokenAuthUser($token);
     }
     catch (OAuthServerException $exception) {
       // Procedural code here is hard to avoid.
@@ -87,13 +94,6 @@ class SimpleOauthAuthenticationProvider implements AuthenticationProviderInterfa
         $exception
       );
     }
-
-    $tokens = $this->entityTypeManager->getStorage('oauth2_token')->loadByProperties([
-      'value' => $auth_request->get('oauth_access_token_id'),
-    ]);
-    $token = reset($tokens);
-
-    $account = new TokenAuthUser($token);
 
     // Revoke the access token for the blocked user.
     if ($account->isBlocked() && $account->isAuthenticated()) {

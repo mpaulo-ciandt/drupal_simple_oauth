@@ -57,7 +57,7 @@ class TokenAuthUser implements TokenAuthUserInterface {
     if (!$this->subject) {
       $server_request = \Drupal::service('psr7.http_message_factory')
         ->createRequest(\Drupal::request());
-      throw OAuthServerException::invalidClient($server_request);
+      throw OAuthServerException::accessDenied("Access token user is invalid");
     }
     $this->token = $token;
   }
