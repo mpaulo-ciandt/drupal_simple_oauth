@@ -81,11 +81,12 @@ class Oauth2ScopeProvider implements Oauth2ScopeProviderInterface {
         }
       }
     }
+    else {
+      $children = $this->loadChildren($scope->id());
 
-    $children = $this->loadChildren($scope->id());
-
-    foreach ($children as $child) {
-      $this->getFlattenPermissionTree($child, $permissions);
+      foreach ($children as $child) {
+        $this->getFlattenPermissionTree($child, $permissions);
+      }
     }
 
     sort($permissions);
