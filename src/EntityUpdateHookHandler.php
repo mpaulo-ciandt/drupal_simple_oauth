@@ -58,7 +58,8 @@ final class EntityUpdateHookHandler {
       );
 
       $event = new UserUpdateTokenInvalidationEvent(
-        $password_changed || $account_blocked || $roles_changed
+        $password_changed || $account_blocked || $roles_changed,
+        $entity
       );
       $this->eventDispatcher->dispatch($event);
       if ($event->willInvalidateAccessTokens()) {
