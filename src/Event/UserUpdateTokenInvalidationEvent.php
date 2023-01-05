@@ -3,11 +3,19 @@
 namespace Drupal\simple_oauth\Event;
 
 use Drupal\Component\EventDispatcher\Event;
+use Drupal\user\UserInterface;
 
 /**
  * Event for determining whether to invalidate user tokens on update.
  */
 final class UserUpdateTokenInvalidationEvent extends Event {
+
+  /**
+   * The user entity.
+   *
+   * @var \Drupal\user\UserInterface
+   */
+  protected UserInterface $user;
 
   /**
    * Whether Simple OAuth has determined that the user's access has changed.
@@ -33,6 +41,26 @@ final class UserUpdateTokenInvalidationEvent extends Event {
    * @var bool
    */
   protected ?bool $invalidateRefreshTokens = FALSE;
+
+  /**
+   * Get the changed user entity.
+   *
+   * @return \Drupal\user\UserInterface
+   *   The user entity.
+   */
+  public function getUser(): UserInterface {
+    return $this->user;
+  }
+
+  /**
+   * Get the unchanged user entity.
+   *
+   * @return \Drupal\user\UserInterface|null
+   *   The unchanged user entity.
+   */
+  public function getOriginalUser(): ?UserInterface {
+    return $this->user->original ?? NULL;
+  }
 
   /**
    * Setter for access token invalidation.
@@ -92,9 +120,12 @@ final class UserUpdateTokenInvalidationEvent extends Event {
    *
    * @param bool $access_characteristics_have_changed
    *   Flag for whether user access characteristics have changed.
+   * @param \Drupal\user\UserInterface $user
+   *   The user entity.
    */
-  public function __construct(bool $access_characteristics_have_changed) {
+  public function __construct(bool $access_characteristics_have_changed, UserInterface $user) {
     $this->haveAccessCharacteristicsChanged = $access_characteristics_have_changed;
+    $this->user = $user;
   }
 
 }
