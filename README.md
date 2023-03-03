@@ -1,4 +1,4 @@
-[![Build Status](https://travis-ci.org/e0ipso/simple_oauth.svg?branch=8.x-2.x)](https://travis-ci.org/e0ipso/simple_oauth)
+# Simple OAuth (OAuth2) & OpenID Connect
 
 Simple OAuth is an implementation of the [OAuth 2.0 Authorization Framework RFC](https://tools.ietf.org/html/rfc6749). Using OAuth 2.0 Bearer Token is very easy. See how you can get the basics working in **less than 5 minutes**! This project is focused in simplicity of use and flexibility. When deciding which project to use, also consider other projects like [OAuth](https://www.drupal.org/project/oauth), an OAuth 1 implementation that doesn't rely on you having https in your production server.
 
@@ -27,8 +27,6 @@ openssl rsa -in private.key -pubout > public.key
 6.  (Not shown) Permissions are set to only allow to view nodes via REST with the authenticated user.
 7.  Request a node via REST without authentication and watch it fail.
 8.  Request a node via REST with the header `Authorization: Bearer {YOUR_TOKEN}` and watch it succeed.
-
-![Simple OAuth animation](https://www.drupal.org/files/project-images/simple_oauth_2.gif)
 
 ### Video tutorials
 
