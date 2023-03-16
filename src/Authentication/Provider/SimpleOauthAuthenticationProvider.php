@@ -6,6 +6,7 @@ use Drupal\Core\Authentication\AuthenticationProviderInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\simple_oauth\Authentication\TokenAuthUser;
+use Drupal\simple_oauth\Entity\Oauth2TokenInterface;
 use Drupal\simple_oauth\PageCache\SimpleOauthRequestPolicyInterface;
 use Drupal\simple_oauth\Server\ResourceServerInterface;
 use League\OAuth2\Server\Exception\OAuthServerException;
@@ -93,6 +94,18 @@ class SimpleOauthAuthenticationProvider implements AuthenticationProviderInterfa
     ]);
     /** @var \Drupal\simple_oauth\Entity\Oauth2Token $token */
     $token = reset($tokens);
+
+    if (!$token instanceof Oauth2TokenInterface)
+    {
+      $exception = OAuthServerException::accessDenied(
+        $this->t('Token could not be found.')
+      );
+      throw new HttpException(
+        $exception->getHttpStatusCode(),
+        $exception->getHint(),
+        $exception
+      );
+    }
 
     $account = new TokenAuthUser($token);
 
