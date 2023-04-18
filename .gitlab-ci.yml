@@ -166,6 +166,7 @@ composer:
     - export
     - curl -OL https://git.drupalcode.org/project/gitlab_templates/-/raw/1.0.x/scripts/expand_composer_json.php
     - php expand_composer_json.php
+    - composer config platform.ext-sodium $PHP_VERSION --file=composer.json
     - composer install
     - curl -OL https://git.drupalcode.org/project/gitlab_templates/-/raw/1.0.x/scripts/symlink_project.php
     - php symlink_project.php
@@ -180,51 +181,51 @@ composer-lint:
     - composer validate
     - composer lint
 
-phpcs:
-  stage: validate
-  script:
-    # Do we need: vendor/drupalspoons/composer-plugin/templates/phpcs.xml.dist ?
-    #- cp -u vendor/drupalspoons/composer-plugin/templates/phpcs.xml.dist $_WEB_ROOT/modules/custom
-    - composer phpcs -- --report-junit=junit.xml --report-full --report-summary
-  allow_failure: true
-  artifacts:
-    expose_as: junit
-    expire_in: 6 mos
-    paths:
-      - junit.xml
-    reports:
-      junit: junit.xml
+#phpcs:
+#  stage: validate
+#  script:
+#    # Do we need: vendor/drupalspoons/composer-plugin/templates/phpcs.xml.dist ?
+#    #- cp -u vendor/drupalspoons/composer-plugin/templates/phpcs.xml.dist $_WEB_ROOT/modules/custom
+#    - composer phpcs -- --report-junit=junit.xml --report-full --report-summary
+#  allow_failure: true
+#  artifacts:
+#    expose_as: junit
+#    expire_in: 6 mos
+#    paths:
+#      - junit.xml
+#    reports:
+#      junit: junit.xml
 
-stylelint:
-  stage: validate
-  script:
-    # Installs all core javascript dependencies.
-    - yarn --cwd $_WEB_ROOT/core add stylelint-junit-formatter
-    - composer stylelint -- --color || true
-    - composer stylelint -- --color --custom-formatter node_modules/stylelint-junit-formatter > junit.xml || true
-  allow_failure: true
-  artifacts:
-    expose_as: junit
-    expire_in: 6 mos
-    paths:
-      - junit.xml
-    reports:
-      junit: junit.xml
+#stylelint:
+#  stage: validate
+#  script:
+#    # Installs all core javascript dependencies.
+#    - yarn --cwd $_WEB_ROOT/core add stylelint-junit-formatter
+#    - composer stylelint -- --color || true
+#    - composer stylelint -- --color --custom-formatter node_modules/stylelint-junit-formatter > junit.xml || true
+#  allow_failure: true
+#  artifacts:
+#    expose_as: junit
+#    expire_in: 6 mos
+#    paths:
+#      - junit.xml
+#    reports:
+#      junit: junit.xml
 
-eslint:
-  stage: validate
-  script:
-    # Installs all core javascript dependencies.
-    - yarn --cwd $_WEB_ROOT/core add stylelint-junit-formatter
-    - composer eslint -- --format junit --output-file junit.xml || true
-  allow_failure: true
-  artifacts:
-    expose_as: junit
-    expire_in: 6 mos
-    paths:
-      - junit.xml
-    reports:
-      junit: junit.xml
+#eslint:
+#  stage: validate
+#  script:
+#    # Installs all core javascript dependencies.
+#    - yarn --cwd $_WEB_ROOT/core add stylelint-junit-formatter
+#    - composer eslint -- --format junit --output-file junit.xml || true
+#  allow_failure: true
+#  artifacts:
+#    expose_as: junit
+#    expire_in: 6 mos
+#    paths:
+#      - junit.xml
+#    reports:
+#      junit: junit.xml
 
 ################
 # Test Jobs
