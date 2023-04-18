@@ -32,10 +32,14 @@
 include:
   ################
   # DrupalCI includes:
-  # include.drupalci.main.yml - This parent include contains nested includes for all DrupalCI test features. As long as you include this, any future includes added by the Drupal Association will be accessible to your pipelies automatically.
-  # View this file to see what nested includes are provided.
+  # As long as you include this, any future includes added by the Drupal Association will be accessible to your pipelines automatically.
+  # View these include files at https://git.drupalcode.org/project/gitlab_templates/
   ################
-  remote: 'https://git.drupalcode.org/project/gitlab_templates/-/raw/1.0.x/includes/include.drupalci.main.yml'
+  - project: 'project/gitlab_templates'
+    ref: $_GITLAB_TEMPLATES_REF
+    file:
+      - '/includes/include.drupalci.variables.yml'
+      - '/includes/include.drupalci.workflows.yml'
 
 ################
 # Variables
@@ -65,6 +69,21 @@ include:
 #   - Documentation: https://docs.gitlab.com/ee/ci/yaml/workflow.html
 #
 ################
+
+################
+# Workflow
+#
+# Set global defaults, including:
+# - php image
+# - interruptible:true, so that new pushes can stop the current job and start a new one
+#
+################
+
+default:
+  interruptible: true
+  image:
+    name: $_CONFIG_DOCKERHUB_ROOT/php-$_TARGET_PHP-apache:production
+
 
 ################
 # Stages
@@ -129,29 +148,27 @@ variable-checks:       # This job runs in the build stage, which runs first.
     - echo $_TARGET_DB_TYPE
     - echo $_TARGET_DB_VERSION
     - echo $_WEB_ROOT
-    - echo $_COMPOSER_JSON
 
-# @TODO - work in progress to adapt the composer build step from DrupalSpoons examples
 composer:
   stage: build
   variables:
-    # Used the bin/setup script.
-    NONINTERACTIVE: 1
+    COMPOSER_NO_INTERACTION: 1
   # Use artifacts to copy codebase to subsequent jobs.
   # See https://lorisleiva.com/laravel-deployment-using-gitlab-pipelines/.
   artifacts:
     expire_in: 1 week
     expose_as: 'web-vendor'
-    paths: # @todo - where we want to store artifacts?
-      - vendor/
-      - $_WEB_ROOT
-      - .composer-plugin.env
-      - composer.spoons.json
-      - composer.spoons.lock\
-  script: #this script is configuring composer, including options for local Dev - can we simplify?
+    exclude:
+      - $CI_PROJECT_DIR/.git/**/*
+    paths:
+      - $CI_PROJECT_DIR
+  script:
     - export
-    - composer config platform.ext-sodium $PHP_VERSION --file=composer.json
-    - bash <(curl -s $_COMPOSER_SETUP)
+    - curl -OL https://git.drupalcode.org/project/gitlab_templates/-/raw/1.0.x/scripts/expand_composer_json.php
+    - php expand_composer_json.php
+    - composer install
+    - curl -OL https://git.drupalcode.org/project/gitlab_templates/-/raw/1.0.x/scripts/symlink_project.php
+    - php symlink_project.php
 
 ################
 # Validate Jobs
@@ -163,51 +180,51 @@ composer-lint:
     - composer validate
     - composer lint
 
-#phpcs:
-#  stage: validate
-#  script:
-#    # Do we need: vendor/drupalspoons/composer-plugin/templates/phpcs.xml.dist ?
-#    #- cp -u vendor/drupalspoons/composer-plugin/templates/phpcs.xml.dist $_WEB_ROOT/modules/custom
-#    - composer phpcs -- --report-junit=junit.xml --report-full --report-summary
-#  allow_failure: true
-#  artifacts:
-#    expose_as: junit
-#    expire_in: 6 mos
-#    paths:
-#      - junit.xml
-#    reports:
-#      junit: junit.xml
+phpcs:
+  stage: validate
+  script:
+    # Do we need: vendor/drupalspoons/composer-plugin/templates/phpcs.xml.dist ?
+    #- cp -u vendor/drupalspoons/composer-plugin/templates/phpcs.xml.dist $_WEB_ROOT/modules/custom
+    - composer phpcs -- --report-junit=junit.xml --report-full --report-summary
+  allow_failure: true
+  artifacts:
+    expose_as: junit
+    expire_in: 6 mos
+    paths:
+      - junit.xml
+    reports:
+      junit: junit.xml
 
-#stylelint:
-#  stage: validate
-#  script:
-#    # Installs all core javascript dependencies.
-#    - yarn --cwd $_WEB_ROOT/core add stylelint-junit-formatter
-#    - composer stylelint -- --color || true
-#    - composer stylelint -- --color --custom-formatter node_modules/stylelint-junit-formatter > junit.xml || true
-#  allow_failure: true
-#  artifacts:
-#    expose_as: junit
-#    expire_in: 6 mos
-#    paths:
-#      - junit.xml
-#    reports:
-#      junit: junit.xml
+stylelint:
+  stage: validate
+  script:
+    # Installs all core javascript dependencies.
+    - yarn --cwd $_WEB_ROOT/core add stylelint-junit-formatter
+    - composer stylelint -- --color || true
+    - composer stylelint -- --color --custom-formatter node_modules/stylelint-junit-formatter > junit.xml || true
+  allow_failure: true
+  artifacts:
+    expose_as: junit
+    expire_in: 6 mos
+    paths:
+      - junit.xml
+    reports:
+      junit: junit.xml
 
-#eslint:
-#  stage: validate
-#  script:
-#    # Installs all core javascript dependencies.
-#    - yarn --cwd $_WEB_ROOT/core add stylelint-junit-formatter
-#    - composer eslint -- --format junit --output-file junit.xml || true
-#  allow_failure: true
-#  artifacts:
-#    expose_as: junit
-#    expire_in: 6 mos
-#    paths:
-#      - junit.xml
-#    reports:
-#      junit: junit.xml
+eslint:
+  stage: validate
+  script:
+    # Installs all core javascript dependencies.
+    - yarn --cwd $_WEB_ROOT/core add stylelint-junit-formatter
+    - composer eslint -- --format junit --output-file junit.xml || true
+  allow_failure: true
+  artifacts:
+    expose_as: junit
+    expire_in: 6 mos
+    paths:
+      - junit.xml
+    reports:
+      junit: junit.xml
 
 ################
 # Test Jobs
@@ -216,11 +233,6 @@ composer-lint:
 # Do we want to offer a default example of matrix testing, perhaps commented out? Or linked to in documentation?
 # Or do we want to stick to single environment for cost control, and rely on advanced maintainers to figure it out?
 ################
-
-#Set default php image
-default:
-  image:
-    name: $_CONFIG_DOCKERHUB_ROOT/php-$_TARGET_PHP-apache:production
 
 phpunit:
   stage: test
