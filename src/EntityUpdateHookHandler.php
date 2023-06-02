@@ -78,7 +78,7 @@ final class EntityUpdateHookHandler {
       $this->eventDispatcher->dispatch($event);
       if ($event->willInvalidateAccessTokens()) {
         $this->expiredCollector
-          ->deleteMultipleTokens($this->collector->collectForAccount(
+          ->deleteMultipleTokens($this->expiredCollector->collectForAccount(
             $entity,
             $event->willInvalidateRefreshTokens()
           ));
@@ -86,7 +86,7 @@ final class EntityUpdateHookHandler {
     }
     if ($entity instanceof ConsumerInterface) {
       $this->expiredCollector
-        ->deleteMultipleTokens($this->collector->collectForClient($entity));
+        ->deleteMultipleTokens($this->expiredCollector->collectForClient($entity));
     }
   }
 
