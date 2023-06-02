@@ -14,6 +14,7 @@ use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Core\Url;
+use Drupal\simple_oauth\EntityUpdateHookHandler;
 use Drupal\consumers\Entity\ConsumerInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 
@@ -39,15 +40,7 @@ function simple_oauth_cron() {
  * Implements hook_entity_update().
  */
 function simple_oauth_entity_update(EntityInterface $entity) {
-  /** @var \Drupal\simple_oauth\ExpiredCollector $collector */
-  $collector = \Drupal::service('simple_oauth.expired_collector');
-  // Collect the affected tokens and expire them.
-  if ($entity instanceof AccountInterface) {
-    $collector->deleteMultipleTokens($collector->collectForAccount($entity));
-  }
-  if ($entity instanceof ConsumerInterface) {
-    $collector->deleteMultipleTokens($collector->collectForClient($entity));
-  }
+  \Drupal::service(EntityUpdateHookHandler::class)->handleEntityUpdate($entity);
 }
 
 /**
