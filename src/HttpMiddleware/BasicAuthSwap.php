@@ -50,7 +50,7 @@ class BasicAuthSwap implements HttpKernelInterface {
    * @return \Symfony\Component\HttpFoundation\Response
    *   A Response instance
    */
-  public function handle(Request $request, $type = self::MAIN_REQUEST, $catch = true): Response {
+  public function handle(Request $request, $type = self::MASTER_REQUEST, $catch = true): Response {
     if (
       strpos($request->getPathInfo(), '/oauth/token') !== FALSE &&
       $request->headers->has('PHP_AUTH_USER') &&
