@@ -88,9 +88,7 @@ simple_oauth.jwks:
     _title: 'OpenID Connect Key Store Info (JSON)'
   methods: [GET]
   requirements:
-    _role: 'authenticated'
-  options:
-    _auth: ['oauth2']
+    _access: 'TRUE'
 
 simple_oauth.settings.openid_connect:
   path: '/admin/config/people/simple_oauth/openid-connect'
@@ -99,6 +97,12 @@ simple_oauth.settings.openid_connect:
     _title: 'OpenID Connect'
   requirements:
     _permission: 'administer simple_oauth entities'
+simple_oauth.openid_connect_discovery:
+  path: '/.well-known/openid-configuration'
+  defaults:
+    _controller: '\Drupal\simple_oauth\Controller\OpenidConnectDiscoveryController::configuration'
+  requirements:
+    _access: 'TRUE'
 
 # Oauth2Scope routing definition
 oauth2_scope.settings:
