@@ -83,6 +83,8 @@ class OpenidConnectDiscoveryTest extends BrowserTestBase {
 
     // Issuer is required.
     $this->assertArrayHasKey('issuer', $json);
+    // Issuer must not be empty.
+    $this->assertNotEmpty($json['issuer']);
 
     // Must be using https scheme.
     // $this->assertEquals('https', parse_url($json['issuer'], PHP_URL_SCHEME));
