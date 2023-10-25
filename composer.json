@@ -13,16 +13,10 @@
       "phpspec/prophecy-phpunit": "^2"
     },
     "license": "GPL-2.0-or-later",
-    "authors": [
-        {
-            "name": "Mateu Aguiló Bosch",
-            "email": "mateu.aguilo.bosch@gmail.com"
-        }
-    ],
     "extra": {
         "drush": {
             "services": {
-                "drush.services.yml": "^9"
+                "drush.services.yml": "^9 || ^10 || ^11"
             }
         }
     }

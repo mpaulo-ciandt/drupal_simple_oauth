@@ -1,7 +1,7 @@
 name: Simple OAuth & OpenID Connect
 type: module
 description: 'The OAuth 2.0 Authorization Framework'
-core_version_requirement: '^8 || ^9'
+core_version_requirement: '^9 || ^10'
 package: Authentication
 configure: oauth2_token.settings
 dependencies:
