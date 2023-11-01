@@ -99,11 +99,11 @@ function simple_oauth_entity_base_field_info(EntityTypeInterface $entity_type) {
       ->setDisplayOptions('view', [
         'label' => 'inline',
         'type' => 'oauth2_scope_reference_label',
-        'weight' => 0,
+        'weight' => 4,
       ])
       ->setDisplayOptions('form', [
         'type' => 'oauth2_scope_reference',
-        'weight' => 0,
+        'weight' => 4,
       ])
       ->setRevisionable(TRUE)
       ->setTranslatable(FALSE)
@@ -274,7 +274,6 @@ function simple_oauth_form_consumer_form_alter(array &$form, FormStateInterface 
       ],
     ],
     'user_id' => $form['user_id'],
-    'scopes' => $form['scopes'],
   ];
 
   // Refresh token expiration is required when client credentials
@@ -304,7 +303,6 @@ function simple_oauth_form_consumer_form_alter(array &$form, FormStateInterface 
 
   unset(
     $form['user_id'],
-    $form['scopes'],
     $form['automatic_authorization'],
     $form['remember_approval'],
     $form['refresh_token_expiration'],
