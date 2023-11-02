@@ -75,7 +75,7 @@ class ClientRepository implements ClientRepositoryInterface {
     // @see https://datatracker.ietf.org/doc/html/rfc6749#section-4.4
     if (!$client_drupal_entity->get('confidential')->value &&
       $secret_field->isEmpty() &&
-      empty($client_secret) &&
+      empty($clientSecret) &&
       $grantType !== 'client_credentials') {
       return TRUE;
     }
