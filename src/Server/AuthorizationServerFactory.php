@@ -9,10 +9,12 @@ use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Config\ImmutableConfig;
 use Drupal\Core\File\FileSystemInterface;
 use Drupal\Core\Site\Settings;
+use Drupal\simple_oauth\Oauth2ScopeInterface;
 use Drupal\simple_oauth\Plugin\Oauth2GrantManagerInterface;
 use League\OAuth2\Server\AuthorizationServer;
 use League\OAuth2\Server\CryptKey;
 use League\OAuth2\Server\Exception\OAuthServerException;
+use League\OAuth2\Server\Grant\AbstractGrant;
 use League\OAuth2\Server\Grant\GrantTypeInterface;
 use League\OAuth2\Server\Repositories\ClientRepositoryInterface;
 use League\OAuth2\Server\Repositories\ScopeRepositoryInterface;
@@ -134,6 +136,13 @@ class AuthorizationServerFactory implements AuthorizationServerFactoryInterface 
       $this->responseType
     );
 
+    if (!$client->get('scopes')->isEmpty()) {
+      $default_scopes = array_map(function (Oauth2ScopeInterface $scope) {
+        return $scope->getName();
+      }, $client->get('scopes')->getScopes());
+      $server->setDefaultScope(implode(AbstractGrant::SCOPE_DELIMITER_STRING, $default_scopes));
+    }
+
     $expiration = new \DateInterval(sprintf('PT%dS', $client->get('access_token_expiration')->value));
     foreach ($client->get('grant_types')->getValue() as $item) {
       $grant_type = $this->getGrantType($item['value'], $client);
@@ -204,6 +213,7 @@ class AuthorizationServerFactory implements AuthorizationServerFactoryInterface 
    */
   protected function getGrantType(string $grant_type, Consumer $client): GrantTypeInterface {
     try {
+      /** @var \Drupal\simple_oauth\Plugin\Oauth2GrantInterface $plugin */
       $plugin = $this->grantManager->createInstance($grant_type);
     }
     catch (PluginNotFoundException $exception) {

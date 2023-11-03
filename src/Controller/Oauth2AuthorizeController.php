@@ -101,17 +101,12 @@ class Oauth2AuthorizeController extends ControllerBase {
    */
   public function authorize(Request $request) {
     $client_id = $request->get('client_id');
-    $scopes_query_string = $request->get('scope');
     $server_response = new Response();
 
     try {
       $server_request = $this->httpMessageFactory->createRequest($request);
       if (empty($client_id)) {
         throw OAuthServerException::invalidRequest('client_id');
-      }
-      // Omitting scopes is not allowed.
-      if (empty($scopes_query_string)) {
-        throw OAuthServerException::invalidRequest('scope');
       }
       $client_entity = $this->clientRepository->getClientEntity($client_id);
       if (empty($client_entity)) {
