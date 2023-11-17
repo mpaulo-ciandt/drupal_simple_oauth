@@ -90,4 +90,18 @@ final class EntityUpdateHookHandler {
     }
   }
 
+  /**
+   * Handle invalidation of tokens secondary to user delete.
+   *
+   * @param \Drupal\user\UserInterface $user
+   *   Updated user.
+   */
+  public function handleUserDelete(UserInterface $user): void {
+    $this->expiredCollector
+      ->deleteMultipleTokens($this->expiredCollector->collectForAccount(
+        $user,
+        TRUE
+      ));
+  }
+
 }

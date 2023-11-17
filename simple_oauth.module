@@ -16,6 +16,9 @@ use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Core\Url;
 use Drupal\simple_oauth\EntityUpdateHookHandler;
 use Drupal\consumers\Entity\ConsumerInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\Component\Utility\UrlHelper;
+use Drupal\user\UserInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 
 /**
@@ -41,6 +44,13 @@ function simple_oauth_cron() {
  */
 function simple_oauth_entity_update(EntityInterface $entity) {
   \Drupal::service(EntityUpdateHookHandler::class)->handleEntityUpdate($entity);
+}
+
+/**
+ * Implements hook_ENTITY_TYPE_predelete() for user entities.
+ */
+function simple_oauth_user_predelete(UserInterface $entity) {
+  \Drupal::service(EntityUpdateHookHandler::class)->handleUserDelete($entity);
 }
 
 /**
