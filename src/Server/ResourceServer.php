@@ -46,12 +46,14 @@ class ResourceServer implements ResourceServerInterface {
   ) {
     try {
       $public_key = $config_factory->get('simple_oauth.settings')->get('public_key');
-      $public_key_real = realpath($public_key);
-      if ($public_key && $public_key_real) {
-        $this->subject = new LeageResourceServer(
-          $access_token_repository,
-          $public_key_real
-        );
+      if ($public_key) {
+        $public_key_real = realpath($public_key);
+        if ($public_key && $public_key_real) {
+          $this->subject = new LeageResourceServer(
+            $access_token_repository,
+            $public_key_real
+          );
+        }
       }
     }
     catch (\LogicException $exception) {
