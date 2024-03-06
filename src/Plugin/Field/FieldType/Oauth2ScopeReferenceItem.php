@@ -143,7 +143,7 @@ class Oauth2ScopeReferenceItem extends FieldItemBase implements Oauth2ScopeRefer
       : $scope_provider->loadByGrantType($filter_grant_type);
 
     return array_map(function (Oauth2ScopeInterface $scope) {
-      return $scope->getName();
+      return $scope->getDescription();
     }, $scopes);
   }
 
