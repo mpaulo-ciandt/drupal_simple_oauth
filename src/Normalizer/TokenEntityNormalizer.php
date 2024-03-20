@@ -4,15 +4,9 @@ namespace Drupal\simple_oauth\Normalizer;
 
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\serialization\Normalizer\NormalizerBase;
+use League\OAuth2\Server\Entities\TokenInterface;
 
 class TokenEntityNormalizer extends NormalizerBase implements TokenEntityNormalizerInterface {
-
-  /**
-   * The interface or class that this Normalizer supports.
-   *
-   * @var string|array
-   */
-  protected $supportedInterfaceOrClass = '\League\OAuth2\Server\Entities\TokenInterface';
 
   /**
    * @var \Drupal\Core\Entity\EntityTypeManagerInterface
@@ -48,6 +42,12 @@ class TokenEntityNormalizer extends NormalizerBase implements TokenEntityNormali
       'value' => $token_entity->getIdentifier(),
       'expire' => $token_entity->getExpiryDateTime()->format('U'),
       'status' => TRUE,
+    ];
+  }
+
+  public function getSupportedTypes(?String $format = NULL): array {
+    return [
+      TokenInterface::class => TRUE,
     ];
   }
 
