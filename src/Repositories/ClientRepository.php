@@ -67,6 +67,11 @@ class ClientRepository implements ClientRepositoryInterface {
       throw OAuthServerException::serverError('Invalid default user for client.');
     }
 
+    // Check the status of the client before we continue; stop if unpublished.
+    if (!$client_drupal_entity->isPublished()) {
+      return FALSE;
+    }
+
     $secret_field = $client_drupal_entity->get('secret');
 
     // Determine whether the client is public. Note that if a client secret is
