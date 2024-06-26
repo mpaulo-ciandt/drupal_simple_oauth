@@ -50,7 +50,7 @@ class ResourceServerFactory implements ResourceServerFactoryInterface {
   public function __construct(
     ConfigFactoryInterface $config_factory,
     FileSystemInterface $file_system,
-    AccessTokenRepositoryInterface $access_token_repository
+    AccessTokenRepositoryInterface $access_token_repository,
   ) {
     $this->config = $config_factory->get('simple_oauth.settings');
     $this->fileSystem = $file_system;

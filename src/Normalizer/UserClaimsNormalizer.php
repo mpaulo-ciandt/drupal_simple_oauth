@@ -68,7 +68,7 @@ class UserClaimsNormalizer extends NormalizerBase implements NormalizerInterface
   /**
    * {@inheritdoc}
    */
-  public function normalize($user_entity, $format = NULL, array $context = []) {
+  public function normalize(mixed $user_entity, ?string $format = NULL, array $context = []): array|string|int|float|bool|\ArrayObject|null {
     assert($user_entity instanceof UserEntityWithClaims);
     $identifier = $user_entity->getIdentifier();
     // Check if the account is in $context. If not, load it from the database.

@@ -89,7 +89,7 @@ class SimpleOauthAuthenticationProvider implements AuthenticationProviderInterfa
     SimpleOauthRequestPolicyInterface $page_cache_request_policy,
     HttpMessageFactoryInterface $http_message_factory,
     HttpFoundationFactoryInterface $http_foundation_factory,
-    LoggerInterface $logger
+    LoggerInterface $logger,
   ) {
     $this->resourceServerFactory = $resource_server_factory;
     $this->entityTypeManager = $entity_type_manager;

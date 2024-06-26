@@ -11,6 +11,7 @@ use Drupal\simple_oauth\PageCache\DisallowSimpleOauthRequests;
 use Drupal\simple_oauth\PageCache\SimpleOauthRequestPolicyInterface;
 use Drupal\simple_oauth\Server\ResourceServerFactoryInterface;
 use Drupal\Tests\UnitTestCase;
+use Drupal\TestTools\Random;
 use Prophecy\PhpUnit\ProphecyTrait;
 use Symfony\Bridge\PsrHttpMessage\HttpFoundationFactoryInterface;
 use Symfony\Bridge\PsrHttpMessage\HttpMessageFactoryInterface;
@@ -81,8 +82,8 @@ class SimpleOauthAuthenticationTest extends UnitTestCase {
   /**
    * Data provider for ::testHasTokenValue.
    */
-  public function hasTokenValueProvider(): array {
-    $token = $this->getRandomGenerator()->name();
+  public static function hasTokenValueProvider(): array {
+    $token = Random::string();
     $data = [];
 
     // 1. Authentication header.

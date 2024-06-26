@@ -43,16 +43,16 @@ class Oauth2ScopeManagerTest extends UnitTestCase {
     $grant_manager = $this->createMock('Drupal\simple_oauth\Plugin\Oauth2GrantManagerInterface');
     $grant_manager->expects($this->any())
       ->method('getDefinitions')
-      ->will($this->returnValue(array_flip([
+      ->willReturn(array_flip([
         'authorization_code',
         'client_credentials',
-      ])));
+      ]));
     $permission_handler = $this->createMock('Drupal\user\PermissionHandler');
     $permission_handler->expects($this->any())
       ->method('getPermissions')
-      ->will($this->returnValue(array_flip([
+      ->willReturn(array_flip([
         'view oauth2 scopes',
-      ])));
+      ]));
 
     $property = new \ReflectionProperty(Oauth2ScopeManager::class, 'discovery');
     $property->setAccessible(TRUE);
@@ -77,7 +77,7 @@ class Oauth2ScopeManagerTest extends UnitTestCase {
     $language_manager = $this->createMock(LanguageManagerInterface::class);
     $language_manager->expects($this->any())
       ->method('getCurrentLanguage')
-      ->will($this->returnValue(new Language(['id' => 'en'])));
+      ->willReturn(new Language(['id' => 'en']));
 
     $method = new \ReflectionMethod(Oauth2ScopeManager::class, 'alterInfo');
     $method->setAccessible(TRUE);
@@ -107,7 +107,7 @@ class Oauth2ScopeManagerTest extends UnitTestCase {
    * @return array
    *   The plugin definitions.
    */
-  public function pluginExceptionsData(): array {
+  public static function pluginExceptionsData(): array {
     $default_grant_types = [
       'authorization_code' => [
         'description' => 'Test authorization_code description',

@@ -36,7 +36,7 @@ class TokenEntityNormalizer extends NormalizerBase implements TokenEntityNormali
   /**
    * {@inheritdoc}
    */
-  public function normalize($token_entity, $format = NULL, array $context = []) {
+  public function normalize(mixed $token_entity, ?string $format = NULL, array $context = []): array|string|int|float|bool|\ArrayObject|null {
     /** @var \League\OAuth2\Server\Entities\TokenInterface $token_entity */
     $scopes = array_map(function (ScopeEntityInterface $scope_entity) {
       $scope_id = $scope_entity instanceof ScopeEntity ? $scope_entity->getScopeObject()->id() : $scope_entity->getIdentifier();

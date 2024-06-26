@@ -24,6 +24,13 @@ class Oauth2ScopeForm extends EntityForm {
   protected $entity;
 
   /**
+   * The extension.list.module service.
+   *
+   * @var \Drupal\Core\Extension\ModuleExtensionList
+   */
+  protected $moduleList;
+
+  /**
    * The permission handler.
    *
    * @var \Drupal\user\PermissionHandlerInterface
@@ -36,6 +43,7 @@ class Oauth2ScopeForm extends EntityForm {
   public static function create(ContainerInterface $container): self {
     $instance = parent::create($container);
     $instance->permissionHandler = $container->get('user.permissions');
+    $instance->moduleList = $container->get('extension.list.module');
 
     return $instance;
   }
@@ -238,7 +246,7 @@ class Oauth2ScopeForm extends EntityForm {
     $options = [];
     foreach ($this->permissionHandler->getPermissions() as $key => $permission) {
       $provider = $permission['provider'];
-      $display_name = $this->moduleHandler->getName($provider);
+      $display_name = $this->moduleList->getName($provider);
       $options[$display_name][$key] = strip_tags($permission['title']);
     }
 

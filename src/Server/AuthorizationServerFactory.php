@@ -4,11 +4,11 @@ namespace Drupal\simple_oauth\Server;
 
 use Defuse\Crypto\Core;
 use Drupal\Component\Plugin\Exception\PluginNotFoundException;
+use Drupal\consumers\Entity\Consumer;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Config\ImmutableConfig;
 use Drupal\Core\File\FileSystemInterface;
 use Drupal\Core\Site\Settings;
-use Drupal\consumers\Entity\Consumer;
 use Drupal\simple_oauth\Plugin\Oauth2GrantManagerInterface;
 use League\OAuth2\Server\AuthorizationServer;
 use League\OAuth2\Server\CryptKey;
@@ -109,7 +109,7 @@ class AuthorizationServerFactory implements AuthorizationServerFactoryInterface 
     ScopeRepositoryInterface $scope_repository,
     AccessTokenRepositoryInterface $access_token_repository,
     RefreshTokenRepositoryInterface $refresh_token_repository,
-    ?ResponseTypeInterface $response_type
+    ?ResponseTypeInterface $response_type,
   ) {
     $this->config = $config_factory->get('simple_oauth.settings');
     $this->fileSystem = $file_system;

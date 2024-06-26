@@ -3,6 +3,7 @@
 namespace Drupal\simple_oauth\Form;
 
 use Drupal\Core\Config\ConfigFactoryInterface;
+use Drupal\Core\Config\TypedConfigManager;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\FormStateInterface;
@@ -53,15 +54,18 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
    *   The entity type manager.
    * @param \Drupal\simple_oauth\Plugin\ScopeProviderManagerInterface $scope_provider_manager
    *   The scope provider plugin manager.
+   * @param \Drupal\Core\Config\TypedConfigManager $typedConfigManager
+   *   The typed config object.
    */
   public function __construct(
     ConfigFactoryInterface $configFactory,
+    TypedConfigManager $typedConfigManager,
     FileSystemCheckerInterface $file_system_checker,
     MessengerInterface $messenger,
     EntityTypeManagerInterface $entity_type_manager,
     ScopeProviderManagerInterface $scope_provider_manager
   ) {
-    parent::__construct($configFactory);
+    parent::__construct($configFactory, $typedConfigManager);
     $this->fileSystemChecker = $file_system_checker;
     $this->messenger = $messenger;
     $this->entityTypeManager = $entity_type_manager;
@@ -74,6 +78,7 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
   public static function create(ContainerInterface $container): self {
     return new static(
       $container->get('config.factory'),
+      $container->get('config.typed'),
       $container->get('simple_oauth.filesystem_checker'),
       $container->get('messenger'),
       $container->get('entity_type.manager'),

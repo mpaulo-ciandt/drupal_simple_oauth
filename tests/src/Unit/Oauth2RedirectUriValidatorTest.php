@@ -43,7 +43,7 @@ class Oauth2RedirectUriValidatorTest extends UnitTestCase {
   /**
    * Data provider for ::testValidate.
    */
-  public function providerValidate(): array {
+  public static function providerValidate(): array {
     return [
       ['http://localhost', TRUE],
       ['https://test', TRUE],

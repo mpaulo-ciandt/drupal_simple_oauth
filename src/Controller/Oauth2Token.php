@@ -63,7 +63,7 @@ class Oauth2Token extends ControllerBase {
     AuthorizationServerFactoryInterface $authorization_server_factory,
     HttpMessageFactoryInterface $http_message_factory,
     ClientRepositoryInterface $client_repository,
-    LoggerInterface $logger
+    LoggerInterface $logger,
   ) {
     $this->authorizationServerFactory = $authorization_server_factory;
     $this->httpMessageFactory = $http_message_factory;

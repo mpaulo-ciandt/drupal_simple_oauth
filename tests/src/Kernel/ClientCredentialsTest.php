@@ -65,7 +65,7 @@ class ClientCredentialsTest extends AuthorizedRequestBase {
   /**
    * Data provider for ::testMissingClientCredentialsGrant.
    */
-  public function missingClientCredentialsProvider(): array {
+  public static function missingClientCredentialsProvider(): array {
     return [
       'grant_type' => [
         'grant_type',
@@ -108,7 +108,7 @@ class ClientCredentialsTest extends AuthorizedRequestBase {
   /**
    * Data provider for ::testInvalidClientCredentialsGrant.
    */
-  public function invalidClientCredentialsProvider(): array {
+  public static function invalidClientCredentialsProvider(): array {
     return [
       'grant_type' => [
         'grant_type',

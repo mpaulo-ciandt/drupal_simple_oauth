@@ -106,7 +106,7 @@ class Oauth2ScopeManager extends DefaultPluginManager implements Oauth2ScopeMana
     LanguageManagerInterface $language_manager,
     Oauth2GrantManagerInterface $grant_manager,
     PermissionHandlerInterface $permission_handler,
-    EntityTypeManagerInterface $entity_type_manager
+    EntityTypeManagerInterface $entity_type_manager,
   ) {
     // Skip calling the parent constructor, since that assumes annotation-based
     // discovery.

@@ -1,7 +1,6 @@
 name: Simple OAuth Test
 type: module
 description: Test module for Simple OAuth
-core_version_requirement: '^9 || ^10'
 package: Testing
 hidden: true
 dependencies:

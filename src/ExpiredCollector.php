@@ -3,11 +3,11 @@
 namespace Drupal\simple_oauth;
 
 use Drupal\Component\Datetime\TimeInterface;
+use Drupal\consumers\Entity\Consumer;
 use Drupal\Core\Entity\EntityStorageInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Entity\Query\QueryException;
 use Drupal\Core\Session\AccountInterface;
-use Drupal\consumers\Entity\Consumer;
 
 /**
  * Service in charge of deleting or expiring tokens that cannot be used anymore.

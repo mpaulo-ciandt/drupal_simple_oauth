@@ -79,7 +79,7 @@ class Oauth2AuthorizeController extends ControllerBase {
     AuthorizationServerFactoryInterface $authorization_server_factory,
     KnownClientsRepositoryInterface $known_clients_repository,
     ClientRepositoryInterface $client_repository,
-    LoggerInterface $logger
+    LoggerInterface $logger,
   ) {
     $this->httpMessageFactory = $http_message_factory;
     $this->authorizationServerFactory = $authorization_server_factory;

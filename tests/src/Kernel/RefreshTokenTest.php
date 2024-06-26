@@ -112,7 +112,7 @@ class RefreshTokenTest extends AuthorizedRequestBase {
   /**
    * Data provider for ::testMissingRefreshGrant.
    */
-  public function missingRefreshGrantProvider(): array {
+  public static function missingRefreshGrantProvider(): array {
     return [
       'grant_type' => [
         'grant_type',
@@ -162,7 +162,7 @@ class RefreshTokenTest extends AuthorizedRequestBase {
   /**
    * Data provider for ::invalidRefreshProvider.
    */
-  public function invalidRefreshProvider(): array {
+  public static function invalidRefreshProvider(): array {
     return [
       'grant_type' => [
         'grant_type',
