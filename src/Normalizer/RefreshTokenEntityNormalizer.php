@@ -3,6 +3,7 @@
 namespace Drupal\simple_oauth\Normalizer;
 
 use Drupal\serialization\Normalizer\NormalizerBase;
+use League\OAuth2\Server\Entities\RefreshTokenEntityInterface;
 
 /**
  * Normalizes refresh token entity.
@@ -24,6 +25,15 @@ class RefreshTokenEntityNormalizer extends NormalizerBase implements TokenEntity
     return [
       'value' => $token_entity->getIdentifier(),
       'expire' => $token_entity->getExpiryDateTime()->format('U'),
+    ];
+  }
+
+  /**
+   *{@inheritdoc}
+   */
+  public function getSupportedTypes(?string $format): array {
+    return [
+      RefreshTokenEntityInterface::class => TRUE,
     ];
   }
 

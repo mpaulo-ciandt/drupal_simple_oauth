@@ -6,6 +6,7 @@ use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\serialization\Normalizer\NormalizerBase;
 use Drupal\simple_oauth\Entities\ScopeEntity;
 use League\OAuth2\Server\Entities\ScopeEntityInterface;
+use League\OAuth2\Server\Entities\TokenInterface;
 
 /**
  * Normalizes token entity.
@@ -55,6 +56,15 @@ class TokenEntityNormalizer extends NormalizerBase implements TokenEntityNormali
       'value' => $token_entity->getIdentifier(),
       'expire' => $token_entity->getExpiryDateTime()->format('U'),
       'status' => TRUE,
+    ];
+  }
+
+  /**
+   *{@inheritdoc}
+   */
+  public function getSupportedTypes(?string $format): array {
+    return [
+      TokenInterface::class => TRUE,
     ];
   }
 
