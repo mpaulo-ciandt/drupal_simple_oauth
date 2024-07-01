@@ -21,6 +21,7 @@ use Drupal\user\EntityOwnerTrait;
  *   handlers = {
  *     "storage_schema" = "Drupal\simple_oauth\Entity\Oauth2TokenStorageSchema",
  *     "list_builder" = "Drupal\simple_oauth\Entity\Oauth2TokenListBuilder",
+ *     "views_data" = "Drupal\views\EntityViewsData",
  *     "form" = {
  *       "delete" = "Drupal\simple_oauth\Entity\Form\Oauth2TokenDeleteForm",
  *     },
