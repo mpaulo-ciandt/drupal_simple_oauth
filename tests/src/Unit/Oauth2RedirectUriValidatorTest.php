@@ -49,6 +49,8 @@ class Oauth2RedirectUriValidatorTest extends UnitTestCase {
       ['https://test', TRUE],
       ['mobile://test', TRUE],
       ['http://127.0.0.1', TRUE],
+      ['com.example.app://test', TRUE],
+      ['web+ap://example.com', TRUE],
       ['test.test//test', FALSE],
       ['test/test//test', FALSE],
       ['www.test.com', FALSE],
