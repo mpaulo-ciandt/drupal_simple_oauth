@@ -12,7 +12,7 @@ use Drupal\consumers\Entity\Consumer;
 /**
  * Service in charge of deleting or expiring tokens that cannot be used anymore.
  */
-class ExpiredCollector {
+class ExpiredCollector implements ExpiredCollectorInterface {
 
   /**
    * The token storage.
@@ -52,13 +52,7 @@ class ExpiredCollector {
   }
 
   /**
-   * Collect all expired token ids.
-   *
-   * @param int $limit
-   *   Number of tokens to fetch.
-   *
-   * @return \Drupal\simple_oauth\Entity\Oauth2TokenInterface[]
-   *   The expired tokens.
+   * {@inheritdoc}
    */
   public function collect(int $limit = 0): array {
     $query = $this->tokenStorage->getQuery();
@@ -75,15 +69,7 @@ class ExpiredCollector {
   }
 
   /**
-   * Collect all the tokens associated with the provided account.
-   *
-   * @param \Drupal\Core\Session\AccountInterface $account
-   *   The account.
-   * @param bool $include_refresh_tokens
-   *   Include refresh tokens. FALSE by default for BC reasons.
-   *
-   * @return \Drupal\simple_oauth\Entity\Oauth2TokenInterface[]
-   *   The tokens.
+   * {@inheritdoc}
    */
   public function collectForAccount(AccountInterface $account, bool $include_refresh_tokens = FALSE): array {
     $clients = [];
@@ -122,15 +108,7 @@ class ExpiredCollector {
   }
 
   /**
-   * Collect all the tokens associated a particular client.
-   *
-   * @param \Drupal\consumers\Entity\Consumer $client
-   *   The account.
-   * @param bool $include_refresh
-   *   Include refresh tokens.
-   *
-   * @return \Drupal\simple_oauth\Entity\Oauth2TokenInterface[]
-   *   The tokens.
+   * {@inheritdoc}
    */
   public function collectForClient(Consumer $client, bool $include_refresh = FALSE): array {
     $query = $this->tokenStorage->getQuery();
@@ -149,14 +127,9 @@ class ExpiredCollector {
   }
 
   /**
-   * Deletes multiple tokens based on ID.
-   *
-   * @param \Drupal\simple_oauth\Entity\Oauth2TokenInterface[] $tokens
-   *   The token entity IDs.
-   *
-   * @throws \Drupal\Core\Entity\EntityStorageException
+   * {@inheritdoc}
    */
-  public function deleteMultipleTokens(array $tokens = []) {
+  public function deleteMultipleTokens(array $tokens = []): void {
     $this->tokenStorage->delete($tokens);
   }
 

@@ -11,14 +11,14 @@ use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 /**
  * Service that dispatches events on specific entity updates.
  */
-final class EntityUpdateHookHandler {
+final class EntityUpdateHookHandler implements EntityUpdateHookHandlerInterface {
 
   /**
    * Token collector.
    *
-   * @var \Drupal\simple_oauth\ExpiredCollector
+   * @var \Drupal\simple_oauth\ExpiredCollectorInterface
    */
-  protected ExpiredCollector $expiredCollector;
+  protected ExpiredCollectorInterface $expiredCollector;
 
   /**
    * Event dispatcher.
@@ -30,13 +30,13 @@ final class EntityUpdateHookHandler {
   /**
    * EntityUpdateHookHandler constructor.
    *
-   * @param \Drupal\simple_oauth\ExpiredCollector $expired_collector
+   * @param \Drupal\simple_oauth\ExpiredCollectorInterface $expired_collector
    *   The expired collector service.
    * @param \Symfony\Component\EventDispatcher\EventDispatcherInterface $event_dispatcher
    *   The event dispatcher.
    */
   public function __construct(
-    ExpiredCollector $expired_collector,
+    ExpiredCollectorInterface $expired_collector,
     EventDispatcherInterface $event_dispatcher
   ) {
     $this->expiredCollector = $expired_collector;
@@ -44,12 +44,7 @@ final class EntityUpdateHookHandler {
   }
 
   /**
-   * Handle invalidation of tokens secondary to entity update.
-   *
-   * @param \Drupal\Core\Entity\EntityInterface $entity
-   *   Updated entity.
-   *
-   * @throws \Drupal\Core\Entity\EntityStorageException
+   * {@inheritdoc}
    */
   public function handleEntityUpdate(EntityInterface $entity): void {
     // Collect the affected tokens and expire them.
@@ -63,7 +58,8 @@ final class EntityUpdateHookHandler {
       $account_blocked = !$entity->isActive() && $entity->original->isActive();
 
       // When roles have changed, we should revoke the token to prevent
-      // potentia access to the content where the user has no access to anymore.
+      // potential access to the content where the user has no access
+      // to anymore.
       $roles_new = $entity->getRoles();
       $roles_old = $entity->original->getRoles();
       $roles_changed = array_merge(
@@ -91,10 +87,7 @@ final class EntityUpdateHookHandler {
   }
 
   /**
-   * Handle invalidation of tokens secondary to user delete.
-   *
-   * @param \Drupal\user\UserInterface $user
-   *   Updated user.
+   * {@inheritdoc}
    */
   public function handleUserDelete(UserInterface $user): void {
     $this->expiredCollector

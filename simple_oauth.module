@@ -25,7 +25,7 @@ use Symfony\Component\HttpFoundation\RedirectResponse;
  * Implements hook_cron().
  */
 function simple_oauth_cron() {
-  /** @var \Drupal\simple_oauth\ExpiredCollector $collector */
+  /** @var \Drupal\simple_oauth\ExpiredCollectorInterface $collector */
   $collector = \Drupal::service('simple_oauth.expired_collector');
   $config = \Drupal::config('simple_oauth.settings');
   $logger = \Drupal::logger('simple_oauth');
