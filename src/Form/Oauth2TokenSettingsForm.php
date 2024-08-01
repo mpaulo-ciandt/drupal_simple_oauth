@@ -59,14 +59,16 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
    *   The entity type manager.
    * @param \Drupal\simple_oauth\Plugin\ScopeProviderManagerInterface $scope_provider_manager
    *   The scope provider plugin manager.
+   * @param \Drupal\Core\Config\TypedConfigManager|null $typedConfigManager
+   *   The typed config object.
    */
   public function __construct(
     ConfigFactoryInterface $configFactory,
-    TypedConfigManagerInterface $typedConfigManager,
     FileSystemCheckerInterface $file_system_checker,
     MessengerInterface $messenger,
     EntityTypeManagerInterface $entity_type_manager,
     ScopeProviderManagerInterface $scope_provider_manager,
+    TypedConfigManager $typedConfigManager = NULL,
   ) {
     parent::__construct($configFactory, $typedConfigManager);
     $this->fileSystemChecker = $file_system_checker;
@@ -81,11 +83,11 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
   public static function create(ContainerInterface $container): self {
     return new static(
       $container->get('config.factory'),
-      $container->get('config.typed'),
       $container->get('simple_oauth.filesystem_checker'),
       $container->get('messenger'),
       $container->get('entity_type.manager'),
-      $container->get('plugin.manager.scope_provider')
+      $container->get('plugin.manager.scope_provider'),
+      $container->get('config.typed'),
     );
   }
 

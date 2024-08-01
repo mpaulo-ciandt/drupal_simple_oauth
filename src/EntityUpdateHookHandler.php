@@ -37,7 +37,7 @@ final class EntityUpdateHookHandler implements EntityUpdateHookHandlerInterface 
    */
   public function __construct(
     ExpiredCollectorInterface $expired_collector,
-    EventDispatcherInterface $event_dispatcher
+    EventDispatcherInterface $event_dispatcher,
   ) {
     $this->expiredCollector = $expired_collector;
     $this->eventDispatcher = $event_dispatcher;
