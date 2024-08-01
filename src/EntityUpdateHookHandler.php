@@ -62,10 +62,10 @@ final class EntityUpdateHookHandler implements EntityUpdateHookHandlerInterface 
       // to anymore.
       $roles_new = $entity->getRoles();
       $roles_old = $entity->original->getRoles();
-      $roles_changed = array_merge(
+      $roles_changed = !empty(array_merge(
         array_diff($roles_new, $roles_old),
         array_diff($roles_old, $roles_new)
-      );
+      ));
 
       $event = new UserUpdateTokenInvalidationEvent(
         $password_changed || $account_blocked || $roles_changed,

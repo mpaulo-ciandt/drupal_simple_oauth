@@ -2,8 +2,8 @@
 
 namespace Drupal\simple_oauth;
 
-use Drupal\Core\Session\AccountInterface;
 use Drupal\consumers\Entity\Consumer;
+use Drupal\Core\Session\AccountInterface;
 
 /**
  * Expired collector interface.
