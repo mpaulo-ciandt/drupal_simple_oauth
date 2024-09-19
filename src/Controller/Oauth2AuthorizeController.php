@@ -144,6 +144,10 @@ class Oauth2AuthorizeController extends ControllerBase {
       $url = Url::fromRoute('user.login', [], [
         'query' => ['destination' => $destination->toString()],
       ]);
+
+      // Allow other modules to interact with the login url.
+      \Drupal::moduleHandler()->alter('simple_oauth_login_url', $url);
+
       // Client ID and secret may be passed as Basic Auth. Copy the headers.
       return new RedirectResponse($url->toString(), 302);
     }

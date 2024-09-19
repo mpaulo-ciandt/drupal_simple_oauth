@@ -2,6 +2,7 @@
 
 use Drupal\simple_oauth\Entities\AccessTokenEntity;
 use Drupal\user\Entity\User;
+use Drupal\Core\Url;
 /**
  * @file
  * Hooks specific to the Simple OAuth module.
@@ -55,6 +56,23 @@ function hook_simple_oauth_oidc_claims_alter(array &$claim_values, array &$conte
   $value = $account->get('field_phone_number')->getValue();
   $claim_values['phone_number'] = $value[0]['value'] ?? NULL;
 }
+
+/**
+ * Allow altering of the login url.
+ *
+ * This will allow for altering the login url, when e.g you want to offer
+ * an sso url on different path than the normal login url.
+ *
+ * @param Drupal\Core\Url $url
+ *   The url to be altered.
+ *
+ * @see \Drupal\simple_oauth\Controller\Oauth2AuthorizeController::authorize()
+ */
+function hook_simple_oauth_login_url(Url &$url) {
+  $options = $url->getOptions();
+  $url = Url::fromRoute('user.login', [], $options);
+}
+
 
 /**
  * @} End of "defgroup simple_oauth".
