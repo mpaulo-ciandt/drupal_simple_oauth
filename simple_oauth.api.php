@@ -68,7 +68,7 @@ function hook_simple_oauth_oidc_claims_alter(array &$claim_values, array &$conte
  *
  * @see \Drupal\simple_oauth\Controller\Oauth2AuthorizeController::authorize()
  */
-function hook_simple_oauth_login_url(Url &$url) {
+function hook_simple_oauth_login_url_alter(Url &$url) {
   $options = $url->getOptions();
   $url = Url::fromRoute('user.login', [], $options);
 }
