@@ -29,7 +29,7 @@ class RefreshTokenEntityNormalizer extends NormalizerBase implements TokenEntity
   }
 
   /**
-   *{@inheritdoc}
+   * {@inheritdoc}
    */
   public function getSupportedTypes(?string $format): array {
     return [

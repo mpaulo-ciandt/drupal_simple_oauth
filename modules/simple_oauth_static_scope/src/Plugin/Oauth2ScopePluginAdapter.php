@@ -54,7 +54,7 @@ class Oauth2ScopePluginAdapter implements Oauth2ScopeAdapterInterface, Container
   /**
    * {@inheritdoc}
    */
-  public function loadMultiple(array $ids = NULL): array {
+  public function loadMultiple(?array $ids = NULL): array {
     try {
       return $this->scopeManager->getInstances($ids);
     }

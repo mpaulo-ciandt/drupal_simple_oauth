@@ -2,9 +2,9 @@
 
 namespace Drupal\Tests\simple_oauth\Unit;
 
+use Drupal\Tests\UnitTestCase;
 use Drupal\simple_oauth\Plugin\Validation\Constraint\Oauth2RedirectUri;
 use Drupal\simple_oauth\Plugin\Validation\Constraint\Oauth2RedirectUriValidator;
-use Drupal\Tests\UnitTestCase;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 /**

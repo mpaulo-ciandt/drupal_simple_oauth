@@ -80,7 +80,7 @@ class Oauth2AuthorizeForm extends FormBase {
    * @return array
    *   The form.
    */
-  public function buildForm(array $form, FormStateInterface $form_state, AuthorizationServer $server = NULL, AuthorizationRequest $auth_request = NULL) {
+  public function buildForm(array $form, FormStateInterface $form_state, ?AuthorizationServer $server = NULL, ?AuthorizationRequest $auth_request = NULL) {
     $client = $auth_request->getClient()->getDrupalEntity();
     $remember_approval = $client->get('remember_approval')->value;
     // Store the data temporarily.

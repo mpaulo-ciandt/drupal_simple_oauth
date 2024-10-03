@@ -82,14 +82,14 @@ class Oauth2ScopeReferenceItem extends FieldItemBase implements Oauth2ScopeRefer
   /**
    * {@inheritdoc}
    */
-  public function getPossibleValues(AccountInterface $account = NULL) {
+  public function getPossibleValues(?AccountInterface $account = NULL) {
     return array_keys($this->getPossibleOptions($account));
   }
 
   /**
    * {@inheritdoc}
    */
-  public function getPossibleOptions(AccountInterface $account = NULL) {
+  public function getPossibleOptions(?AccountInterface $account = NULL) {
     /** @var \Drupal\simple_oauth\Oauth2ScopeAdapterInterface $scope_provider */
     $scope_provider = \Drupal::service('simple_oauth.oauth2_scope.provider');
     $scopes = $scope_provider->loadMultiple();
@@ -102,14 +102,14 @@ class Oauth2ScopeReferenceItem extends FieldItemBase implements Oauth2ScopeRefer
   /**
    * {@inheritdoc}
    */
-  public function getSettableValues(AccountInterface $account = NULL) {
+  public function getSettableValues(?AccountInterface $account = NULL) {
     return array_keys($this->getPossibleOptions($account));
   }
 
   /**
    * {@inheritdoc}
    */
-  public function getSettableOptions(AccountInterface $account = NULL) {
+  public function getSettableOptions(?AccountInterface $account = NULL) {
     return $this->getPossibleOptions($account);
   }
 

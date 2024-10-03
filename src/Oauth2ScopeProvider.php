@@ -47,7 +47,7 @@ class Oauth2ScopeProvider implements Oauth2ScopeProviderInterface {
   /**
    * {@inheritdoc}
    */
-  public function loadMultiple(array $ids = NULL): array {
+  public function loadMultiple(?array $ids = NULL): array {
     return $this->adapter->loadMultiple($ids);
   }
 

@@ -3,7 +3,7 @@
 namespace Drupal\simple_oauth\Form;
 
 use Drupal\Core\Config\ConfigFactoryInterface;
-use Drupal\Core\Config\TypedConfigManager;
+use Drupal\Core\Config\TypedConfigManagerInterface;
 use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Url;
@@ -28,12 +28,12 @@ class OpenIdConnectSettingsForm extends ConfigFormBase {
    *
    * @param \Drupal\Core\Config\ConfigFactoryInterface $config_factory
    *   The configuration factory.
+   * @param \Drupal\Core\Config\TypedConfigManagerInterface $typedConfigManager
+   *   The typed config manager.
    * @param string[] $claim_names
    *   The names of the claims.
-   * @param \Drupal\Core\Config\TypedConfigManager $typedConfigManager
-   *   The typed config object.
    */
-  public function __construct(ConfigFactoryInterface $config_factory, TypedConfigManager $typedConfigManager, array $claim_names) {
+  public function __construct(ConfigFactoryInterface $config_factory, TypedConfigManagerInterface $typedConfigManager, array $claim_names) {
     parent::__construct($config_factory, $typedConfigManager);
     $this->claimNames = $claim_names;
   }

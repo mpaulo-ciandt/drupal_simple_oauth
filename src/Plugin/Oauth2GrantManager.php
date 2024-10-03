@@ -41,7 +41,7 @@ class Oauth2GrantManager extends DefaultPluginManager implements Oauth2GrantMana
   /**
    * {@inheritdoc}
    */
-  public function getInstances(array $ids = NULL): array {
+  public function getInstances(?array $ids = NULL): array {
     $instances = [];
 
     if (empty($ids)) {

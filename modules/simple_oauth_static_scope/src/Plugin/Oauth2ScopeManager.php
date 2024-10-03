@@ -237,7 +237,7 @@ class Oauth2ScopeManager extends DefaultPluginManager implements Oauth2ScopeMana
   /**
    * {@inheritdoc}
    */
-  public function getInstances(array $ids = NULL): array {
+  public function getInstances(?array $ids = NULL): array {
     $instances = [];
 
     if (empty($ids)) {

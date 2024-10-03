@@ -2,8 +2,8 @@
 
 namespace Drupal\simple_oauth\Plugin\Oauth2Grant;
 
-use Drupal\consumers\Entity\Consumer;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
+use Drupal\consumers\Entity\Consumer;
 use Drupal\simple_oauth\Plugin\Oauth2GrantBase;
 use League\OAuth2\Server\Grant\GrantTypeInterface;
 use League\OAuth2\Server\Grant\RefreshTokenGrant;

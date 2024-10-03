@@ -3,7 +3,7 @@
 namespace Drupal\simple_oauth\Form;
 
 use Drupal\Core\Config\ConfigFactoryInterface;
-use Drupal\Core\Config\TypedConfigManager;
+use Drupal\Core\Config\TypedConfigManagerInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\FormStateInterface;
@@ -46,6 +46,8 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
    *
    * @param \Drupal\Core\Config\ConfigFactoryInterface $configFactory
    *   The factory for configuration objects.
+   * @param \Drupal\Core\Config\TypedConfigManagerInterface $typedConfigManager
+   *   The typed config manager.
    * @param \Drupal\simple_oauth\Service\Filesystem\FileSystemCheckerInterface $file_system_checker
    *   The simple_oauth.filesystem service.
    * @param \Drupal\Core\Messenger\MessengerInterface $messenger
@@ -54,16 +56,14 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
    *   The entity type manager.
    * @param \Drupal\simple_oauth\Plugin\ScopeProviderManagerInterface $scope_provider_manager
    *   The scope provider plugin manager.
-   * @param \Drupal\Core\Config\TypedConfigManager $typedConfigManager
-   *   The typed config object.
    */
   public function __construct(
     ConfigFactoryInterface $configFactory,
-    TypedConfigManager $typedConfigManager,
+    TypedConfigManagerInterface $typedConfigManager,
     FileSystemCheckerInterface $file_system_checker,
     MessengerInterface $messenger,
     EntityTypeManagerInterface $entity_type_manager,
-    ScopeProviderManagerInterface $scope_provider_manager
+    ScopeProviderManagerInterface $scope_provider_manager,
   ) {
     parent::__construct($configFactory, $typedConfigManager);
     $this->fileSystemChecker = $file_system_checker;

@@ -7,9 +7,9 @@ use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\Core\Language\Language;
 use Drupal\Core\Language\LanguageManagerInterface;
 use Drupal\Core\StringTranslation\TranslationInterface;
+use Drupal\Tests\UnitTestCase;
 use Drupal\simple_oauth_static_scope\Plugin\Oauth2ScopeManager;
 use Drupal\simple_oauth_static_scope\Plugin\Oauth2ScopeManagerInterface;
-use Drupal\Tests\UnitTestCase;
 
 /**
  * @coversDefaultClass \Drupal\simple_oauth_static_scope\Plugin\Oauth2ScopeManager

@@ -3,11 +3,11 @@
 namespace Drupal\Tests\simple_oauth\Functional;
 
 use Drupal\Component\Serialization\Json;
-use Drupal\consumers\Entity\Consumer;
 use Drupal\Core\Url;
+use Drupal\Tests\BrowserTestBase;
+use Drupal\consumers\Entity\Consumer;
 use Drupal\simple_oauth\Entity\Oauth2Scope;
 use Drupal\simple_oauth\Oauth2ScopeInterface;
-use Drupal\Tests\BrowserTestBase;
 use Psr\Http\Message\ResponseInterface;
 
 /**

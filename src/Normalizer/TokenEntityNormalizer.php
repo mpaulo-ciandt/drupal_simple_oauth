@@ -60,7 +60,7 @@ class TokenEntityNormalizer extends NormalizerBase implements TokenEntityNormali
   }
 
   /**
-   *{@inheritdoc}
+   * {@inheritdoc}
    */
   public function getSupportedTypes(?string $format): array {
     return [

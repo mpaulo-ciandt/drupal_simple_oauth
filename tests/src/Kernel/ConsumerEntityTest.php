@@ -2,8 +2,8 @@
 
 namespace Drupal\Tests\simple_oauth\Kernel;
 
-use Drupal\consumers\Entity\Consumer;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\consumers\Entity\Consumer;
 use Drupal\simple_oauth\Entity\Oauth2Scope;
 use Drupal\simple_oauth\Oauth2ScopeInterface;
 
