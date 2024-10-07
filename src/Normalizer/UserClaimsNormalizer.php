@@ -18,11 +18,6 @@ class UserClaimsNormalizer extends NormalizerBase implements NormalizerInterface
   /**
    * {@inheritdoc}
    */
-  protected $supportedInterfaceOrClass = UserEntityWithClaims::class;
-
-  /**
-   * {@inheritdoc}
-   */
   protected $format = 'json';
 
   /**
@@ -107,6 +102,15 @@ class UserClaimsNormalizer extends NormalizerBase implements NormalizerInterface
     $context = ['account' => $account, 'claims' => $this->claims];
     $this->moduleHandler->alter('simple_oauth_oidc_claims', $claim_values, $context);
     return array_intersect_key($claim_values, array_flip($this->claims));
+  }
+
+  /**
+   * {@inheritDoc}
+   */
+  public function getSupportedTypes(?string $format): array {
+    return [
+      UserEntityWithClaims::class => TRUE,
+    ];
   }
 
 }
