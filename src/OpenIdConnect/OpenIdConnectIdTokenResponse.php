@@ -10,11 +10,15 @@ use League\OAuth2\Server\Entities\AccessTokenEntityInterface;
 use League\OAuth2\Server\Entities\UserEntityInterface;
 use OpenIDConnectServer\Entities\ClaimSetInterface;
 use OpenIDConnectServer\IdTokenResponse;
+use Psr\Log\LoggerAwareInterface;
+use Psr\Log\LoggerAwareTrait;
 
 /**
  * OpenId Connect id token response.
  */
-class OpenIdConnectIdTokenResponse extends IdTokenResponse {
+class OpenIdConnectIdTokenResponse extends IdTokenResponse implements LoggerAwareInterface {
+
+  use LoggerAwareTrait;
 
   /**
    * {@inheritdoc}
@@ -63,11 +67,10 @@ class OpenIdConnectIdTokenResponse extends IdTokenResponse {
         $builder->withClaim($claim_name, $value);
       }
       catch (\Exception $e) {
-        \Drupal::logger('simple_oauth')
-          ->error('Could not add private claim @claim_name to token: @error_message', [
-            '@claim_name' => $claim_name,
-            '@error_message' => $e->getMessage(),
-          ]);
+        $this->logger->error('Could not add private claim @claim_name to token: @error_message', [
+          '@claim_name' => $claim_name,
+          '@error_message' => $e->getMessage(),
+        ]);
       }
     }
 

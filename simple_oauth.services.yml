@@ -11,6 +11,8 @@ parameters:
     - updated_at
     - zoneinfo
 services:
+  _defaults:
+    autoconfigure: true
   logger.channel.simple_oauth:
     parent: logger.channel_base
     arguments: [ 'simple_oauth' ]
@@ -65,7 +67,7 @@ services:
     arguments: [ '@entity_type.manager', '@simple_oauth.oauth2_scope.provider' ]
   simple_oauth.repositories.access_token:
     class: Drupal\simple_oauth\Repositories\AccessTokenRepository
-    arguments: [ '@entity_type.manager', '@serializer' ]
+    arguments: [ '@entity_type.manager', '@serializer', '@class_resolver' ]
   simple_oauth.repositories.refresh_token:
     class: Drupal\simple_oauth\Repositories\RefreshTokenRepository
     arguments: [ '@entity_type.manager', '@serializer' ]

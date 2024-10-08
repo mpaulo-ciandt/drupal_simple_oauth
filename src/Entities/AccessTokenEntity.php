@@ -2,6 +2,10 @@
 
 namespace Drupal\simple_oauth\Entities;
 
+use Drupal\Component\Datetime\TimeInterface;
+use Drupal\Core\DependencyInjection\AutowireTrait;
+use Drupal\Core\DependencyInjection\ContainerInjectionInterface;
+use Drupal\Core\Extension\ModuleHandlerInterface;
 use Lcobucci\JWT\Configuration;
 use Lcobucci\JWT\Signer\Key\InMemory;
 use Lcobucci\JWT\Signer\Rsa\Sha256;
@@ -10,13 +14,21 @@ use League\OAuth2\Server\Entities\AccessTokenEntityInterface;
 use League\OAuth2\Server\Entities\Traits\AccessTokenTrait;
 use League\OAuth2\Server\Entities\Traits\EntityTrait;
 use League\OAuth2\Server\Entities\Traits\TokenEntityTrait;
+use Psr\Log\LoggerAwareInterface;
+use Psr\Log\LoggerAwareTrait;
 
 /**
  * The entity for the Access token.
  */
-class AccessTokenEntity implements AccessTokenEntityInterface {
+class AccessTokenEntity implements AccessTokenEntityInterface, ContainerInjectionInterface, LoggerAwareInterface {
 
-  use AccessTokenTrait, TokenEntityTrait, EntityTrait;
+  use AccessTokenTrait, AutowireTrait, LoggerAwareTrait, TokenEntityTrait, EntityTrait;
+
+  public function __construct(
+    protected ModuleHandlerInterface $moduleHandler,
+    protected TimeInterface $time,
+  ) {
+  }
 
   /**
    * {@inheritdoc}
@@ -24,8 +36,7 @@ class AccessTokenEntity implements AccessTokenEntityInterface {
   // phpcs:ignore
   public function convertToJWT() {
     $private_claims = [];
-    \Drupal::moduleHandler()
-      ->alter('simple_oauth_private_claims', $private_claims, $this);
+    $this->moduleHandler->alter('simple_oauth_private_claims', $private_claims, $this);
     if (!is_array($private_claims)) {
       $message = 'An implementation of hook_simple_oauth_private_claims_alter ';
       $message .= 'returns an invalid $private_claims value. $private_claims ';
@@ -34,7 +45,7 @@ class AccessTokenEntity implements AccessTokenEntityInterface {
     }
 
     $id = $this->getIdentifier();
-    $now = new \DateTimeImmutable('@' . \Drupal::time()->getCurrentTime());
+    $now = new \DateTimeImmutable('@' . $this->time->getCurrentTime());
     $key = InMemory::plainText($this->privateKey->getKeyContents());
     $config = Configuration::forSymmetricSigner(new Sha256(), $key);
     $user_id = $this->getUserIdentifier();
@@ -68,11 +79,10 @@ class AccessTokenEntity implements AccessTokenEntityInterface {
         $builder->withClaim($claim_name, $value);
       }
       catch (\Exception $e) {
-        \Drupal::logger('simple_oauth')
-          ->error('Could not add private claim @claim_name to token: @error_message', [
-            '@claim_name' => $claim_name,
-            '@error_message' => $e->getMessage(),
-          ]);
+        $this->logger->error('Could not add private claim @claim_name to token: @error_message', [
+          '@claim_name' => $claim_name,
+          '@error_message' => $e->getMessage(),
+        ]);
       }
     }
 
