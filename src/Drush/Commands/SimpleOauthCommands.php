@@ -2,59 +2,35 @@
 
 namespace Drupal\simple_oauth\Drush\Commands;
 
-use Drupal\Component\DependencyInjection\ContainerInterface;
 use Drupal\simple_oauth\Service\Exception\ExtensionNotLoadedException;
 use Drupal\simple_oauth\Service\Exception\FilesystemValidationException;
 use Drupal\simple_oauth\Service\KeyGeneratorService;
+use Drush\Attributes as CLI;
+use Drush\Commands\AutowireTrait;
 use Drush\Commands\DrushCommands;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Drush commands for Simple OAuth.
  */
 class SimpleOauthCommands extends DrushCommands {
 
-  /**
-   * The key generator.
-   *
-   * @var \Drupal\simple_oauth\Service\KeyGeneratorService
-   */
-  private KeyGeneratorService $keygen;
+  use AutowireTrait;
 
-  /**
-   * SimpleOauthCommands constructor.
-   *
-   * @param \Drupal\simple_oauth\Service\KeyGeneratorService $keygen
-   *   The key generator service.
-   */
-  public function __construct(KeyGeneratorService $keygen) {
+  public function __construct(
+    #[Autowire(service: 'simple_oauth.key.generator')] protected KeyGeneratorService $keygen,
+  ) {
     parent::__construct();
     $this->keygen = $keygen;
   }
 
   /**
-   * {@inheritdoc}
-   */
-  public static function create(ContainerInterface $container): self {
-    return new static(
-      $container->get('simple_oauth.key.generator')
-    );
-  }
-
-  /**
    * Generate Oauth2 Keys.
-   *
-   * @param string $keypath
-   *   The full path or a file stream were the key files will be saved.
-   *
-   * @usage simple-oauth:generate-keys /var/www/drupal-example.org/keys
-   *   Creates the keys in the /var/www/drupal-example.org/keys directory.
-   *
-   * @command simple-oauth:generate-keys
-   * @aliases so:generate-keys, sogk
-   *
-   * @validate-module-enabled simple_oauth
    */
-  public function generateKeys(string $keypath) {
+  #[CLI\Argument(name: 'keypath', description: 'The full path or a file stream where the key files will be saved.')]
+  #[CLI\Command(name: 'simple-oauth:generate-keys', aliases: ['so:generate-keys', 'sogk'])]
+  #[CLI\Usage(name: 'simple-oauth:generate-keys /var/www/drupal-example.org/keys', description: 'Creates the keys in the /var/www/drupal-example.org/keys directory.')]
+  public function generateKeys(string $keypath): void {
     try {
       $this->keygen->generateKeys($keypath);
       $this->logger()->notice(
