@@ -145,7 +145,7 @@ class Oauth2AuthorizeController extends ControllerBase {
         'query' => ['destination' => $destination->toString()],
       ]);
       // Client ID and secret may be passed as Basic Auth. Copy the headers.
-      return new RedirectResponse($url->toString(), 302, $request->headers->all());
+      return new RedirectResponse($url->toString(), 302);
     }
     elseif (!$is_third_party || $this->isKnownClient($client_id, $scopes)) {
       // Login user may skip the grant step if the client is not third party or
