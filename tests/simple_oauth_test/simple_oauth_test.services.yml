@@ -1,0 +1,5 @@
+services:
+  simple_oauth_test.user_update_subscriber:
+    class: Drupal\simple_oauth_test\EventSubscriber\SimpleOauthTestUserUpdateSubscriber
+    tags:
+      - { name: event_subscriber }
