@@ -49,8 +49,6 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
    *
    * @param \Drupal\Core\Config\ConfigFactoryInterface $configFactory
    *   The factory for configuration objects.
-   * @param \Drupal\Core\Config\TypedConfigManagerInterface $typedConfigManager
-   *   The typed config manager.
    * @param \Drupal\simple_oauth\Service\Filesystem\FileSystemCheckerInterface $file_system_checker
    *   The simple_oauth.filesystem service.
    * @param \Drupal\Core\Messenger\MessengerInterface $messenger
@@ -68,7 +66,7 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
     MessengerInterface $messenger,
     EntityTypeManagerInterface $entity_type_manager,
     ScopeProviderManagerInterface $scope_provider_manager,
-    TypedConfigManager $typedConfigManager = NULL,
+    ?TypedConfigManagerInterface $typedConfigManager = NULL,
   ) {
     parent::__construct($configFactory, $typedConfigManager);
     $this->fileSystemChecker = $file_system_checker;
