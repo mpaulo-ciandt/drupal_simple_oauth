@@ -55,6 +55,9 @@ oauth2_token.token:
   methods: [POST]
   requirements:
     _access: 'TRUE'
+    _format: 'json'
+  options:
+    _simple_oauth_set_default_format: true
 
 oauth2_token.authorize:
   path: '/oauth/authorize'
@@ -78,6 +81,7 @@ oauth2_token.user_debug:
   options:
     _auth: ['oauth2']
     no_cache: TRUE
+    _simple_oauth_set_default_format: true
 
 simple_oauth.userinfo:
   path: '/oauth/userinfo'
@@ -87,8 +91,10 @@ simple_oauth.userinfo:
   methods: [GET, POST]
   requirements:
     _role: 'authenticated'
+    _format: 'json'
   options:
     _auth: ['oauth2']
+    _simple_oauth_set_default_format: true
 
 simple_oauth.jwks:
   path: '/oauth/jwks'
@@ -99,6 +105,9 @@ simple_oauth.jwks:
   requirements:
     # Anonymous users can download the public keys, since they are public.
     _access: 'TRUE'
+    _format: 'json'
+  options:
+    _simple_oauth_set_default_format: true
 
 simple_oauth.settings.openid_connect:
   path: '/admin/config/people/simple_oauth/openid-connect'
