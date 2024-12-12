@@ -122,7 +122,6 @@ function simple_oauth_entity_base_field_info(EntityTypeInterface $entity_type) {
       ])
       ->setDisplayConfigurable('view', TRUE)
       ->setTranslatable(TRUE)
-      ->setRequired(TRUE)
       // @todo Cardinality should be set to: 10, while having the "Add another item" functionality.
       ->setCardinality(FieldStorageDefinitionInterface::CARDINALITY_UNLIMITED)
       // URIs are not length limited by RFC 2616, but we can only store 255
@@ -233,6 +232,8 @@ function simple_oauth_entity_base_field_info(EntityTypeInterface $entity_type) {
 function simple_oauth_form_consumer_form_alter(array &$form, FormStateInterface $form_state, $form_id) {
   // Add a custom submit behavior.
   $form['#entity_builders'][] = 'simple_oauth_form_consumer_form_submit';
+  // Add custom validation.
+  $form['#validate'][] = 'simple_oauth_form_consumer_form_validate';
 
   // @todo Implement vertical tabs when this fix lands in core: https://www.drupal.org/project/drupal/issues/1148950.
   $form['authorization_code'] = [
@@ -250,6 +251,16 @@ function simple_oauth_form_consumer_form_alter(array &$form, FormStateInterface 
     'automatic_authorization' => $form['automatic_authorization'],
     'remember_approval' => $form['remember_approval'],
     'pkce' => $form['pkce'],
+    'redirect' => $form['redirect'],
+  ];
+
+  // Redirect URIs are required when authorization code grant type is active.
+  $form['authorization_code']['redirect']['widget'][0]['value']['#states'] = [
+    'required' => [
+      ':input[name="grant_types[authorization_code]"]' => [
+        'checked' => TRUE,
+      ],
+    ],
   ];
 
   // User is required when client credentials grant type is active.
@@ -309,6 +320,7 @@ function simple_oauth_form_consumer_form_alter(array &$form, FormStateInterface 
     $form['remember_approval'],
     $form['refresh_token_expiration'],
     $form['pkce'],
+    $form['redirect'],
   );
 
   $description = t(
@@ -319,6 +331,27 @@ function simple_oauth_form_consumer_form_alter(array &$form, FormStateInterface 
     '#title' => t('New Secret'),
     '#description' => $description,
   ];
+}
+
+/**
+ * Extra validation handler.
+ *
+ * @param array $form
+ *   The form.
+ * @param \Drupal\Core\Form\FormStateInterface $form_state
+ *   The state.
+ */
+function simple_oauth_form_consumer_form_validate(array &$form, FormStateInterface $form_state) {
+  $grant_types = array_map(
+    fn (array $value) => $value['value'],
+    $form_state->getValue('grant_types'),
+  );
+  $redirect_uri = $form_state->getValue(['redirect', 0, 'value']);
+
+  if (in_array('authorization_code', $grant_types, TRUE) && !$redirect_uri) {
+    $element = $form['authorization_code']['redirect']['widget'];
+    $form_state->setError($element, new TranslatableMarkup('@name field is required.', ['@name' => $element['#title']]));
+  }
 }
 
 /**
