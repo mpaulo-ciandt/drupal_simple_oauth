@@ -66,6 +66,11 @@ class ScopeRepository implements ScopeRepositoryInterface {
       return [];
     }
 
+    if ($user->isBlocked()) {
+      $hint = $this->t('The username %name has not been activated or is blocked.', ['%name' => $user->getDisplayName()]);
+      throw OAuthServerException::accessDenied($hint);
+    }
+
     $default_scopes = [];
     $client_drupal_entity = $client_entity->getDrupalEntity();
     if (!$client_drupal_entity->get('scopes')->isEmpty()) {
