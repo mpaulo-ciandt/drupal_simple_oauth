@@ -67,22 +67,32 @@ class ClientRepository implements ClientRepositoryInterface {
       throw OAuthServerException::serverError('Invalid default user for client.');
     }
 
+    // Save values to determine if the client is non-confidential.
+    $client_confidential_value = $client_drupal_entity->get('confidential')->value;
     $secret_field = $client_drupal_entity->get('secret');
+    $empty_secret_value = $secret_field->isEmpty() || $this->passwordChecker->check('', $secret_field->value);
 
-    // Determine whether the client is public. Note that if a client secret is
-    // provided it should be validated, even if the client is non-confidential.
-    // The client_credentials grant is specifically special-cased.
+    // The client_credentials grant is specifically special-cased, the
+    // client credentials grant type MUST only be used by confidential clients.
+    // The client is considered non-confidential if the confidential field is
+    // FALSE or if the configured secret is NULL or the value of the secret is
+    // the hash of an empty string.
+    // @see https://datatracker.ietf.org/doc/html/rfc6749#section-2.3.1
     // @see https://datatracker.ietf.org/doc/html/rfc6749#section-4.4
-    if (!$client_drupal_entity->get('confidential')->value &&
-      $secret_field->isEmpty() &&
-      empty($clientSecret) &&
-      $grantType !== 'client_credentials') {
+    if ($grantType === 'client_credentials' && (!$client_confidential_value || $empty_secret_value)) {
+      return FALSE;
+    }
+
+    // Validate a client without a client secret if the client is explicitly
+    // configured to be non-confidential. Note that if a client secret is
+    // provided it should be validated, even if the client is non-confidential.
+    if (!$client_confidential_value && $empty_secret_value && empty($clientSecret)) {
       return TRUE;
     }
 
     // Check if a secret has been provided for this client and validate it.
     // @see https://datatracker.ietf.org/doc/html/rfc6749#section-3.2.1
-    return !(!$secret_field->isEmpty()) || $clientSecret && $this->passwordChecker->check($clientSecret, $client_drupal_entity->get('secret')->value);
+    return $clientSecret && $this->passwordChecker->check($clientSecret, $secret_field->value);
   }
 
 }

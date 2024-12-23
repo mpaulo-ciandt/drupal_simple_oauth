@@ -148,4 +148,73 @@ class ClientCredentialsTest extends AuthorizedRequestBase {
     $this->assertSame($code, $response->getStatusCode(), sprintf('Correct status code %d', $code));
   }
 
+  /**
+   * Data provider for ::testPublicClientCredentialsGrant.
+   */
+  public function publicClientCredentialsGrantProvider(): array {
+    return [
+      // Non-confidential always fails regardless of configured secret.
+      'non_confidential_random_secret' => [
+        FALSE,
+        $this->randomString(),
+        'invalid_client',
+        401,
+      ],
+      'non_confidential_empty_secret' => [
+        FALSE,
+        '',
+        'invalid_client',
+        401,
+      ],
+      'non_confidential_no_secret' => [
+        FALSE,
+        NULL,
+        'invalid_client',
+        401,
+      ],
+      // No configured secret or empty secret always fails.
+      'confidential_no_secret' => [
+        TRUE,
+        NULL,
+        'invalid_client',
+        401,
+      ],
+      'confidential_empty_secret' => [
+        TRUE,
+        '',
+        'invalid_client',
+        401,
+      ],
+    ];
+  }
+
+  /**
+   * Test public client with ClientCredentials grant.
+   *
+   * The client credentials grant cannot be used with a public client.
+   *
+   * @dataProvider publicClientCredentialsGrantProvider
+   */
+  public function testPublicClientCredentialsGrant(bool $confidential, string|null $client_secret, string $error, int $code): void {
+
+    // Configure the client for the test.
+    $this->client
+      ->set('confidential', $confidential)
+      ->set('secret', $client_secret)
+      ->save();
+
+    // Prepare client_credentials grant request without a client secret.
+    $parameters = [
+      'grant_type' => 'client_credentials',
+      'client_id' => $this->client->getClientId(),
+      'scope' => $this->scope,
+      'client_secret' => NULL,
+    ];
+    $request = Request::create($this->url->toString(), 'POST', $parameters);
+    $response = $this->httpKernel->handle($request);
+    $parsed_response = Json::decode((string) $response->getContent());
+    $this->assertSame($code, $response->getStatusCode(), sprintf('Correct status code %d', $code));
+    $this->assertSame($error, $parsed_response['error'], sprintf('Correct error code %s', $error));
+  }
+
 }
