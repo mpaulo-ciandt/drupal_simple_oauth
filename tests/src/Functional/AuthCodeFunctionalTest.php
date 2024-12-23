@@ -432,7 +432,10 @@ class AuthCodeFunctionalTest extends TokenBearerFunctionalTestBase {
     $this->submitForm([], 'Log in');
 
     // 4. After saving the user, authorization form will be available.
-    $this->submitForm([], 'Save');
+    $this->submitForm([
+      'pass[pass1]' => $pass = $this->randomString(),
+      'pass[pass2]' => $pass,
+    ], 'Save');
     $this->assertGrantForm();
   }
 
