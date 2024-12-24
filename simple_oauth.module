@@ -103,6 +103,7 @@ function simple_oauth_entity_base_field_info(EntityTypeInterface $entity_type) {
         'weight' => 4,
       ])
       ->setDisplayConfigurable('view', TRUE)
+      ->setCardinality(FieldStorageDefinitionInterface::CARDINALITY_UNLIMITED)
       ->setTranslatable(TRUE)
       // URIs are not length limited by RFC 2616, but we can only store 255
       // characters in our entity DB schema.

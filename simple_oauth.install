@@ -9,6 +9,7 @@ use Drupal\Core\Config\FileStorage;
 use Drupal\Core\Field\BaseFieldDefinition;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\simple_oauth\Entity\Oauth2TokenStorageSchema;
+use Drupal\Core\Field\FieldStorageDefinitionInterface;
 
 /**
  * Define the default batch size.
@@ -140,3 +141,32 @@ function simple_oauth_update_8503() {
   $field_storage_definition = $definition_update_manager->getFieldStorageDefinition('value', 'oauth2_token');
   $definition_update_manager->updateFieldStorageDefinition($field_storage_definition);
 }
+
+/**
+ * Update the cardinality to unlimited for redirect field.
+ */
+function simple_oauth_update_8504() {
+  // @see https://www.drupal.org/project/simple_oauth/issues/3331436
+  $field_definitions = [
+    'redirect' => BaseFieldDefinition::create('uri')
+      ->setLabel(new TranslatableMarkup('Redirect URI'))
+      ->setDescription(new TranslatableMarkup('The URI this client will redirect to when needed.'))
+      ->setTranslatable(TRUE)
+      // URIs are not length limited by RFC 2616, but we can only store 255
+      // characters in our entity DB schema.
+      ->setSetting('max_length', 255)
+      ->setProvider('simple_oauth')
+      ->setCardinality(FieldStorageDefinitionInterface::CARDINALITY_UNLIMITED)
+  ];
+  $entity_definition_update_manager = \Drupal::entityDefinitionUpdateManager();
+  $field_definition = $entity_definition_update_manager->getFieldStorageDefinition('redirect', 'consumer');
+  if ($field_definition) {
+    $field_definition->setCardinality(FieldStorageDefinitionInterface::CARDINALITY_UNLIMITED);
+    $entity_definition_update_manager->updateFieldStorageDefinition($field_definition);
+  }
+  // If the field storage definition is not installed, install it.
+  elseif (!$field_definition) {
+    $entity_definition_update_manager->installFieldStorageDefinition('redirect', 'consumer', 'simple_oauth', $field_definitions['redirect']);
+  }
+}
+

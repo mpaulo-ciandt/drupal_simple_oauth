@@ -28,7 +28,10 @@ class ClientEntity implements ClientEntityInterface {
     $this->setIdentifier($entity->getClientId());
     $this->setName($entity->label());
     if ($entity->hasField('redirect')) {
-      $this->redirectUri = $entity->get('redirect')->value;
+      $uris = $entity->get('redirect')->getValue();
+      foreach ($uris as $uri) {
+        $this->redirectUri[] = $uri['value'];
+      }
     }
     if ($entity->hasField('confidential')) {
       $this->isConfidential = (bool) $entity->get('confidential')->value;
