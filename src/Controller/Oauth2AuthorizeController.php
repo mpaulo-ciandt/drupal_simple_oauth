@@ -5,7 +5,6 @@ namespace Drupal\simple_oauth\Controller;
 use Drupal\Component\Utility\UrlHelper;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Url;
-use Drupal\Core\Utility\Error;
 use Drupal\simple_oauth\Entities\ScopeEntity;
 use Drupal\simple_oauth\Entities\UserEntity;
 use Drupal\simple_oauth\Form\Oauth2AuthorizeForm;
@@ -166,7 +165,7 @@ class Oauth2AuthorizeController extends ControllerBase {
       }
     }
     catch (OAuthServerException $exception) {
-      Error::logException($this->logger, $exception);
+      $this->logger->error($exception->getMessage() . ' Hint: ' . $exception->getHint() . '.');
       $response = $exception->generateHttpResponse($server_response);
     }
 

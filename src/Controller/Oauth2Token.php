@@ -3,12 +3,12 @@
 namespace Drupal\simple_oauth\Controller;
 
 use Drupal\Core\Controller\ControllerBase;
-use Drupal\Core\Utility\Error;
 use Drupal\simple_oauth\Server\AuthorizationServerFactoryInterface;
 use GuzzleHttp\Psr7\Response;
 use League\OAuth2\Server\Exception\OAuthServerException;
 use League\OAuth2\Server\Repositories\ClientRepositoryInterface;
 use Psr\Http\Message\ResponseInterface;
+use Psr\Log\LogLevel;
 use Psr\Log\LoggerInterface;
 use Symfony\Bridge\PsrHttpMessage\HttpMessageFactoryInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -114,7 +114,10 @@ class Oauth2Token extends ControllerBase {
       $response = $server->respondToAccessTokenRequest($server_request, $server_response);
     }
     catch (OAuthServerException $exception) {
-      Error::logException($this->logger, $exception);
+      $this->logger->log(
+        $exception->getCode() < 500 ? LogLevel::NOTICE : LogLevel::ERROR,
+        $exception->getMessage() . ' Hint: ' . $exception->getHint() . '.'
+      );
       $response = $exception->generateHttpResponse($server_response);
     }
 
