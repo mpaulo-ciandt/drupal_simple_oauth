@@ -5,17 +5,18 @@
  * Contains simple_oauth.module.
  */
 
+use Drupal\consumers\Entity\ConsumerInterface;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Entity\EntityTypeInterface;
 use Drupal\Core\Field\BaseFieldDefinition;
 use Drupal\Core\Field\FieldStorageDefinitionInterface;
 use Drupal\Core\Form\FormStateInterface;
-use Drupal\Core\Session\AccountInterface;
-use Drupal\consumers\Entity\ConsumerInterface;
+use Drupal\Core\Link;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Core\Url;
+use Drupal\simple_oauth\EntityUpdateHookHandler;
 use Drupal\user\RoleInterface;
-use Drupal\Core\Link;
+use Drupal\user\UserInterface;
 
 /**
  * Implements hook_cron().
@@ -39,15 +40,14 @@ function simple_oauth_cron() {
  * Implements hook_entity_update().
  */
 function simple_oauth_entity_update(EntityInterface $entity) {
-  /** @var \Drupal\simple_oauth\ExpiredCollector $collector */
-  $collector = \Drupal::service('simple_oauth.expired_collector');
-  // Collect the affected tokens and expire them.
-  if ($entity instanceof AccountInterface) {
-    $collector->deleteMultipleTokens($collector->collectForAccount($entity));
-  }
-  if ($entity instanceof ConsumerInterface) {
-    $collector->deleteMultipleTokens($collector->collectForClient($entity));
-  }
+  \Drupal::service(EntityUpdateHookHandler::class)->handleEntityUpdate($entity);
+}
+
+/**
+ * Implements hook_ENTITY_TYPE_predelete() for user entities.
+ */
+function simple_oauth_user_predelete(UserInterface $entity) {
+  \Drupal::service(EntityUpdateHookHandler::class)->handleUserDelete($entity);
 }
 
 /**

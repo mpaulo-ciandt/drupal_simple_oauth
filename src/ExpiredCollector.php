@@ -78,15 +78,19 @@ class ExpiredCollector {
    *
    * @param \Drupal\Core\Session\AccountInterface $account
    *   The account.
+   * @param bool $include_refresh_tokens
+   *   Include refresh tokens. FALSE by default for BC reasons.
    *
    * @return \Drupal\simple_oauth\Entity\Oauth2TokenInterface[]
    *   The tokens.
    */
-  public function collectForAccount(AccountInterface $account) {
+  public function collectForAccount(AccountInterface $account, bool $include_refresh_tokens = FALSE) {
     $query = $this->tokenStorage->getQuery();
     $query->accessCheck();
     $query->condition('auth_user_id', $account->id());
-    $query->condition('bundle', 'refresh_token', '!=');
+    if (!$include_refresh_tokens) {
+      $query->condition('bundle', 'refresh_token', '!=');
+    }
     $entity_ids = $query->execute();
     $output = $entity_ids
       ? array_values($this->tokenStorage->loadMultiple(array_values($entity_ids)))

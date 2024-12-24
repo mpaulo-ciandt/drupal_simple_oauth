@@ -2,6 +2,12 @@
     "name": "drupal/simple_oauth",
     "description": "The Simple OAuth module for Drupal",
     "type": "drupal-module",
+    "repositories": [
+        {
+            "type": "composer",
+            "url": "https://packages.drupal.org/8"
+        }
+    ],
     "require": {
         "lcobucci/jwt": "^4",
         "league/oauth2-server": "^8.3",
@@ -10,7 +16,9 @@
         "php": ">=7.4"
     },
     "require-dev": {
-      "phpspec/prophecy-phpunit": "^2"
+      "phpspec/prophecy-phpunit": "^2",
+      "drupal/core-recommended": "^9",
+      "drupal/core-dev": "^9"
     },
     "license": "GPL-2.0-or-later",
     "extra": {
@@ -18,6 +26,11 @@
             "services": {
                 "drush.services.yml": "^9 || ^10 || ^11"
             }
+        }
+    },
+    "config": {
+        "allow-plugins": {
+            "dealerdirect/phpcodesniffer-composer-installer": true
         }
     }
 }
