@@ -15,8 +15,18 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
  */
 class UserClaimsNormalizer extends NormalizerBase implements NormalizerInterface {
 
+  /**
+   * The supported interface or class.
+   *
+   * @var string
+   */
   protected $supportedInterfaceOrClass = UserEntityWithClaims::class;
 
+  /**
+   * The format string.
+   *
+   * @var string
+   */
   protected $format = 'json';
 
   /**

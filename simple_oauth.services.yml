@@ -68,7 +68,7 @@ services:
     class: Drupal\simple_oauth\Repositories\AuthCodeRepository
     arguments: [ '@entity_type.manager', '@serializer' ]
   simple_oauth.server.response_type:
-    class: \OpenIDConnectServer\IdTokenResponse
+    class: Drupal\simple_oauth\OpenIdConnect\OpenIdConnectIdTokenResponse
     arguments:
       - '@Drupal\simple_oauth\OpenIdConnect\UserIdentityProvider'
       - '@OpenIDConnectServer\ClaimExtractor'
