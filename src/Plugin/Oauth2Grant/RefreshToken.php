@@ -51,7 +51,6 @@ class RefreshToken extends Oauth2GrantBase implements ContainerFactoryPluginInte
    * {@inheritdoc}
    */
   public function getGrantType(Consumer $client): GrantTypeInterface {
-    /** @var \Drupal\simple_oauth\Repositories\OptionalRefreshTokenRepositoryInterface $refresh_token_repository */
     $refresh_token_repository = $this->refreshTokenRepository;
     $grant_type = new RefreshTokenGrant($refresh_token_repository);
     $refresh_token_ttl = !$client->get('refresh_token_expiration')->isEmpty ? $client->get('refresh_token_expiration')->value : 1209600;

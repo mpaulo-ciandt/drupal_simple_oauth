@@ -5,6 +5,7 @@ namespace Drupal\simple_oauth\Repositories;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Password\PasswordInterface;
 use Drupal\simple_oauth\Entities\ClientEntity;
+use League\OAuth2\Server\Entities\ClientEntityInterface;
 use League\OAuth2\Server\Exception\OAuthServerException;
 use League\OAuth2\Server\Repositories\ClientRepositoryInterface;
 
@@ -38,7 +39,7 @@ class ClientRepository implements ClientRepositoryInterface {
   /**
    * {@inheritdoc}
    */
-  public function getClientEntity($clientIdentifier) {
+  public function getClientEntity($clientIdentifier): ?ClientEntityInterface {
     $client_drupal_entities = $this->entityTypeManager
       ->getStorage('consumer')
       ->loadByProperties(['client_id' => $clientIdentifier]);
@@ -55,7 +56,7 @@ class ClientRepository implements ClientRepositoryInterface {
   /**
    * {@inheritdoc}
    */
-  public function validateClient($clientIdentifier, $clientSecret, $grantType) {
+  public function validateClient($clientIdentifier, $clientSecret, $grantType): bool {
     $client_entity = $this->getClientEntity($clientIdentifier);
     if (!$client_entity) {
       return FALSE;

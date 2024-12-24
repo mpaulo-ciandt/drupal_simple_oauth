@@ -36,7 +36,7 @@ class ClientCredentialsTest extends AuthorizedRequestBase {
     $parsed_response = Json::decode((string) $response->getContent());
 
     $this->assertEquals(500, $response->getStatusCode());
-    $this->assertStringContainsString('Invalid default user for client.', $parsed_response['message']);
+    $this->assertStringContainsString('Invalid default user for client.', $parsed_response['error_description']);
   }
 
   /**

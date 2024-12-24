@@ -32,7 +32,7 @@ class OpenIdConnectIdTokenResponse extends IdTokenResponse implements LoggerAwar
   /**
    * {@inheritdoc}
    */
-  protected function getExtraParams(AccessTokenEntityInterface $accessToken) {
+  protected function getExtraParams(AccessTokenEntityInterface $accessToken): array {
     if (FALSE === $this->isOpenIDRequest($accessToken->getScopes())) {
       return [];
     }

@@ -48,34 +48,36 @@ class AccessTokenRepository implements AccessTokenRepositoryInterface {
   /**
    * {@inheritdoc}
    */
-  public function persistNewAccessToken(AccessTokenEntityInterface $access_token_entity) {
-    $this->persistNew($access_token_entity);
+  public function persistNewAccessToken(AccessTokenEntityInterface $accessTokenEntity): void {
+    $this->persistNew($accessTokenEntity);
   }
 
   /**
    * {@inheritdoc}
    */
-  public function revokeAccessToken($token_id) {
-    $this->revoke($token_id);
+  public function revokeAccessToken($tokenId): void {
+    $this->revoke($tokenId);
   }
 
   /**
    * {@inheritdoc}
    */
-  public function isAccessTokenRevoked($token_id) {
-    return $this->isRevoked($token_id);
+  public function isAccessTokenRevoked($tokenId): bool {
+    return $this->isRevoked($tokenId);
   }
 
   /**
    * {@inheritdoc}
    */
-  public function getNewToken(ClientEntityInterface $client_entity, array $scopes, $user_identifier = NULL) {
+  public function getNewToken(ClientEntityInterface $clientEntity, array $scopes, string|null $userIdentifier = NULL): AccessTokenEntityInterface {
     $access_token = $this->classResolver->getInstanceFromDefinition($this::$entityClass);
-    $access_token->setClient($client_entity);
+    $access_token->setClient($clientEntity);
     foreach ($scopes as $scope) {
       $access_token->addScope($scope);
     }
-    $access_token->setUserIdentifier($user_identifier);
+    if (!is_null($userIdentifier)) {
+      $access_token->setUserIdentifier($userIdentifier);
+    }
 
     return $access_token;
   }

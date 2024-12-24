@@ -133,6 +133,10 @@ abstract class AuthorizedRequestBase extends EntityKernelTestBase {
           'status' => TRUE,
           'description' => 'Test scope 1 description client_credentials',
         ],
+        'refresh_token' => [
+          'status' => TRUE,
+          'description' => 'Test scope 1 description refresh_token',
+        ],
       ],
       'umbrella' => FALSE,
       'granularity' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
@@ -149,6 +153,10 @@ abstract class AuthorizedRequestBase extends EntityKernelTestBase {
         'client_credentials' => [
           'status' => TRUE,
           'description' => 'Test scope 2 description client_credentials',
+        ],
+        'refresh_token' => [
+          'status' => TRUE,
+          'description' => 'Test scope 2 description refresh_token',
         ],
       ],
       'umbrella' => FALSE,
