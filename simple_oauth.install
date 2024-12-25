@@ -140,3 +140,13 @@ function simple_oauth_update_8503() {
   $field_storage_definition = $definition_update_manager->getFieldStorageDefinition('value', 'oauth2_token');
   $definition_update_manager->updateFieldStorageDefinition($field_storage_definition);
 }
+
+/**
+ * Set default value for the flag to revoke refresh tokens.
+ */
+function simple_oauth_update_8504(&$sandbox) {
+  \Drupal::configFactory()
+    ->getEditable('simple_oauth.settings')
+    ->set('revoke_refresh_tokens', TRUE)
+    ->save();
+}

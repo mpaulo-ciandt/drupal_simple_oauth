@@ -97,6 +97,7 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
     $settings->set('token_cron_batch_size', $form_state->getValue('token_cron_batch_size'));
     $settings->set('public_key', $form_state->getValue('public_key'));
     $settings->set('private_key', $form_state->getValue('private_key'));
+    $settings->set('revoke_refresh_tokens', $form_state->getValue('revoke_refresh_tokens'));
     $settings->set('remember_clients', $form_state->getValue('remember_clients'));
     $settings->set('use_implicit', $form_state->getValue('use_implicit'));
     $settings->save();
@@ -159,6 +160,13 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
       '#element_validate' => ['::validateExistingFile'],
       '#required' => TRUE,
       '#attributes' => ['id' => 'pk'],
+    ];
+
+    $form['revoke_refresh_tokens'] = [
+      '#type' => 'checkbox',
+      '#title' => $this->t('Revoke refresh tokens'),
+      '#description' => $this->t('When enabled, refresh tokens will be revoked when used to retrieve a new access token.'),
+      '#default_value' => $config->get('revoke_refresh_tokens'),
     ];
 
     $form['remember_clients'] = [

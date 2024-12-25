@@ -43,6 +43,10 @@ simple_oauth.settings:
       type: path
       label: 'Private Key'
       description: 'The path to the private file.'
+    revoke_refresh_tokens:
+      type: boolean
+      label: 'Revoke refresh tokens'
+      description: 'When enabled, refresh tokens will be revoked when used to retrieve a new access token.'
     remember_clients:
       type: boolean
       label: 'Remember clients'

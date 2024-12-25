@@ -68,6 +68,11 @@ class Oauth2GrantManager extends DefaultPluginManager implements Oauth2GrantMana
   protected $expiration;
 
   /**
+   * @var bool
+   */
+  protected $revokeRefreshToken;
+
+  /**
    * @var \League\OAuth2\Server\AuthorizationServer
    */
   protected $server;
@@ -128,6 +133,7 @@ class Oauth2GrantManager extends DefaultPluginManager implements Oauth2GrantMana
     $settings = $config_factory->get('simple_oauth.settings');
     $this->setKeyPaths($settings);
     $this->expiration = new \DateInterval(sprintf('PT%dS', $settings->get('access_token_expiration')));
+    $this->revokeRefreshToken = $settings->get('revoke_refresh_tokens');
   }
 
   /**
@@ -166,6 +172,7 @@ class Oauth2GrantManager extends DefaultPluginManager implements Oauth2GrantMana
         Core::ourSubstr($salt, 0, 32),
         $this->responseType
       );
+      $this->server->revokeRefreshTokens($this->revokeRefreshToken);
     }
     $grant = $plugin->getGrantType();
     // Optionally enable PKCE.
