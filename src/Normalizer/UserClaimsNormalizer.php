@@ -15,8 +15,6 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
  */
 class UserClaimsNormalizer extends NormalizerBase implements NormalizerInterface {
 
-  protected $supportedInterfaceOrClass = UserEntityWithClaims::class;
-
   protected $format = 'json';
 
   /**
@@ -102,6 +100,12 @@ class UserClaimsNormalizer extends NormalizerBase implements NormalizerInterface
     $context = ['account' => $account, 'claims' => $this->claims];
     $this->moduleHandler->alter('simple_oauth_oidc_claims', $claim_values, $context);
     return array_intersect_key($claim_values, array_flip($this->claims));
+  }
+
+  public function getSupportedTypes(?String $format = NULL): array {
+    return [
+      UserEntityWithClaims::class => TRUE,
+    ];
   }
 
 }
