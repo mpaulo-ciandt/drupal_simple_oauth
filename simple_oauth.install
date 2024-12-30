@@ -402,3 +402,31 @@ function simple_oauth_update_8606() {
   // Regenerate entity type indexes.
   $definition_update_manager->updateEntityType($entity_type);
 }
+
+/**
+ * Update dynamic scope granularity to new configuration structure.
+ */
+function simple_oauth_update_8607() {
+  $config_factory = \Drupal::configFactory();
+
+  $config_names = $config_factory->listAll('simple_oauth.oauth2_scope.');
+  foreach ($config_names as $config_name) {
+    $config = $config_factory->getEditable($config_name);
+
+    $granularity_id = $config->get('granularity');
+    $config->set('granularity_id', $granularity_id);
+    $config->clear('granularity');
+
+    $config->set('granularity_configuration', []);
+    if ($granularity_id === 'permission') {
+      $config->set('granularity_configuration.permission', $config->get('permission'));
+    }
+    elseif ($granularity_id === 'role') {
+      $config->set('granularity_configuration.role', $config->get('role'));
+    }
+    $config->clear('permission');
+    $config->clear('role');
+
+    $config->save(TRUE);
+  }
+}

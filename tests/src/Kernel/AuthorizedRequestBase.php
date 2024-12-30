@@ -139,8 +139,10 @@ abstract class AuthorizedRequestBase extends EntityKernelTestBase {
         ],
       ],
       'umbrella' => FALSE,
-      'granularity' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
-      'permission' => 'access content',
+      'granularity_id' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
+      'granularity_configuration' => [
+        'permission' => 'access content',
+      ],
     ]);
     $scope_2 = Oauth2Scope::create([
       'name' => 'test:scope2',
@@ -160,8 +162,10 @@ abstract class AuthorizedRequestBase extends EntityKernelTestBase {
         ],
       ],
       'umbrella' => FALSE,
-      'granularity' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
-      'permission' => 'debug simple_oauth tokens',
+      'granularity_id' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
+      'granularity_configuration' => [
+        'permission' => 'debug simple_oauth tokens',
+      ],
     ]);
     $scope_1->save();
     $scope_2->save();

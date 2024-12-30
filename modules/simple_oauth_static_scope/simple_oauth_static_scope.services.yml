@@ -5,6 +5,5 @@ services:
       - '@module_handler'
       - '@cache.discovery'
       - '@language_manager'
+      - '@plugin.manager.scope_granularity'
       - '@plugin.manager.oauth2_grant.processor'
-      - '@user.permissions'
-      - '@entity_type.manager'

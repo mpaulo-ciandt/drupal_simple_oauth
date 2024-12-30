@@ -92,6 +92,9 @@ services:
   plugin.manager.scope_provider:
     class: Drupal\simple_oauth\Plugin\ScopeProviderManager
     parent: default_plugin_manager
+  plugin.manager.scope_granularity:
+    class: Drupal\simple_oauth\Plugin\ScopeGranularityManager
+    parent: default_plugin_manager
   plugin.manager.oauth2_grant.processor:
     class: Drupal\simple_oauth\Plugin\Oauth2GrantManager
     parent: default_plugin_manager

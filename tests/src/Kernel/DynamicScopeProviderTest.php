@@ -41,8 +41,10 @@ class DynamicScopeProviderTest extends Oauth2ScopeProviderTestBase {
       ],
       'umbrella' => FALSE,
       'parent' => 'dynamic_scope',
-      'granularity' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
-      'permission' => 'debug simple_oauth tokens',
+      'granularity_id' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
+      'granularity_configuration' => [
+        'permission' => 'debug simple_oauth tokens',
+      ],
     ])->save();
     Oauth2Scope::create([
       'name' => 'dynamic_scope:child:child',
@@ -55,8 +57,10 @@ class DynamicScopeProviderTest extends Oauth2ScopeProviderTestBase {
       ],
       'umbrella' => FALSE,
       'parent' => 'dynamic_scope_child',
-      'granularity' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
-      'permission' => 'access content',
+      'granularity_id' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
+      'granularity_configuration' => [
+        'permission' => 'access content',
+      ],
     ])->save();
     Oauth2Scope::create([
       'name' => 'dynamic_scope:role',
@@ -68,8 +72,10 @@ class DynamicScopeProviderTest extends Oauth2ScopeProviderTestBase {
         ],
       ],
       'umbrella' => FALSE,
-      'granularity' => Oauth2ScopeInterface::GRANULARITY_ROLE,
-      'role' => AccountInterface::AUTHENTICATED_ROLE,
+      'granularity_id' => Oauth2ScopeInterface::GRANULARITY_ROLE,
+      'granularity_configuration' => [
+        'role' => AccountInterface::AUTHENTICATED_ROLE,
+      ],
     ])->save();
     Oauth2Scope::create([
       'name' => 'dynamic_scope:role:child',
@@ -82,8 +88,10 @@ class DynamicScopeProviderTest extends Oauth2ScopeProviderTestBase {
       ],
       'umbrella' => FALSE,
       'parent' => 'dynamic_scope_role',
-      'granularity' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
-      'permission' => 'debug simple_oauth tokens',
+      'granularity_id' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
+      'granularity_configuration' => [
+        'permission' => 'debug simple_oauth tokens',
+      ],
     ])->save();
   }
 

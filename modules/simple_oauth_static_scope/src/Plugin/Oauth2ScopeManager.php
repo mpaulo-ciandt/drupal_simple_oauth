@@ -3,10 +3,8 @@
 namespace Drupal\simple_oauth_static_scope\Plugin;
 
 use Drupal\Component\Plugin\Exception\PluginException;
+use Drupal\Component\Plugin\PluginManagerInterface;
 use Drupal\Core\Cache\CacheBackendInterface;
-use Drupal\Core\Entity\EntityStorageInterface;
-use Drupal\Core\Entity\EntityTypeManagerInterface;
-use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Language\LanguageManagerInterface;
 use Drupal\Core\Plugin\DefaultPluginManager;
 use Drupal\Core\Plugin\Discovery\YamlDiscovery;
@@ -14,7 +12,6 @@ use Drupal\Core\Plugin\Factory\ContainerFactory;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\simple_oauth\Oauth2ScopeInterface;
 use Drupal\simple_oauth\Plugin\Oauth2GrantManagerInterface;
-use Drupal\user\PermissionHandlerInterface;
 
 /**
  * Provides a plugin manager for static OAuth2 scopes.
@@ -60,63 +57,18 @@ class Oauth2ScopeManager extends DefaultPluginManager implements Oauth2ScopeMana
    */
   protected array $parentMap = [];
 
-  /**
-   * The grant plugin manager.
-   *
-   * @var \Drupal\simple_oauth\Plugin\Oauth2GrantManagerInterface
-   */
-  protected Oauth2GrantManagerInterface $grantManager;
-
-  /**
-   * The permission handler.
-   *
-   * @var \Drupal\user\PermissionHandlerInterface
-   */
-  protected PermissionHandlerInterface $permissionHandler;
-
-  /**
-   * The user role storage.
-   *
-   * @var \Drupal\Core\Entity\EntityStorageInterface
-   */
-  protected EntityStorageInterface $userRoleStorage;
-
-  /**
-   * Constructs a Oauth2ScopeManager object.
-   *
-   * @param \Drupal\Core\Extension\ModuleHandlerInterface $module_handler
-   *   The module handler.
-   * @param \Drupal\Core\Cache\CacheBackendInterface $cache_backend
-   *   Cache backend instance to use.
-   * @param \Drupal\Core\Language\LanguageManagerInterface $language_manager
-   *   The language manager.
-   * @param \Drupal\simple_oauth\Plugin\Oauth2GrantManagerInterface $grant_manager
-   *   The plugin.manager.oauth2_grant.processor service.
-   * @param \Drupal\user\PermissionHandlerInterface $permission_handler
-   *   The permission handler.
-   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entity_type_manager
-   *   The entity type manager.
-   *
-   * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
-   * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
-   */
   public function __construct(
-    ModuleHandlerInterface $module_handler,
-    CacheBackendInterface $cache_backend,
-    LanguageManagerInterface $language_manager,
-    Oauth2GrantManagerInterface $grant_manager,
-    PermissionHandlerInterface $permission_handler,
-    EntityTypeManagerInterface $entity_type_manager,
+    protected $moduleHandler,
+    CacheBackendInterface $cacheBackend,
+    LanguageManagerInterface $languageManager,
+    protected PluginManagerInterface $granularityManager,
+    protected Oauth2GrantManagerInterface $grantManager,
   ) {
     // Skip calling the parent constructor, since that assumes annotation-based
     // discovery.
     $this->factory = new ContainerFactory($this, Oauth2ScopePluginInterface::class);
-    $this->moduleHandler = $module_handler;
     $this->alterInfo('oauth2_scope_info');
-    $this->setCacheBackend($cache_backend, 'oauth2_scope_plugins:' . $language_manager->getCurrentLanguage()->getId(), ['oauth2_scope_plugins']);
-    $this->grantManager = $grant_manager;
-    $this->permissionHandler = $permission_handler;
-    $this->userRoleStorage = $entity_type_manager->getStorage('user_role');
+    $this->setCacheBackend($cacheBackend, 'oauth2_scope_plugins:' . $languageManager->getCurrentLanguage()->getId(), ['oauth2_scope_plugins']);
   }
 
   /**
@@ -170,35 +122,37 @@ class Oauth2ScopeManager extends DefaultPluginManager implements Oauth2ScopeMana
       throw new PluginException(sprintf('OAuth2 scope plugin "%s" must define the "umbrella" property.', $plugin_id));
     }
     if (!$definition['umbrella']) {
-      if (empty($definition['granularity'])) {
+      if (isset($definition['granularity'])) {
+        @trigger_error(sprintf('Using the "granularity" property for OAuth2 scope plugin "%s" is deprecated in simple_oauth:6.0.0 and is removed from simple_oauth:7.0.0. Use the "granularity_id" property instead. See https://www.drupal.org/node/3492888', $plugin_id), E_USER_DEPRECATED);
+        $definition['granularity_id'] = $definition['granularity'];
+        unset($definition['granularity']);
+      }
+      if (empty($definition['granularity_id'])) {
         throw new PluginException(sprintf('OAuth2 scope plugin "%s" must define the "granularity" property when umbrella is set to FALSE.', $plugin_id));
       }
-      $granularity_values = [
-        Oauth2ScopeInterface::GRANULARITY_PERMISSION,
-        Oauth2ScopeInterface::GRANULARITY_ROLE,
-      ];
-      if (!in_array($definition['granularity'], $granularity_values)) {
+      if (!$this->granularityManager->hasDefinition($definition['granularity_id'])) {
         throw new PluginException(sprintf('OAuth2 scope plugin "%s" invalid granularity value is set.', $plugin_id));
       }
-      if ($definition['granularity'] === Oauth2ScopeInterface::GRANULARITY_PERMISSION) {
-        if (empty($definition[Oauth2ScopeInterface::GRANULARITY_PERMISSION])) {
-          throw new PluginException(sprintf('OAuth2 scope plugin "%s" must define the "permission" property when umbrella is set to FALSE and the granularity is set to "permission".', $plugin_id));
-        }
-        // Permission needs to exist.
-        $permissions = $this->permissionHandler->getPermissions();
-        if (!array_key_exists($definition['permission'], $permissions)) {
-          throw new PluginException(sprintf('OAuth2 scope plugin "%s" permission "%s" is undefined.', $plugin_id, $definition[Oauth2ScopeInterface::GRANULARITY_PERMISSION]));
-        }
+      $granularity = $this->granularityManager->createInstance($definition['granularity_id']);
+
+      $definition += ['granularity_configuration' => []];
+      if (($definition['granularity_id'] === Oauth2ScopeInterface::GRANULARITY_PERMISSION) && isset($definition['permission'])) {
+        @trigger_error(sprintf('Using the top-level "permission" property for OAuth2 scope plugin "%s" is deprecated in simple_oauth:6.0.0 and is removed from simple_oauth:7.0.0. Place a "permission" sub-property inside of a new top-level "granularity_configuration" property instead. See https://www.drupal.org/node/3492888', $plugin_id), E_USER_DEPRECATED);
+        $definition['granularity_configuration']['permission'] = $definition['permission'];
+        unset($definition['permission']);
       }
-      if ($definition['granularity'] === Oauth2ScopeInterface::GRANULARITY_ROLE) {
-        if (empty($definition[Oauth2ScopeInterface::GRANULARITY_ROLE])) {
-          throw new PluginException(sprintf('OAuth2 scope plugin "%s" must define the "role" property when umbrella is set to FALSE and the granularity is set to "role".', $plugin_id));
-        }
-        $user_roles = $this->userRoleStorage->loadMultiple();
-        if (!array_key_exists($definition[Oauth2ScopeInterface::GRANULARITY_ROLE], $user_roles)) {
-          throw new PluginException(sprintf('OAuth2 scope plugin "%s" role "%s" is undefined.', $plugin_id, $definition[Oauth2ScopeInterface::GRANULARITY_ROLE]));
-        }
+      if (($definition['granularity_id'] === Oauth2ScopeInterface::GRANULARITY_ROLE) && isset($definition['role'])) {
+        @trigger_error(sprintf('Using the top-level "role" property for OAuth2 scope plugin "%s" is deprecated in simple_oauth:6.0.0 and is removed from simple_oauth:7.0.0. Place a "role" sub-property inside of a new top-level "granularity_configuration" property instead. See https://www.drupal.org/node/3492888', $plugin_id), E_USER_DEPRECATED);
+        $definition['granularity_configuration']['role'] = $definition['role'];
+        unset($definition['role']);
       }
+      try {
+        $granularity->validateConfiguration($definition['granularity_configuration']);
+      }
+      catch (PluginException $exception) {
+        throw new PluginException(sprintf('OAuth2 scope plugin "%s" invalid granularity configuration for the granularity "%s": %s', $plugin_id, $definition['granularity_id'], $exception->getMessage()), $exception->getCode(), $exception);
+      }
+
       if (!empty($definition['parent']) && $definition['parent'] === $plugin_id) {
         throw new PluginException(sprintf('OAuth2 scope plugin "%s" parent reference to itself is not allowed.', $plugin_id));
       }

@@ -59,8 +59,10 @@ class ConsumerEntityTest extends KernelTestBase {
         ],
       ],
       'umbrella' => FALSE,
-      'granularity' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
-      'permission' => 'view own simple_oauth entities',
+      'granularity_id' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
+      'granularity_configuration' => [
+        'permission' => 'view own simple_oauth entities',
+      ],
     ]);
     $scope->save();
     $values = [

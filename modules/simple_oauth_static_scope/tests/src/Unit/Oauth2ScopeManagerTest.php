@@ -7,6 +7,7 @@ use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\Core\Language\Language;
 use Drupal\Core\Language\LanguageManagerInterface;
 use Drupal\Core\StringTranslation\TranslationInterface;
+use Drupal\simple_oauth\Oauth2ScopeInterface;
 use Drupal\Tests\UnitTestCase;
 use Drupal\simple_oauth_static_scope\Plugin\Oauth2ScopeManager;
 use Drupal\simple_oauth_static_scope\Plugin\Oauth2ScopeManagerInterface;
@@ -40,18 +41,13 @@ class Oauth2ScopeManagerTest extends UnitTestCase {
     $factory = $this->createMock('Drupal\Component\Plugin\Factory\FactoryInterface');
     $cache_backend = $this->createMock('Drupal\Core\Cache\CacheBackendInterface');
     $module_handler = $this->createMock('Drupal\Core\Extension\ModuleHandlerInterface');
+    $granularity_manager = $this->createMock('Drupal\simple_oauth\Plugin\ScopeGranularityManager');
     $grant_manager = $this->createMock('Drupal\simple_oauth\Plugin\Oauth2GrantManagerInterface');
     $grant_manager->expects($this->any())
       ->method('getDefinitions')
       ->willReturn(array_flip([
         'authorization_code',
         'client_credentials',
-      ]));
-    $permission_handler = $this->createMock('Drupal\user\PermissionHandler');
-    $permission_handler->expects($this->any())
-      ->method('getPermissions')
-      ->willReturn(array_flip([
-        'view oauth2 scopes',
       ]));
 
     $property = new \ReflectionProperty(Oauth2ScopeManager::class, 'discovery');
@@ -66,13 +62,13 @@ class Oauth2ScopeManagerTest extends UnitTestCase {
     $property->setAccessible(TRUE);
     $property->setValue($this->scopeManager, $module_handler);
 
+    $property = new \ReflectionProperty(Oauth2ScopeManager::class, 'granularityManager');
+    $property->setAccessible(TRUE);
+    $property->setValue($this->scopeManager, $granularity_manager);
+
     $property = new \ReflectionProperty(Oauth2ScopeManager::class, 'grantManager');
     $property->setAccessible(TRUE);
     $property->setValue($this->scopeManager, $grant_manager);
-
-    $property = new \ReflectionProperty(Oauth2ScopeManager::class, 'permissionHandler');
-    $property->setAccessible(TRUE);
-    $property->setValue($this->scopeManager, $permission_handler);
 
     $language_manager = $this->createMock(LanguageManagerInterface::class);
     $language_manager->expects($this->any())
@@ -212,7 +208,10 @@ class Oauth2ScopeManagerTest extends UnitTestCase {
         ],
       ],
       'umbrella' => FALSE,
-      'permission' => 'view oauth2 scopes',
+      'granularity_id' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
+      'granularity_configuration' => [
+        'permission' => 'view oauth2 scopes',
+      ],
     ];
     $definitions = [
       'recursive_scope_a' => [

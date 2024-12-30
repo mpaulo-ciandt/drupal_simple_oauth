@@ -39,18 +39,41 @@ simple_oauth.oauth2_scope.*:
     parent:
       type: string
       label: 'Parent'
-    granularity:
+    granularity_id:
       type: string
-      label: 'Granularity'
-    permission:
-      type: string
-      label: 'Permission'
-    role:
-      type: string
-      label: 'Role'
+      label: 'Granularity plugin ID'
+      constraints:
+        PluginExists:
+          manager: plugin.manager.scope_granularity
+          interface: 'Drupal\simple_oauth\Plugin\ScopeGranularityInterface'
+    granularity_configuration:
+      type: simple_oauth_scope_granularity.[%parent.granularity_id]
+      label: 'Granularity plugin configuration'
     langcode:
       type: string
       label: 'Language code'
+
+simple_oauth_scope_granularity.*:
+  type: mapping
+  label: 'Fallback granularity configuration'
+  nullable: true
+  mapping: {  }
+
+simple_oauth_scope_granularity.permission:
+  type: mapping
+  label: 'Permission granularity configuration'
+  mapping:
+    permission:
+      type: string
+      label: 'Permission'
+
+simple_oauth_scope_granularity.role:
+  type: mapping
+  label: 'Role granularity configuration'
+  mapping:
+    role:
+      type: string
+      label: 'Role'
 
 grant_type.authorization_code:
   type: grant_type.settings

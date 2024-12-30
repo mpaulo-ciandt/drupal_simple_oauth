@@ -3,7 +3,7 @@
 namespace Drupal\simple_oauth;
 
 use Drupal\Core\Entity\EntityTypeManagerInterface;
-use Drupal\Core\Session\AccountInterface;
+use Drupal\simple_oauth\Plugin\ScopeGranularityInterface;
 
 /**
  * OAuth2 scope provider.
@@ -77,23 +77,10 @@ class Oauth2ScopeProvider implements Oauth2ScopeProviderInterface {
    */
   public function scopeHasPermission(string $permission, Oauth2ScopeInterface $scope): bool {
     if (!$scope->isUmbrella()) {
-      if ($scope->getGranularity() === Oauth2ScopeInterface::GRANULARITY_ROLE) {
-        /** @var \Drupal\user\RoleStorageInterface $storage */
-        $storage = $this->entityTypeManager->getStorage('user_role');
-        if (!in_array($scope->getRole(), [AccountInterface::AUTHENTICATED_ROLE, AccountInterface::ANONYMOUS_ROLE])) {
-          $roles = [AccountInterface::AUTHENTICATED_ROLE, $scope->getRole()];
-        }
-        else {
-          $roles = [$scope->getRole()];
-        }
-        if ($storage->isPermissionInRoles($permission, $roles)) {
-          return TRUE;
-        }
-      }
-      elseif ($scope->getGranularity() === Oauth2ScopeInterface::GRANULARITY_PERMISSION) {
-        if ($scope->getPermission() === $permission) {
-          return TRUE;
-        }
+      $granularity = $scope->getGranularity();
+      assert($granularity instanceof ScopeGranularityInterface);
+      if ($granularity->hasPermission($permission)) {
+        return TRUE;
       }
     }
 
