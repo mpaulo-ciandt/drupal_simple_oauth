@@ -170,7 +170,11 @@ function simple_oauth_form_consumer_form_alter(array &$form, FormStateInterface 
   $default_value = reset($admin_roles);
   unset($form['roles']['widget']['#options'][$default_value]);
   $recommendation_text = t(
-    'Create a <a href=":url">role</a> for every logical group of permissions you want to make available to a consumer.',
+    'Create a <a href=":url">role</a> for every logical group of permissions you want to make available to a consumer. Scopes will be granted to access tokens according to the following rules:'
+    . '<ul>'
+    . '<li>If no scopes (roles) are explicitly requested, all roles assigned to the user and the consumer will be included.</li>'
+    . '<li>If scopes (roles) are explicitly requested, any roles not assigned to the user will be excluded. All roles assigned to the consumer will be included.</li>'
+    . '</ul>',
     [':url' => Url::fromRoute('entity.user_role.collection')->toString()]
   );
   $form['roles']['widget']['#description'] .= '<br>' . $recommendation_text;
