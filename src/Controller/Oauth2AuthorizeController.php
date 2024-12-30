@@ -123,9 +123,16 @@ class Oauth2AuthorizeController extends ControllerBase {
    * @return mixed
    *   The response.
    *
-   * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
+   * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException|\Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
    */
   public function authorize(Request $request) {
+    $response_type = $request->get('response_type');
+    if (!$response_type
+        || !preg_match('/[A-Za-z0-9_]/', $response_type)) {
+      return OAuthServerException::invalidRequest('response_type')
+        ->generateHttpResponse(new Response());
+    }
+
     $client_id = $request->get('client_id');
     $server_request = $this->messageFactory->createRequest($request);
     if (empty($client_id)) {
