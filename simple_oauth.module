@@ -18,6 +18,36 @@ use Drupal\user\RoleInterface;
 use Drupal\Core\Link;
 
 /**
+ * Implements hook_help().
+ */
+function simple_oauth_help($route_name, RouteMatchInterface $route_match) {
+  switch ($route_name) {
+    // Main help page for the module.
+    case 'help.page.simple_oauth':
+      $output = '<p>' . t('The Simple OAuth (OAuth2) & OpenID Connect module provides an OAuth2 and OpenID Connect authentication and authorization framework for Drupal websites.') . '</p>';
+      $output .= '<p>' . t('OAuth2 is a protocol that enables users to grant access to their data on third-party websites without sharing their login credentials. OpenID Connect is an extension to OAuth2 that provides authentication features.') . '</p>';
+      $output .= '<p>' . t('For more information on how to use the module and configure OAuth2 and OpenID Connect providers, please consult the documentation.') . '</p>';
+      return $output;
+
+    // Help page for configuring OAuth2 providers.
+    case 'help.page.simple_oauth.providers':
+      $output = '<p>' . t('To configure OAuth2 providers, navigate to the "OAuth2 providers" page under the "Simple OAuth" configuration menu.') . '</p>';
+      $output .= '<p>' . t('On this page, you can add, edit, and delete OAuth2 providers. For each provider, you will need to provide the appropriate configuration settings, such as the client ID, client secret, and authorization endpoint URL.') . '</p>';
+      return $output;
+
+    // Help page for configuring OpenID Connect providers.
+    case 'help.page.simple_oauth.openid_connect_providers':
+      $output = '<p>' . t('To configure OpenID Connect providers, navigate to the "OpenID Connect providers" page under the "Simple OAuth" configuration menu.') . '</p>';
+      $output .= '<p>' . t('On this page, you can add, edit, and delete OpenID Connect providers. For each provider, you will need to provide the appropriate configuration settings, such as the client ID, client secret, and authorization endpoint URL.') . '</p>';
+      return $output;
+
+    // Default case: no help available.
+    default:
+      return t('No help available.');
+  }
+}
+
+/**
  * Implements hook_cron().
  */
 function simple_oauth_cron() {
