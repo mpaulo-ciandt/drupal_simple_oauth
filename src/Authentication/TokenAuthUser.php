@@ -942,4 +942,18 @@ class TokenAuthUser implements TokenAuthUserInterface {
     return $this->subject->isSyncing();
   }
 
+  /**
+   * {@inheritdoc}
+   */
+  public function setLanguageAware($flag = TRUE) {
+    return $this->subject->setLanguageAware($flag = TRUE);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function isLanguageAware() {
+    return $this->subject->isLanguageAware();
+  }
+
 }
