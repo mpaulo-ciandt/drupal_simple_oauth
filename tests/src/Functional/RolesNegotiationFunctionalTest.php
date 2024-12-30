@@ -281,6 +281,87 @@ class RolesNegotiationFunctionalTest extends BrowserTestBase {
   }
 
   /**
+   * Test refresh token.
+   */
+  public function testRefreshToken(): void {
+    // Create a consumer.
+    $client = Consumer::create([
+      'owner_id' => 1,
+      'client_id' => $this->randomString(),
+      'label' => $this->randomMachineName(),
+      'secret' => $this->clientSecret,
+      'confidential' => TRUE,
+    ]);
+    $client->save();
+
+    // Create a user.
+    $extra_role = $this->drupalCreateRole([], 'extra_role');
+    $user = $this->drupalCreateUser(values: ['roles' => ['target_id' => $extra_role]]);
+
+    // Request an access token with the extra role.
+    $scopes = ['authenticated', $extra_role];
+    $valid_payload = [
+      'grant_type' => 'password',
+      'client_id' => $client->getClientId(),
+      'client_secret' => $this->clientSecret,
+      'username' => $user->getAccountName(),
+      'password' => $user->pass_raw,
+      'scope' => implode(' ', $scopes),
+    ];
+    $token_response = $this->post($this->url, $valid_payload);
+    $parsed_token_response = Json::decode((string) $token_response->getBody());
+
+    // Check that the token has the correct scopes.
+    $response = $this->get(
+      $this->tokenTestUrl,
+      [
+        'query' => ['_format' => 'json'],
+        'headers' => [
+          'Authorization' => 'Bearer ' . $parsed_token_response['access_token'],
+        ],
+      ]
+    );
+    $parsed_response = Json::decode((string) $response->getBody());
+    $this->assertEquals($scopes, $parsed_response['roles']);
+
+    // Remove the role from the user and check that the token is revoked.
+    $user->removeRole($extra_role)->save();
+    $response = $this->get(
+      $this->tokenTestUrl,
+      [
+        'query' => ['_format' => 'json'],
+        'headers' => [
+          'Authorization' => 'Bearer ' . $parsed_token_response['access_token'],
+        ],
+      ]
+    );
+    $this->assertEquals(401, $response->getStatusCode());
+
+    // Request a new access token using the refresh token.
+    $valid_payload = [
+      'grant_type' => 'refresh_token',
+      'client_id' => $client->getClientId(),
+      'client_secret' => $this->clientSecret,
+      'refresh_token' => $parsed_token_response['refresh_token'],
+    ];
+    $token_response = $this->post($this->url, $valid_payload);
+    $parsed_token_response = Json::decode((string) $token_response->getBody());
+
+    // Check that the new access token doesn't have the extra role.
+    $response = $this->get(
+      $this->tokenTestUrl,
+      [
+        'query' => ['_format' => 'json'],
+        'headers' => [
+          'Authorization' => 'Bearer ' . $parsed_token_response['access_token'],
+        ],
+      ]
+    );
+    $parsed_response = Json::decode((string) $response->getBody());
+    $this->assertNotContains($extra_role, $parsed_response['roles']);
+  }
+
+  /**
    * Return an access token.
    *
    * @param array $scopes
