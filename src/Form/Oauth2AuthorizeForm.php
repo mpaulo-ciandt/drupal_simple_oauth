@@ -92,7 +92,7 @@ class Oauth2AuthorizeForm extends FormBase {
       '#type' => 'container',
     ];
 
-    $cacheablity_metadata = new CacheableMetadata();
+    $cacheability_metadata = new CacheableMetadata();
 
     $form['scopes'] = [
       '#title' => $this->t("You are allowing '%client' to:", ['%client' => $client->label()]),
@@ -104,11 +104,11 @@ class Oauth2AuthorizeForm extends FormBase {
 
     /** @var \Drupal\simple_oauth\Entities\ScopeEntityInterface $scope */
     foreach ($auth_request->getScopes() as $scope) {
-      $cacheablity_metadata->addCacheableDependency($scope);
+      $cacheability_metadata->addCacheableDependency($scope);
       $form['scopes']['#items'][$scope->getIdentifier()] = $scope->getDescription($grant_type);
     }
 
-    $cacheablity_metadata->applyTo($form['scopes']);
+    $cacheability_metadata->applyTo($form['scopes']);
 
     $form['redirect_uri'] = [
       '#type' => 'hidden',
