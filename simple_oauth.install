@@ -432,3 +432,16 @@ function simple_oauth_update_8607() {
     $config->save(TRUE);
   }
 }
+
+/**
+ * Set default value for the new invalidate tokens setting.
+ */
+function simple_oauth_update_10001() {
+  \Drupal::configFactory()
+    ->getEditable('simple_oauth.settings')
+    ->set('invalidate_tokens', [
+      'user_update',
+      'consumer_update',
+    ])
+    ->save();
+}

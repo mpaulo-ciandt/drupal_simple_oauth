@@ -117,6 +117,13 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
       '#required' => TRUE,
       '#config_target' => 'simple_oauth.settings:token_cron_batch_size',
     ];
+    $form['invalidate_tokens'] = [
+      '#type' => 'checkboxes',
+      '#title' => $this->t('Invalidate tokens'),
+      '#description' => $this->t('Selecting specific actions will invalidate the associated tokens on this event.'),
+      '#config_target' => 'simple_oauth.settings:invalidate_tokens',
+      '#options' => $this->getInvalidateTokensOptions(),
+    ];
     $form['public_key'] = [
       '#type' => 'textfield',
       '#title' => $this->t('Public Key'),
@@ -230,6 +237,22 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
     $result = $query->execute();
 
     return !empty($result);
+  }
+
+  /**
+   * Get the invalidate tokens options.
+   *
+   * @return array
+   *   Returns the options.
+   */
+  protected function getInvalidateTokensOptions(): array {
+    return [
+      'user_update' => $this->t('User update'),
+      'user_password_change' => $this->t('User password change'),
+      'user_blocked' => $this->t('User blocked'),
+      'user_roles_change' => $this->t('User roles change'),
+      'consumer_update' => $this->t('Consumer update'),
+    ];
   }
 
 }
