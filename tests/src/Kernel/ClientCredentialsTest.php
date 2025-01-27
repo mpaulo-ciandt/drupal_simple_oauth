@@ -3,6 +3,7 @@
 namespace Drupal\Tests\simple_oauth\Kernel;
 
 use Drupal\Component\Serialization\Json;
+use Drupal\TestTools\Random;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -151,12 +152,12 @@ class ClientCredentialsTest extends AuthorizedRequestBase {
   /**
    * Data provider for ::testPublicClientCredentialsGrant.
    */
-  public function publicClientCredentialsGrantProvider(): array {
+  public static function publicClientCredentialsGrantProvider(): array {
     return [
       // Non-confidential always fails regardless of configured secret.
       'non_confidential_random_secret' => [
         FALSE,
-        $this->randomString(),
+        Random::string(),
         'invalid_client',
         401,
       ],
