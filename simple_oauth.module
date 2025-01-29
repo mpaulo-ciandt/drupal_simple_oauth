@@ -25,12 +25,12 @@ function simple_oauth_cron() {
   $collector = \Drupal::service('simple_oauth.expired_collector');
   $config = \Drupal::config('simple_oauth.settings');
   $logger = \Drupal::logger('simple_oauth');
-  $token_cron_batch_size = $config->get('token_cron_batch_size');
+  $token_cron_batch_size = $config->get('token_cron_batch_size') ?? 0;
   // Deleting one batch of expired tokens.
   if (!empty($expired_tokens = $collector->collect($token_cron_batch_size))) {
     $collector->deleteMultipleTokens($expired_tokens);
-    $logger->notice('Deleted @limit expired tokens in cron.', [
-      '@limit' => $token_cron_batch_size,
+    $logger->notice('Deleted @count expired tokens in cron.', [
+      '@count' => count($expired_tokens),
     ]);
   }
 }

@@ -113,7 +113,8 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
     $form['token_cron_batch_size'] = [
       '#type' => 'number',
       '#title' => $this->t('Token batch size.'),
-      '#description' => $this->t('The number of expired token to delete per batch during cron cron.'),
+      '#description' => $this->t('The number of expired token to delete per batch during cron. Use 0 for no limit.'),
+      '#required' => TRUE,
       '#config_target' => 'simple_oauth.settings:token_cron_batch_size',
     ];
     $form['public_key'] = [
