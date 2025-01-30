@@ -38,7 +38,7 @@ class TokenExpiryTriggerHandler implements TokenExpiryTriggerHandlerInterface {
    * {@inheritdoc}
    */
   public function handleCron(): void {
-    $token_cron_batch_size = $this->configFactory->get('simple_oauth.settings')->get('token_cron_batch_size');
+    $token_cron_batch_size = $this->configFactory->get('simple_oauth.settings')->get('token_cron_batch_size') ?? 0;
     // Deleting one batch of expired tokens.
     if (!empty($expired_tokens = $this->collector->collect($token_cron_batch_size))) {
       $this->collector->deleteMultipleTokens($expired_tokens);
