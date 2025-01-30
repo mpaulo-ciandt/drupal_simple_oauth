@@ -172,6 +172,11 @@ function simple_oauth_update_8602() {
  * Install/update/delete BaseFields for the consumer entity.
  */
 function simple_oauth_update_8603() {
+  // This update requires the options module to be installed.
+  if (!\Drupal::moduleHandler()->moduleExists('options')) {
+    \Drupal::service('module_installer')->install(['options']);
+  }
+
   $entity_definition_update_manager = \Drupal::entityDefinitionUpdateManager();
   $entity_type_id = 'consumer';
   $provider = 'simple_oauth';
