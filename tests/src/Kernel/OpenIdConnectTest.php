@@ -3,10 +3,17 @@
 namespace Drupal\Tests\simple_oauth\Kernel;
 
 use Drupal\Component\Serialization\Json;
+use Drupal\Core\Language\LanguageInterface;
 use Drupal\Core\Url;
+use Drupal\language\Entity\ConfigurableLanguage;
+use Drupal\language\Plugin\LanguageNegotiation\LanguageNegotiationUrl;
 use Drupal\user\Entity\Role;
 use Drupal\user\RoleInterface;
 use GuzzleHttp\Psr7\Query;
+use Lcobucci\JWT\Encoding\JoseEncoder;
+use Lcobucci\JWT\Token\Parser;
+use Lcobucci\JWT\Token\RegisteredClaims;
+use Lcobucci\JWT\UnencryptedToken;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -19,11 +26,29 @@ class OpenIdConnectTest extends AuthorizedRequestBase {
   /**
    * {@inheritDoc}
    */
+  protected static $modules = ['language'];
+
+  /**
+   * {@inheritDoc}
+   */
   protected function setUp(): void {
     parent::setUp();
 
     $this->scope = 'openid';
-    $_SERVER['HTTP_HOST'] = 'https://localhost';
+    $_SERVER['HTTP_HOST'] = 'localhost';
+
+    $this->installConfig(['language']);
+    $this->installEntitySchema('configurable_language');
+
+    ConfigurableLanguage::createFromLangcode('fr')->save();
+    $this->config('language.negotiation')->set('url.prefixes', ['en' => 'en', 'fr' => 'fr'])->save();
+    $this->config('language.types')->set('negotiation.language_interface.enabled', [
+      LanguageNegotiationUrl::METHOD_ID => 1,
+    ])->save();
+    \Drupal::service('kernel')->rebuildContainer();
+
+    $language_none = \Drupal::languageManager()->getLanguage(LanguageInterface::LANGCODE_NOT_APPLICABLE);
+    $this->url->setOption('language', $language_none);
   }
 
   /**
@@ -38,7 +63,8 @@ class OpenIdConnectTest extends AuthorizedRequestBase {
     $current_user = $this->container->get('current_user');
     $current_user->setAccount($this->user);
 
-    $authorize_url = Url::fromRoute('oauth2_token.authorize')->toString();
+    $language_none = \Drupal::languageManager()->getLanguage(LanguageInterface::LANGCODE_NOT_APPLICABLE);
+    $authorize_url = Url::fromRoute('oauth2_token.authorize')->setOption('language', $language_none)->toString();
 
     $parameters = [
       'response_type' => 'code',
@@ -65,7 +91,12 @@ class OpenIdConnectTest extends AuthorizedRequestBase {
     $parsed_response = $this->assertValidTokenResponse($response, TRUE);
     $access_token = $parsed_response['access_token'];
 
-    $user_info_url = Url::fromRoute('simple_oauth.userinfo')->toString();
+    $parser = new Parser(new JoseEncoder());
+    $token = $parser->parse($parsed_response['id_token']);
+    assert($token instanceof UnencryptedToken);
+    $this->assertEquals('https://localhost/', $token->claims()->get(RegisteredClaims::ISSUER));
+
+    $user_info_url = Url::fromRoute('simple_oauth.userinfo')->setOption('language', $language_none)->toString();
     $parameters = [
       'response_type' => 'code',
       'client_id' => $this->client->getClientId(),

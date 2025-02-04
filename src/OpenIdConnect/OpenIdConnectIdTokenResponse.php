@@ -2,14 +2,18 @@
 
 namespace Drupal\simple_oauth\OpenIdConnect;
 
+use Drupal\Core\Language\LanguageInterface;
+use Drupal\Core\Language\LanguageManagerInterface;
 use Drupal\Core\Url;
 use Lcobucci\JWT\Signer\Key\InMemory;
 use Lcobucci\JWT\Signer\Rsa\Sha256;
 use Lcobucci\JWT\Token\RegisteredClaims;
 use League\OAuth2\Server\Entities\AccessTokenEntityInterface;
 use League\OAuth2\Server\Entities\UserEntityInterface;
+use OpenIDConnectServer\ClaimExtractor;
 use OpenIDConnectServer\Entities\ClaimSetInterface;
 use OpenIDConnectServer\IdTokenResponse;
+use OpenIDConnectServer\Repositories\IdentityProviderInterface;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
 
@@ -20,13 +24,18 @@ class OpenIdConnectIdTokenResponse extends IdTokenResponse implements LoggerAwar
 
   use LoggerAwareTrait;
 
+  public function __construct(IdentityProviderInterface $identityProvider, ClaimExtractor $claimExtractor, protected LanguageManagerInterface $languageManager, ?string $keyIdentifier = NULL) {
+    parent::__construct($identityProvider, $claimExtractor, $keyIdentifier);
+  }
+
   /**
    * {@inheritdoc}
    */
   protected function getBuilder(AccessTokenEntityInterface $accessToken, UserEntityInterface $userEntity) {
     $builder = parent::getBuilder($accessToken, $userEntity);
 
-    return $builder->issuedBy(Url::fromUri('internal:/')->setAbsolute()->toString());
+    $language_none = $this->languageManager->getLanguage(LanguageInterface::LANGCODE_NOT_APPLICABLE);
+    return $builder->issuedBy(Url::fromUri('internal:/', ['language' => $language_none, 'https' => TRUE])->setAbsolute()->toString());
   }
 
   /**

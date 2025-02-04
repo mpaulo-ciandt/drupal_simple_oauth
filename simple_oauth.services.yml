@@ -83,6 +83,7 @@ services:
     arguments:
       - '@Drupal\simple_oauth\OpenIdConnect\UserIdentityProvider'
       - '@OpenIDConnectServer\ClaimExtractor'
+      - '@language_manager'
   simple_oauth.oauth2_scope.provider.factory:
     class: Drupal\simple_oauth\Oauth2ScopeProviderFactory
     arguments: [ '@config.factory', '@plugin.manager.scope_provider', '@entity_type.manager' ]
