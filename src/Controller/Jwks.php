@@ -46,9 +46,6 @@ class Jwks implements ContainerInjectionInterface {
    *   The response.
    */
   public function handle() {
-    if (!$this->user instanceof TokenAuthUser) {
-      throw new AccessDeniedHttpException('This route is only available for authenticated requests using OAuth2.');
-    }
     if ($this->config->get('disable_openid_connect')) {
       throw new NotFoundHttpException('Not Found');
     }

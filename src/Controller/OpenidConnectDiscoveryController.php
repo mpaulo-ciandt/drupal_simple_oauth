@@ -3,6 +3,7 @@
 namespace Drupal\simple_oauth\Controller;
 
 use Drupal\Core\Controller\ControllerBase;
+use Drupal\Core\Language\LanguageInterface;
 use Drupal\Core\Url;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -50,8 +51,9 @@ class OpenidConnectDiscoveryController extends ControllerBase {
    *   A json response object.
    */
   public function configuration(): JsonResponse {
+    $language_none = $this->languageManager->getLanguage(LanguageInterface::LANGCODE_NOT_APPLICABLE);
     $data = [
-      'issuer' => trim(Url::fromUri('internal:/')->setAbsolute()->toString(), '/'),
+      'issuer' => trim(Url::fromUri('internal:/', ['language' => $language_none, 'https' => TRUE])->setAbsolute()->toString(), '/'),
       'authorization_endpoint' => Url::fromRoute('oauth2_token.authorize')->setAbsolute()->toString(),
       'token_endpoint' => Url::fromRoute('oauth2_token.token')->setAbsolute()->toString(),
       'userinfo_endpoint' => Url::fromRoute('simple_oauth.userinfo')->setAbsolute()->toString(),
