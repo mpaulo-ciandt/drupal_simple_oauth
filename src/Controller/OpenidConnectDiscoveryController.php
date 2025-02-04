@@ -51,7 +51,7 @@ class OpenidConnectDiscoveryController extends ControllerBase {
    *   A json response object.
    */
   public function configuration(): JsonResponse {
-    $language_none = $this->languageManager->getLanguage(LanguageInterface::LANGCODE_NOT_APPLICABLE);
+    $language_none = $this->languageManager()->getLanguage(LanguageInterface::LANGCODE_NOT_APPLICABLE);
     $data = [
       'issuer' => trim(Url::fromUri('internal:/', ['language' => $language_none, 'https' => TRUE])->setAbsolute()->toString(), '/'),
       'authorization_endpoint' => Url::fromRoute('oauth2_token.authorize')->setAbsolute()->toString(),
