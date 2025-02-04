@@ -18,7 +18,7 @@ interface Oauth2ScopeManagerInterface extends PluginManagerInterface {
    * @return array
    *   Returns array of all plugin instances.
    */
-  public function getInstances(array $ids = NULL): array;
+  public function getInstances(?array $ids = NULL): array;
 
   /**
    * Get the children by parent scope id.

@@ -77,8 +77,10 @@ class Oauth2ScopePluginManagerTest extends KernelTestBase {
           ],
         ],
         'parent' => 'static_scope',
-        'granularity' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
-        'permission' => 'debug simple_oauth tokens',
+        'granularity_id' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
+        'granularity_configuration' => [
+          'permission' => 'debug simple_oauth tokens',
+        ],
         'class' => 'Drupal\\simple_oauth\\Plugin\\Oauth2Scope',
       ],
       'static_scope:child:child' => [
@@ -96,8 +98,10 @@ class Oauth2ScopePluginManagerTest extends KernelTestBase {
           ],
         ],
         'parent' => 'static_scope:child',
-        'granularity' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
-        'permission' => 'access content',
+        'granularity_id' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
+        'granularity_configuration' => [
+          'permission' => 'access content',
+        ],
         'class' => 'Drupal\\simple_oauth\\Plugin\\Oauth2Scope',
       ],
       'static_scope:role' => [
@@ -110,8 +114,10 @@ class Oauth2ScopePluginManagerTest extends KernelTestBase {
             'description' => 'Test authorization_code description',
           ],
         ],
-        'granularity' => Oauth2ScopeInterface::GRANULARITY_ROLE,
-        'role' => AccountInterface::AUTHENTICATED_ROLE,
+        'granularity_id' => Oauth2ScopeInterface::GRANULARITY_ROLE,
+        'granularity_configuration' => [
+          'role' => AccountInterface::AUTHENTICATED_ROLE,
+        ],
         'class' => 'Drupal\\simple_oauth\\Plugin\\Oauth2Scope',
       ],
       'static_scope:role:child' => [
@@ -124,8 +130,10 @@ class Oauth2ScopePluginManagerTest extends KernelTestBase {
             'description' => 'Test authorization_code description',
           ],
         ],
-        'granularity' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
-        'permission' => 'debug simple_oauth tokens',
+        'granularity_id' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
+        'granularity_configuration' => [
+          'permission' => 'debug simple_oauth tokens',
+        ],
         'class' => 'Drupal\\simple_oauth\\Plugin\\Oauth2Scope',
       ],
     ];

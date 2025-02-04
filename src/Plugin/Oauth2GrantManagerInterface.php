@@ -18,6 +18,6 @@ interface Oauth2GrantManagerInterface extends PluginManagerInterface {
    * @return \Drupal\simple_oauth\Plugin\Oauth2GrantInterface[]
    *   Returns array of all plugin instances.
    */
-  public function getInstances(array $ids = NULL): array;
+  public function getInstances(?array $ids = NULL): array;
 
 }

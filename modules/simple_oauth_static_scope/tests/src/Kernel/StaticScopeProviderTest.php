@@ -2,8 +2,8 @@
 
 namespace Drupal\Tests\simple_oauth_static_scope\Kernel;
 
-use Drupal\simple_oauth_static_scope\Plugin\Oauth2Scope;
 use Drupal\Tests\simple_oauth\Kernel\Oauth2ScopeProviderTestBase;
+use Drupal\simple_oauth_static_scope\Plugin\Oauth2Scope;
 
 /**
  * Tests Static OAuth2 Scope provider.

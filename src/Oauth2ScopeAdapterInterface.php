@@ -27,7 +27,7 @@ interface Oauth2ScopeAdapterInterface {
    * @return \Drupal\simple_oauth\Oauth2ScopeInterface[]
    *   An array of scope objects indexed by their ids.
    */
-  public function loadMultiple(array $ids = NULL): array;
+  public function loadMultiple(?array $ids = NULL): array;
 
   /**
    * Load scope by name.

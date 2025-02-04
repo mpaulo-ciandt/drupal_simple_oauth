@@ -5,11 +5,12 @@ namespace Drupal\Tests\simple_oauth\Unit\Authentication\Provider;
 use Drupal\Core\Authentication\AuthenticationProviderInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\PageCache\RequestPolicyInterface;
+use Drupal\TestTools\Random;
+use Drupal\Tests\UnitTestCase;
 use Drupal\simple_oauth\Authentication\Provider\SimpleOauthAuthenticationProvider;
 use Drupal\simple_oauth\PageCache\DisallowSimpleOauthRequests;
 use Drupal\simple_oauth\PageCache\SimpleOauthRequestPolicyInterface;
 use Drupal\simple_oauth\Server\ResourceServerFactoryInterface;
-use Drupal\Tests\UnitTestCase;
 use Prophecy\PhpUnit\ProphecyTrait;
 use Symfony\Bridge\PsrHttpMessage\HttpFoundationFactoryInterface;
 use Symfony\Bridge\PsrHttpMessage\HttpMessageFactoryInterface;
@@ -52,7 +53,7 @@ class SimpleOauthAuthenticationTest extends UnitTestCase {
       $entity_type_manager->reveal(),
       $this->oauthPageCacheRequestPolicy,
       $http_message_factory->reveal(),
-      $http_foundation_factory->reveal()
+      $http_foundation_factory->reveal(),
     );
   }
 
@@ -78,8 +79,8 @@ class SimpleOauthAuthenticationTest extends UnitTestCase {
   /**
    * Data provider for ::testHasTokenValue.
    */
-  public function hasTokenValueProvider(): array {
-    $token = $this->getRandomGenerator()->name();
+  public static function hasTokenValueProvider(): array {
+    $token = Random::string();
     $data = [];
 
     // 1. Authentication header.

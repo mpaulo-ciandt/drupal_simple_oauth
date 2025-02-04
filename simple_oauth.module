@@ -5,16 +5,16 @@
  * Contains simple_oauth.module.
  */
 
+use Drupal\Component\Utility\UrlHelper;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Entity\EntityTypeInterface;
 use Drupal\Core\Field\BaseFieldDefinition;
 use Drupal\Core\Field\FieldStorageDefinitionInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Session\AccountInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Core\Url;
 use Drupal\consumers\Entity\ConsumerInterface;
-use Drupal\Core\StringTranslation\TranslatableMarkup;
-use Drupal\Component\Utility\UrlHelper;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 
 /**
@@ -25,12 +25,12 @@ function simple_oauth_cron() {
   $collector = \Drupal::service('simple_oauth.expired_collector');
   $config = \Drupal::config('simple_oauth.settings');
   $logger = \Drupal::logger('simple_oauth');
-  $token_cron_batch_size = $config->get('token_cron_batch_size');
+  $token_cron_batch_size = $config->get('token_cron_batch_size') ?? 0;
   // Deleting one batch of expired tokens.
   if (!empty($expired_tokens = $collector->collect($token_cron_batch_size))) {
     $collector->deleteMultipleTokens($expired_tokens);
-    $logger->notice('Deleted @limit expired tokens in cron.', [
-      '@limit' => $token_cron_batch_size,
+    $logger->notice('Deleted @count expired tokens in cron.', [
+      '@count' => count($expired_tokens),
     ]);
   }
 }
@@ -122,8 +122,7 @@ function simple_oauth_entity_base_field_info(EntityTypeInterface $entity_type) {
       ])
       ->setDisplayConfigurable('view', TRUE)
       ->setTranslatable(TRUE)
-      ->setRequired(TRUE)
-      // todo: Cardinality should be set to: 10, while having the "Add another item" functionality.
+      // @todo Cardinality should be set to: 10, while having the "Add another item" functionality.
       ->setCardinality(FieldStorageDefinitionInterface::CARDINALITY_UNLIMITED)
       // URIs are not length limited by RFC 2616, but we can only store 255
       // characters in our entity DB schema.
@@ -233,8 +232,10 @@ function simple_oauth_entity_base_field_info(EntityTypeInterface $entity_type) {
 function simple_oauth_form_consumer_form_alter(array &$form, FormStateInterface $form_state, $form_id) {
   // Add a custom submit behavior.
   $form['#entity_builders'][] = 'simple_oauth_form_consumer_form_submit';
+  // Add custom validation.
+  $form['#validate'][] = 'simple_oauth_form_consumer_form_validate';
 
-  // @todo: Implement vertical tabs when this fix lands in core: https://www.drupal.org/project/drupal/issues/1148950.
+  // @todo Implement vertical tabs when this fix lands in core: https://www.drupal.org/project/drupal/issues/1148950.
   $form['authorization_code'] = [
     '#type' => 'details',
     '#title' => t('Authorization Code settings'),
@@ -250,6 +251,16 @@ function simple_oauth_form_consumer_form_alter(array &$form, FormStateInterface 
     'automatic_authorization' => $form['automatic_authorization'],
     'remember_approval' => $form['remember_approval'],
     'pkce' => $form['pkce'],
+    'redirect' => $form['redirect'],
+  ];
+
+  // Redirect URIs are required when authorization code grant type is active.
+  $form['authorization_code']['redirect']['widget'][0]['value']['#states'] = [
+    'required' => [
+      ':input[name="grant_types[authorization_code]"]' => [
+        'checked' => TRUE,
+      ],
+    ],
   ];
 
   // User is required when client credentials grant type is active.
@@ -309,6 +320,7 @@ function simple_oauth_form_consumer_form_alter(array &$form, FormStateInterface 
     $form['remember_approval'],
     $form['refresh_token_expiration'],
     $form['pkce'],
+    $form['redirect'],
   );
 
   $description = t(
@@ -319,6 +331,27 @@ function simple_oauth_form_consumer_form_alter(array &$form, FormStateInterface 
     '#title' => t('New Secret'),
     '#description' => $description,
   ];
+}
+
+/**
+ * Extra validation handler.
+ *
+ * @param array $form
+ *   The form.
+ * @param \Drupal\Core\Form\FormStateInterface $form_state
+ *   The state.
+ */
+function simple_oauth_form_consumer_form_validate(array &$form, FormStateInterface $form_state) {
+  $grant_types = array_map(
+    fn (array $value) => $value['value'],
+    $form_state->getValue('grant_types'),
+  );
+  $redirect_uri = $form_state->getValue(['redirect', 0, 'value']);
+
+  if (in_array('authorization_code', $grant_types, TRUE) && !$redirect_uri) {
+    $element = $form['authorization_code']['redirect']['widget'];
+    $form_state->setError($element, new TranslatableMarkup('@name field is required.', ['@name' => $element['#title']]));
+  }
 }
 
 /**
@@ -364,7 +397,7 @@ function simple_oauth_user_form_submit(array &$form, FormStateInterface $form_st
   $user = $form_state->getFormObject()->getEntity();
   $current_user = \Drupal::currentUser();
 
-  // Only when the user is editing his own account on password reset,
+  // Only when the user is editing its own account on password reset,
   // we redirect the user if there is an active authorization in progress.
   if ($current_user->id() === $user->id() && $form_state->get('user_pass_reset')) {
     $temp_store = \Drupal::service('tempstore.shared');

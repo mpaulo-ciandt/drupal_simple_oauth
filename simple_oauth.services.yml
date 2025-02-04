@@ -11,6 +11,11 @@ parameters:
     - updated_at
     - zoneinfo
 services:
+  _defaults:
+    autoconfigure: true
+  logger.channel.simple_oauth:
+    parent: logger.channel_base
+    arguments: [ 'simple_oauth' ]
   simple_oauth.authentication.simple_oauth:
     class: Drupal\simple_oauth\Authentication\Provider\SimpleOauthAuthenticationProvider
     arguments:
@@ -26,6 +31,11 @@ services:
     public: false
     tags:
       - { name: page_cache_request_policy }
+  Drupal\simple_oauth\EventSubscriber\ExceptionLoggingSubscriber:
+    decorates: 'exception.logger'
+    arguments:
+      - '@Drupal\simple_oauth\EventSubscriber\ExceptionLoggingSubscriber.inner'
+      - '@logger.channel.simple_oauth'
 
   simple_oauth.normalizer.oauth2_token:
     class: Drupal\simple_oauth\Normalizer\TokenEntityNormalizer
@@ -61,7 +71,7 @@ services:
     arguments: [ '@entity_type.manager', '@simple_oauth.oauth2_scope.provider' ]
   simple_oauth.repositories.access_token:
     class: Drupal\simple_oauth\Repositories\AccessTokenRepository
-    arguments: [ '@entity_type.manager', '@serializer' ]
+    arguments: [ '@entity_type.manager', '@serializer', '@class_resolver' ]
   simple_oauth.repositories.refresh_token:
     class: Drupal\simple_oauth\Repositories\RefreshTokenRepository
     arguments: [ '@entity_type.manager', '@serializer' ]
@@ -69,18 +79,22 @@ services:
     class: Drupal\simple_oauth\Repositories\AuthCodeRepository
     arguments: [ '@entity_type.manager', '@serializer' ]
   simple_oauth.server.response_type:
-    class: \OpenIDConnectServer\IdTokenResponse
+    class: Drupal\simple_oauth\OpenIdConnect\OpenIdConnectIdTokenResponse
     arguments:
       - '@Drupal\simple_oauth\OpenIdConnect\UserIdentityProvider'
       - '@OpenIDConnectServer\ClaimExtractor'
+      - '@language_manager'
   simple_oauth.oauth2_scope.provider.factory:
     class: Drupal\simple_oauth\Oauth2ScopeProviderFactory
-    arguments: [ '@config.factory', '@plugin.manager.scope_provider' ]
+    arguments: [ '@config.factory', '@plugin.manager.scope_provider', '@entity_type.manager' ]
   simple_oauth.oauth2_scope.provider:
     class: Drupal\simple_oauth\Oauth2ScopeProvider
     factory: [ '@simple_oauth.oauth2_scope.provider.factory', 'get' ]
   plugin.manager.scope_provider:
     class: Drupal\simple_oauth\Plugin\ScopeProviderManager
+    parent: default_plugin_manager
+  plugin.manager.scope_granularity:
+    class: Drupal\simple_oauth\Plugin\ScopeGranularityManager
     parent: default_plugin_manager
   plugin.manager.oauth2_grant.processor:
     class: Drupal\simple_oauth\Plugin\Oauth2GrantManager
@@ -105,7 +119,7 @@ services:
 
   # Services for OpenID Connect.
   Drupal\simple_oauth\OpenIdConnect\UserIdentityProvider:
-    arguments: [ '@entity_type.manager' ]
+    arguments: [ '@entity_type.manager', '@serializer' ]
   OpenIDConnectServer\Entities\ClaimSetEntity:
     arguments: [ '%simple_oauth.openid.scope%', '%simple_oauth.openid.claims%' ]
     private: true
