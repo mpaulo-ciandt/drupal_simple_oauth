@@ -97,6 +97,33 @@ class Role extends ScopeGranularityBase implements ScopeGranularityRoleInterface
   /**
    * {@inheritdoc}
    */
+  public function getPermissions(): array {
+    $role = $this->getConfiguration()['role'];
+
+    $lockedRoles = [
+      AccountInterface::AUTHENTICATED_ROLE,
+      AccountInterface::ANONYMOUS_ROLE,
+    ];
+    $rolesToCheck = !in_array($role, $lockedRoles)
+      ? [AccountInterface::AUTHENTICATED_ROLE, $role]
+      : [$role];
+
+    $role_storage = $this->entityTypeManager->getStorage('user_role');
+    assert($role_storage instanceof RoleStorageInterface);
+
+    $permissions = [];
+    foreach ($rolesToCheck as $roleToCheck) {
+      $role = $role_storage->load($roleToCheck);
+      assert($role instanceof RoleInterface);
+      $permissions = array_unique(array_merge($permissions, $role->getPermissions()));
+    }
+
+    return $permissions;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function buildConfigurationForm(array $form, FormStateInterface $form_state) {
     $form['role'] = [
       '#type' => 'select',

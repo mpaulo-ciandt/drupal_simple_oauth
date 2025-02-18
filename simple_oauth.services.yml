@@ -26,6 +26,8 @@ services:
       - '@psr7.http_foundation_factory'
       - '@path.validator'
       - '@router.route_provider'
+      - '@request_stack'
+      - '@permission_checker'
     tags:
       - { name: authentication_provider, provider_id: oauth2, global: TRUE, priority: 35 }
   simple_oauth.page_cache_request_policy.disallow_oauth2_token_requests:
@@ -38,7 +40,16 @@ services:
     arguments:
       - '@Drupal\simple_oauth\EventSubscriber\ExceptionLoggingSubscriber.inner'
       - '@logger.channel.simple_oauth'
-
+  cache_context.oauth2_scopes:
+    class: Drupal\simple_oauth\Oauth2ScopeCacheContext
+    arguments: [ '@current_user' ]
+    tags:
+      - { name: cache.context }
+  access_policy.simple_oauth:
+    class: Drupal\simple_oauth\Oauth2AccessPolicy
+    arguments: [ '@simple_oauth.oauth2_scope.provider' ]
+    tags:
+      - { name: access_policy }
   simple_oauth.normalizer.oauth2_token:
     class: Drupal\simple_oauth\Normalizer\TokenEntityNormalizer
     arguments: [ '@entity_type.manager' ]
