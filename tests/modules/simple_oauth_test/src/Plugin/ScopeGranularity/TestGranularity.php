@@ -62,7 +62,7 @@ class TestGranularity extends ScopeGranularityBase {
    * {@inheritdoc}
    */
   public function getPermissions(): array {
-
+    return [];
   }
 
   /**
