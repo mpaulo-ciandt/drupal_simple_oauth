@@ -66,11 +66,24 @@ class ScopeRepository implements ScopeRepositoryInterface {
     }
 
     $default_scopes = [];
+    $allowed_scopes = [];
     $client_drupal_entity = $clientEntity->getDrupalEntity();
     if (!$client_drupal_entity->get('scopes')->isEmpty()) {
-      $default_scopes = array_map(function (Oauth2ScopeInterface $scope) {
-        return $this->scopeFactory($scope);
-      }, $client_drupal_entity->get('scopes')->getScopes());
+      foreach ($client_drupal_entity->get('scopes')->getScopes() as $scope) {
+        $default_scope = $this->scopeFactory($scope);
+        $default_scopes[] = $default_scope;
+        $allowed_scopes[] = $default_scope->getIdentifier();
+      }
+
+      // Limit the scopes if default scopes are set on the consumer for the
+      // client credentials grant type.
+      if ($grantType === 'client_credentials') {
+        foreach ($scopes as $scope) {
+          if (!in_array($scope->getIdentifier(), $allowed_scopes)) {
+            throw OAuthServerException::invalidScope($scope->getIdentifier());
+          }
+        }
+      }
     }
 
     $finalized_scopes = !empty($scopes) ? $scopes : $default_scopes;

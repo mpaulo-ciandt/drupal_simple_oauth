@@ -113,6 +113,8 @@ class Oauth2Token extends ControllerBase {
     $server_request = $this->httpMessageFactory->createRequest($request);
     $server_response = new Response();
     $client_id = $request->get('client_id');
+    $grant_type = $request->get('grant_type');
+    $scopes = $request->get('scope');
 
     $lock_key = $this->createLockKey($request);
 
@@ -134,6 +136,16 @@ class Oauth2Token extends ControllerBase {
         throw OAuthServerException::invalidClient($server_request);
       }
       $client_drupal_entity = $client_entity->getDrupalEntity();
+
+      // Omitting scopes is not allowed when dealing with client_credentials
+      // and no default scopes are set.
+      if (
+        $grant_type === 'client_credentials' &&
+        empty($scopes) &&
+        $client_drupal_entity->get('scopes')->isEmpty()
+      ) {
+        throw OAuthServerException::invalidRequest('scope');
+      }
 
       // Respond to the incoming request and fill in the response.
       $server = $this->authorizationServerFactory->get($client_drupal_entity);

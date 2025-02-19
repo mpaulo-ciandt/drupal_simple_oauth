@@ -4,6 +4,9 @@ namespace Drupal\Tests\simple_oauth\Kernel;
 
 use Drupal\Component\Serialization\Json;
 use Drupal\TestTools\Random;
+use Drupal\Core\Session\AccountInterface;
+use Drupal\simple_oauth\Entity\Oauth2Scope;
+use Drupal\simple_oauth\Oauth2ScopeInterface;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -68,18 +71,23 @@ class ClientCredentialsTest extends AuthorizedRequestBase {
    */
   public static function missingClientCredentialsProvider(): array {
     return [
-      'grant_type' => [
+      [
         'grant_type',
         'unsupported_grant_type',
         400,
       ],
-      'client_id' => [
+      [
         'client_id',
         'invalid_request',
         400,
       ],
-      'client_secret' => [
+      [
         'client_secret',
+        'invalid_request',
+        400,
+      ],
+      [
+        'scope',
         'invalid_request',
         400,
       ],
@@ -99,6 +107,8 @@ class ClientCredentialsTest extends AuthorizedRequestBase {
       'scope' => $this->scope,
     ];
     unset($parameters[$key]);
+    $this->client->set('scopes', []);
+    $this->client->save();
     $request = Request::create($this->url->toString(), 'POST', $parameters);
     $response = $this->httpKernel->handle($request);
     $parsed_response = Json::decode((string) $response->getContent());
@@ -215,6 +225,49 @@ class ClientCredentialsTest extends AuthorizedRequestBase {
     $parsed_response = Json::decode((string) $response->getContent());
     $this->assertSame($code, $response->getStatusCode(), sprintf('Correct status code %d', $code));
     $this->assertSame($error, $parsed_response['error'], sprintf('Correct error code %s', $error));
+  }
+
+  /**
+   * Test the not allowed scopes set on the client.
+   */
+  public function testNotAllowedScopes(): void {
+    $not_allowed_scope = Oauth2Scope::create([
+      'name' => 'test:scope3',
+      'description' => 'Test scope 3 description',
+      'grant_types' => [
+        'client_credentials' => [
+          'status' => TRUE,
+          'description' => 'Test scope 3 description client_credentials',
+        ],
+      ],
+      'umbrella' => FALSE,
+      'granularity_id' => Oauth2ScopeInterface::GRANULARITY_ROLE,
+      'granularity_configuration' => [
+        'role' => AccountInterface::AUTHENTICATED_ROLE,
+      ],
+    ]);
+    $not_allowed_scope->save();
+
+    $parameters = [
+      'grant_type' => 'client_credentials',
+      'client_id' => $this->client->getClientId(),
+      'client_secret' => $this->clientSecret,
+      'scope' => $not_allowed_scope->getName(),
+    ];
+    $request = Request::create($this->url->toString(), 'POST', $parameters);
+    $response = $this->httpKernel->handle($request);
+    $parsed_response = Json::decode((string) $response->getContent());
+
+    $this->assertEquals(400, $response->getStatusCode());
+    $this->assertEquals('The requested scope is invalid, unknown, or malformed', $parsed_response['error_description']);
+
+    $parameters['scope'] = "{$this->scope} {$not_allowed_scope->getName()}";
+    $request = Request::create($this->url->toString(), 'POST', $parameters);
+    $response = $this->httpKernel->handle($request);
+    $parsed_response = Json::decode((string) $response->getContent());
+
+    $this->assertEquals(400, $response->getStatusCode());
+    $this->assertEquals('The requested scope is invalid, unknown, or malformed', $parsed_response['error_description']);
   }
 
 }
