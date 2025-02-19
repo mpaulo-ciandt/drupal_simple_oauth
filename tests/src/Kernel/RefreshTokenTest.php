@@ -126,8 +126,8 @@ class RefreshTokenTest extends AuthorizedRequestBase {
       ],
       'client_secret' => [
         'client_secret',
-        'invalid_client',
-        401,
+        'invalid_request',
+        400,
       ],
       'refresh_token' => [
         'refresh_token',

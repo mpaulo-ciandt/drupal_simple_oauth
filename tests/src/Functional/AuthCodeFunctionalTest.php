@@ -218,7 +218,7 @@ class AuthCodeFunctionalTest extends TokenBearerFunctionalTestBase {
 
     // 4. Send a request without a client secret.
     $response = $this->postGrantedCodeWithScopes($code, $this->scope, FALSE);
-    $this->assertEquals(401, $response->getStatusCode());
+    $this->assertEquals(400, $response->getStatusCode());
 
     // 5. Confidential clients still work when passing a secret.
     $response = $this->postGrantedCodeWithScopes($code, $this->scope);

@@ -80,8 +80,8 @@ class ClientCredentialsTest extends AuthorizedRequestBase {
       ],
       'client_secret' => [
         'client_secret',
-        'invalid_client',
-        401,
+        'invalid_request',
+        400,
       ],
     ];
   }
@@ -177,14 +177,14 @@ class ClientCredentialsTest extends AuthorizedRequestBase {
       'confidential_no_secret' => [
         TRUE,
         NULL,
-        'invalid_client',
-        401,
+        'invalid_request',
+        400,
       ],
       'confidential_empty_secret' => [
         TRUE,
         '',
-        'invalid_client',
-        401,
+        'invalid_request',
+        400,
       ],
     ];
   }
@@ -197,7 +197,6 @@ class ClientCredentialsTest extends AuthorizedRequestBase {
    * @dataProvider publicClientCredentialsGrantProvider
    */
   public function testPublicClientCredentialsGrant(bool $confidential, string|null $client_secret, string $error, int $code): void {
-
     // Configure the client for the test.
     $this->client
       ->set('confidential', $confidential)
