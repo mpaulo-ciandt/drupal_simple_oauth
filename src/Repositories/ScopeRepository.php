@@ -54,7 +54,7 @@ class ScopeRepository implements ScopeRepositoryInterface {
   /**
    * {@inheritdoc}
    */
-  public function finalizeScopes(array $scopes, string $grantType, ClientEntityInterface $clientEntity, string|null $userIdentifier = NULL, ?string $authCodeId = NULL): array {
+  public function finalizeScopes(array $scopes, $grantType, ClientEntityInterface $clientEntity, $userIdentifier = NULL, ?string $authCodeId = NULL): array {
     $default_user = NULL;
     if (!$clientEntity->getDrupalEntity()->get('user_id')->isEmpty()) {
       $default_user = $clientEntity->getDrupalEntity()->get('user_id')->entity;
