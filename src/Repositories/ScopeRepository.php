@@ -61,7 +61,7 @@ class ScopeRepository implements ScopeRepositoryInterface {
     }
 
     $user = $userIdentifier ? $this->entityTypeManager->getStorage('user')->load($userIdentifier) : $default_user;
-    if (!$user) {
+    if (!$user && $grantType !== 'refresh_token') {
       return [];
     }
 
