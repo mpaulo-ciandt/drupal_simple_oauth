@@ -68,7 +68,7 @@ services:
     arguments: [ '@entity_type.manager', '@password' ]
   simple_oauth.repositories.scope:
     class: Drupal\simple_oauth\Repositories\ScopeRepository
-    arguments: [ '@entity_type.manager', '@simple_oauth.oauth2_scope.provider' ]
+    arguments: [ '@entity_type.manager', '@module_handler', '@simple_oauth.oauth2_scope.provider' ]
   simple_oauth.repositories.access_token:
     class: Drupal\simple_oauth\Repositories\AccessTokenRepository
     arguments: [ '@entity_type.manager', '@serializer', '@class_resolver' ]

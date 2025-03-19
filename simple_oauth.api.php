@@ -5,14 +5,15 @@
  * Hooks specific to the Simple OAuth module.
  */
 
-use Drupal\simple_oauth\Entities\AccessTokenEntity;
-use Drupal\user\Entity\User;
-
 /**
  * @defgroup simple_oauth Simple Oauth: Hooks
  * @{
  */
 
+use Drupal\simple_oauth\Entities\AccessTokenEntity;
+use Drupal\simple_oauth\Entities\ScopeEntity;
+use Drupal\simple_oauth\Entity\Oauth2ScopeEntityInterface;
+use Drupal\user\Entity\User;
 use Drupal\user\UserInterface;
 
 /**
@@ -56,6 +57,38 @@ function hook_simple_oauth_oidc_claims_alter(array &$claim_values, array &$conte
   assert($account instanceof UserInterface);
   $value = $account->get('field_phone_number')->getValue();
   $claim_values['phone_number'] = $value[0]['value'] ?? NULL;
+}
+
+/**
+ * Allow altering the set of granted scopes.
+ *
+ * @param array $scopes
+ *   The scopes requested.
+ * @param array{grantType: string, clientEntity: \League\OAuth2\Server\Entities\ClientEntityInterface, user: \Drupal\user\UserInterface|null} $context
+ *   Additional information relevant to the request.
+ */
+function hook_simple_oauth_scopes_alter(array &$scopes, array $context): void {
+  if ($scopes !== []) {
+    return;
+  }
+  if (!$context['user'] instanceof UserInterface) {
+    return;
+  }
+
+  $scopeStorage = \Drupal::entityTypeManager()
+    ->getStorage('oauth2_scope');
+  $scopeIds = $scopeStorage->getQuery()
+    ->condition('granularity_id', 'role')
+    ->condition('granularity_configuration.role', $context['user']->getRoles(), 'IN')
+    ->accessCheck(FALSE)
+    ->execute();
+
+  // If no scopes (roles) are explicitly requested, include all roles assigned
+  // to the user.
+  $scopes = array_map(
+    fn (Oauth2ScopeEntityInterface $scope) => new ScopeEntity($scope),
+    $scopeStorage->loadMultiple($scopeIds),
+  );
 }
 
 /**
