@@ -247,6 +247,16 @@ class Oauth2ScopeForm extends EntityForm {
   public function validateForm(array &$form, FormStateInterface $form_state): void {
     parent::validateForm($form, $form_state);
 
+    $scope = $this->entity;
+    if (!$scope->isUmbrella()) {
+      $subform = &$form['parent_and_granularity']['granularity_configuration'];
+      $subform_state = SubformState::createForSubform($subform, $form, $form_state);
+      $granularity = $this->granularityManager->createInstance(
+        $form_state->getValue('granularity_id')
+      );
+      $granularity->validateConfigurationForm($subform, $subform_state);
+    }
+
     $grant_types = $form_state->getValue('grant_types');
     $enabled_grant_type = FALSE;
     foreach ($grant_types as $grant_type) {
@@ -264,6 +274,15 @@ class Oauth2ScopeForm extends EntityForm {
    * {@inheritdoc}
    */
   public function submitForm(array &$form, FormStateInterface $form_state): void {
+    if (!$this->entity->isUmbrella()) {
+      $subform = &$form['parent_and_granularity']['granularity_configuration'];
+      $subform_state = SubformState::createForSubform($subform, $form, $form_state);
+      $granularity = $this->granularityManager->createInstance(
+        $form_state->getValue('granularity_id')
+      );
+      $granularity->submitConfigurationForm($subform, $subform_state);
+    }
+
     parent::submitForm($form, $form_state);
     $this->messenger()->addMessage($this->t('The scope configuration has been saved.'));
     $form_state->setRedirect('entity.oauth2_scope.collection');
