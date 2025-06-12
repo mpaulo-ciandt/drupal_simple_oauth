@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\simple_oauth;
 
+use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Session\AccessPolicyBase;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\Session\CalculatedPermissionsItem;
@@ -15,7 +16,7 @@ use Drupal\simple_oauth\Authentication\TokenAuthUserInterface;
  */
 final class Oauth2AccessPolicy extends AccessPolicyBase {
 
-  public function __construct(protected Oauth2ScopeProviderInterface $scopeProvider) {}
+  public function __construct(protected Oauth2ScopeProviderInterface $scopeProvider, protected EntityTypeManagerInterface $entityTypeManager) {}
 
   /**
    * {@inheritdoc}
@@ -28,9 +29,28 @@ final class Oauth2AccessPolicy extends AccessPolicyBase {
     }
 
     $token = $account->getToken();
+    $user_permissions = [];
+
+    // When the 'auth_user_id' isn't available on the token (which can happen
+    // with the 'client credentials' grant type):
+    // has permission checks are then only performed on the scopes.
+    if (!$token->get('auth_user_id')->isEmpty()) {
+      /** @var \Drupal\user\RoleInterface[] $user_roles */
+      $user_roles = $this->entityTypeManager->getStorage('user_role')->loadMultiple($account->getSubject()->getRoles());
+      foreach ($user_roles as $user_role) {
+        $user_permissions = array_merge($user_permissions, $user_role->getPermissions());
+      }
+    }
+
     foreach ($token->get('scopes')->getScopes() as $oauth2_scope) {
+      $permissions = $this->scopeProvider->getPermissions($oauth2_scope);
+
+      if (!empty($user_permissions)) {
+        $permissions = array_intersect($permissions, $user_permissions);
+      }
+
       $calculated_permissions
-        ->addItem(new CalculatedPermissionsItem($this->scopeProvider->getPermissions($oauth2_scope)))
+        ->addItem(new CalculatedPermissionsItem($permissions))
         ->addCacheableDependency($oauth2_scope);
     }
 

@@ -47,7 +47,7 @@ services:
       - { name: cache.context }
   access_policy.simple_oauth:
     class: Drupal\simple_oauth\Oauth2AccessPolicy
-    arguments: [ '@simple_oauth.oauth2_scope.provider' ]
+    arguments: [ '@simple_oauth.oauth2_scope.provider', '@entity_type.manager' ]
     tags:
       - { name: access_policy }
   simple_oauth.normalizer.oauth2_token:
