@@ -51,9 +51,9 @@ class SimpleOauthAuthenticationProvider implements AuthenticationProviderInterfa
    *   The HTTP message factory.
    * @param \Symfony\Bridge\PsrHttpMessage\HttpFoundationFactoryInterface $httpFoundationFactory
    *   The HTTP foundation factory.
-   * @param \Drupal\Core\Path\PathValidatorInterface $path_validator
+   * @param \Drupal\Core\Path\PathValidatorInterface $pathValidator
    *   The path validator service.
-   * @param \Drupal\Core\Routing\RouteProviderInterface $route_provider
+   * @param \Drupal\Core\Routing\RouteProviderInterface $routeProvider
    *   The route provider service.
    * @param \Symfony\Component\HttpFoundation\RequestStack $requestStack
    *   The request stack.
@@ -66,8 +66,8 @@ class SimpleOauthAuthenticationProvider implements AuthenticationProviderInterfa
     protected readonly SimpleOauthRequestPolicyInterface $oauthPageCacheRequestPolicy,
     protected readonly HttpMessageFactoryInterface $httpMessageFactory,
     protected readonly HttpFoundationFactoryInterface $httpFoundationFactory,
-    protected readonly PathValidatorInterface $path_validator,
-    protected readonly RouteProviderInterface $route_provider,
+    protected readonly PathValidatorInterface $pathValidator,
+    protected readonly RouteProviderInterface $routeProvider,
     protected readonly RequestStack $requestStack,
     protected readonly PermissionCheckerInterface $permissionChecker,
   ) {}
