@@ -92,7 +92,7 @@ class SimpleOauthAuthenticationTest extends UnitTestCase {
     $this->routeProvider = $this->routeProviderMock->reveal();
     $request_stack = $this->prophesize(RequestStack::class);
     $permission_checker = $this->prophesize(PermissionCheckerInterface::class);
-  
+
     $this->provider = new SimpleOauthAuthenticationProvider(
       $resource_server_factory->reveal(),
       $entity_type_manager->reveal(),
