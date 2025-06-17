@@ -29,20 +29,31 @@ final class Oauth2AccessPolicy extends AccessPolicyBase {
     }
 
     $token = $account->getToken();
+    $user_roles = [];
     $user_permissions = [];
 
     // When the 'auth_user_id' isn't available on the token (which can happen
     // with the 'client credentials' grant type):
     // has permission checks are then only performed on the scopes.
     if (!$token->get('auth_user_id')->isEmpty()) {
+      $user_role_ids = $account->getSubject()->getRoles();
       /** @var \Drupal\user\RoleInterface[] $user_roles */
-      $user_roles = $this->entityTypeManager->getStorage('user_role')->loadMultiple($account->getSubject()->getRoles());
+      $user_roles = $this->entityTypeManager->getStorage('user_role')->loadMultiple($user_role_ids);
       foreach ($user_roles as $user_role) {
         $user_permissions = array_merge($user_permissions, $user_role->getPermissions());
       }
     }
 
+    /** @var \Drupal\simple_oauth\Oauth2ScopeInterface $oauth2_scope */
     foreach ($token->get('scopes')->getScopes() as $oauth2_scope) {
+      $is_admin = FALSE;
+      if ($oauth2_scope->getGranularity()->getPluginId() === Oauth2ScopeInterface::GRANULARITY_ROLE) {
+        $user_role = $user_roles[$oauth2_scope->getGranularity()->getConfiguration()['role']] ?? NULL;
+        if ($user_role) {
+          $is_admin = $user_role->isAdmin();
+        }
+      }
+
       $permissions = $this->scopeProvider->getPermissions($oauth2_scope);
 
       if (!empty($user_permissions)) {
@@ -50,7 +61,7 @@ final class Oauth2AccessPolicy extends AccessPolicyBase {
       }
 
       $calculated_permissions
-        ->addItem(new CalculatedPermissionsItem($permissions))
+        ->addItem(new CalculatedPermissionsItem($permissions, $is_admin))
         ->addCacheableDependency($oauth2_scope);
     }
 

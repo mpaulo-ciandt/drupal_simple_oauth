@@ -50,7 +50,7 @@ class Oauth2ScopeCacheContext implements CalculatedCacheContextInterface {
   /**
    * {@inheritdoc}
    */
-  public function getCacheableMetadata($scope = NULL) {
+  public function getCacheableMetadata($oauth2_scope = NULL) {
     return (new CacheableMetadata())->setCacheTags(['user:' . $this->account->id()]);
   }
 
