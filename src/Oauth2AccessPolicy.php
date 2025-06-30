@@ -47,7 +47,7 @@ final class Oauth2AccessPolicy extends AccessPolicyBase {
     /** @var \Drupal\simple_oauth\Oauth2ScopeInterface $oauth2_scope */
     foreach ($token->get('scopes')->getScopes() as $oauth2_scope) {
       $is_admin = FALSE;
-      if ($oauth2_scope->getGranularity()->getPluginId() === Oauth2ScopeInterface::GRANULARITY_ROLE) {
+      if ($oauth2_scope->getGranularity()?->getPluginId() === Oauth2ScopeInterface::GRANULARITY_ROLE) {
         $user_role = $user_roles[$oauth2_scope->getGranularity()->getConfiguration()['role']] ?? NULL;
         if ($user_role) {
           $is_admin = $user_role->isAdmin();
