@@ -65,37 +65,14 @@ class ScopeRepository implements ScopeRepositoryInterface {
       return [];
     }
 
-    $default_scopes = [];
-    $allowed_scopes = [];
-    $client_drupal_entity = $clientEntity->getDrupalEntity();
-    if (!$client_drupal_entity->get('scopes')->isEmpty()) {
-      foreach ($client_drupal_entity->get('scopes')->getScopes() as $scope) {
-        $default_scope = $this->scopeFactory($scope);
-        $default_scopes[] = $default_scope;
-        $allowed_scopes[] = $default_scope->getIdentifier();
-      }
-
-      // Limit the scopes if default scopes are set on the consumer for the
-      // client credentials grant type.
-      if ($grantType === 'client_credentials') {
-        foreach ($scopes as $scope) {
-          if (!in_array($scope->getIdentifier(), $allowed_scopes)) {
-            throw OAuthServerException::invalidScope($scope->getIdentifier());
-          }
-        }
-      }
-    }
-
-    $finalized_scopes = !empty($scopes) ? $scopes : $default_scopes;
-
     // Validate scopes if the associated grant type is enabled.
-    foreach ($finalized_scopes as $finalized_scope) {
-      if ($finalized_scope instanceof ScopeEntity && !$finalized_scope->getScopeObject()->isGrantTypeEnabled($grantType)) {
-        throw OAuthServerException::invalidScope($finalized_scope->getIdentifier());
+    foreach ($scopes as $scope) {
+      if ($scope instanceof ScopeEntity && !$scope->getScopeObject()->isGrantTypeEnabled($grantType)) {
+        throw OAuthServerException::invalidScope($scope->getIdentifier());
       }
     }
 
-    return $finalized_scopes;
+    return $scopes;
   }
 
   /**
