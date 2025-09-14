@@ -140,7 +140,7 @@ class AuthorizationServerFactory implements AuthorizationServerFactoryInterface 
       $default_scopes = array_map(function (Oauth2ScopeInterface $scope) {
         return $scope->getName();
       }, $client->get('scopes')->getScopes());
-      $server->setDefaultScope(implode(AbstractGrant::SCOPE_DELIMITER_STRING, $default_scopes));
+      $server->setDefaultScope(implode(' ', $default_scopes));
     }
 
     $expiration = new \DateInterval(sprintf('PT%dS', $client->get('access_token_expiration')->value));
