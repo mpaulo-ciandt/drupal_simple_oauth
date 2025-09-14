@@ -33,6 +33,7 @@ class RefreshTokenTest extends AuthorizedRequestBase {
       'grant simple_oauth codes',
     ]);
     $this->client->set('automatic_authorization', TRUE);
+    $this->client->set('user_id', $this->user)->save();
     $this->client->save();
     $current_user = $this->container->get('current_user');
     $current_user->setAccount($this->user);
@@ -79,11 +80,10 @@ class RefreshTokenTest extends AuthorizedRequestBase {
     ];
     $request = Request::create($this->url->toString(), 'POST', $parameters);
     $response = $this->httpKernel->handle($request);
-    $this->assertValidTokenResponse($response, TRUE);
+    $parsed_response = $this->assertValidTokenResponse($response, TRUE);
 
-    // 2. Test the valid without scopes.
-    // We need to use the new refresh token, the old one is revoked.
-    $parsed_response = Json::decode((string) $response->getContent());
+    // 2. Test a valid response with the new refresh token, the old one is
+    // revoked.
     $parameters = [
       'grant_type' => 'refresh_token',
       'client_id' => $this->client->getClientId(),
@@ -104,15 +104,15 @@ class RefreshTokenTest extends AuthorizedRequestBase {
     ];
     $request = Request::create($this->url->toString(), 'POST', $parameters);
     $response = $this->httpKernel->handle($request);
-    $this->assertEquals(401, $response->getStatusCode());
+    $this->assertEquals(400, $response->getStatusCode());
     $parsed_response = Json::decode((string) $response->getContent());
-    $this->assertSame('invalid_request', $parsed_response['error']);
+    $this->assertSame('invalid_grant', $parsed_response['error']);
   }
 
   /**
    * Data provider for ::testMissingRefreshGrant.
    */
-  public function missingRefreshGrantProvider(): array {
+  public static function missingRefreshGrantProvider(): array {
     return [
       'grant_type' => [
         'grant_type',
@@ -126,8 +126,8 @@ class RefreshTokenTest extends AuthorizedRequestBase {
       ],
       'client_secret' => [
         'client_secret',
-        'invalid_client',
-        401,
+        'invalid_request',
+        400,
       ],
       'refresh_token' => [
         'refresh_token',
@@ -162,7 +162,7 @@ class RefreshTokenTest extends AuthorizedRequestBase {
   /**
    * Data provider for ::invalidRefreshProvider.
    */
-  public function invalidRefreshProvider(): array {
+  public static function invalidRefreshProvider(): array {
     return [
       'grant_type' => [
         'grant_type',
@@ -181,8 +181,8 @@ class RefreshTokenTest extends AuthorizedRequestBase {
       ],
       'refresh_token' => [
         'refresh_token',
-        'invalid_request',
-        401,
+        'invalid_grant',
+        400,
       ],
     ];
   }

@@ -4,8 +4,8 @@ namespace Drupal\Tests\simple_oauth\Kernel;
 
 use Drupal\Core\Field\BaseFieldDefinition;
 use Drupal\Core\Field\FieldStorageDefinitionInterface;
-use Drupal\entity_test\Entity\EntityTest;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\entity_test\Entity\EntityTest;
 use Drupal\simple_oauth\Entity\Oauth2Scope as Oauth2ScopeEntity;
 
 /**

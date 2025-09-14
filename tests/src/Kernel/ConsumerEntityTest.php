@@ -2,8 +2,8 @@
 
 namespace Drupal\Tests\simple_oauth\Kernel;
 
-use Drupal\consumers\Entity\Consumer;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\consumers\Entity\Consumer;
 use Drupal\simple_oauth\Entity\Oauth2Scope;
 use Drupal\simple_oauth\Oauth2ScopeInterface;
 
@@ -59,8 +59,10 @@ class ConsumerEntityTest extends KernelTestBase {
         ],
       ],
       'umbrella' => FALSE,
-      'granularity' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
-      'permission' => 'view own simple_oauth entities',
+      'granularity_id' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
+      'granularity_configuration' => [
+        'permission' => 'view own simple_oauth entities',
+      ],
     ]);
     $scope->save();
     $values = [

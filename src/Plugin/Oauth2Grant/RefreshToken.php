@@ -2,8 +2,8 @@
 
 namespace Drupal\simple_oauth\Plugin\Oauth2Grant;
 
-use Drupal\consumers\Entity\Consumer;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
+use Drupal\consumers\Entity\Consumer;
 use Drupal\simple_oauth\Plugin\Oauth2GrantBase;
 use League\OAuth2\Server\Grant\GrantTypeInterface;
 use League\OAuth2\Server\Grant\RefreshTokenGrant;
@@ -51,7 +51,6 @@ class RefreshToken extends Oauth2GrantBase implements ContainerFactoryPluginInte
    * {@inheritdoc}
    */
   public function getGrantType(Consumer $client): GrantTypeInterface {
-    /** @var \Drupal\simple_oauth\Repositories\OptionalRefreshTokenRepositoryInterface $refresh_token_repository */
     $refresh_token_repository = $this->refreshTokenRepository;
     $grant_type = new RefreshTokenGrant($refresh_token_repository);
     $refresh_token_ttl = !$client->get('refresh_token_expiration')->isEmpty ? $client->get('refresh_token_expiration')->value : 1209600;

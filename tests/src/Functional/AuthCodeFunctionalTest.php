@@ -4,11 +4,11 @@ namespace Drupal\Tests\simple_oauth\Functional;
 
 use Drupal\Core\Url;
 use Drupal\simple_oauth\Entity\Oauth2Scope;
+use Drupal\simple_oauth\Oauth2ScopeInterface;
 use Drupal\user\Entity\Role;
 use Drupal\user\RoleInterface;
 use Drupal\user\UserInterface;
 use GuzzleHttp\Psr7\Query;
-use Drupal\simple_oauth\Oauth2ScopeInterface;
 use Psr\Http\Message\ResponseInterface;
 
 /**
@@ -218,7 +218,7 @@ class AuthCodeFunctionalTest extends TokenBearerFunctionalTestBase {
 
     // 4. Send a request without a client secret.
     $response = $this->postGrantedCodeWithScopes($code, $this->scope, FALSE);
-    $this->assertEquals(401, $response->getStatusCode());
+    $this->assertEquals(400, $response->getStatusCode());
 
     // 5. Confidential clients still work when passing a secret.
     $response = $this->postGrantedCodeWithScopes($code, $this->scope);
@@ -432,7 +432,10 @@ class AuthCodeFunctionalTest extends TokenBearerFunctionalTestBase {
     $this->submitForm([], 'Log in');
 
     // 4. After saving the user, authorization form will be available.
-    $this->submitForm([], 'Save');
+    $this->submitForm([
+      'pass[pass1]' => $pass = $this->randomString(),
+      'pass[pass2]' => $pass,
+    ], 'Save');
     $this->assertGrantForm();
   }
 

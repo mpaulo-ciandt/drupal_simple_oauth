@@ -16,7 +16,8 @@ use Drupal\simple_oauth\Oauth2ScopeInterface;
  *   id = "oauth2_scope_reference",
  *   label = @Translation("OAuth2 scope reference"),
  *   description = @Translation("An entity field containing a oauth2_scope reference."),
- *   category = @Translation("Reference"),
+ *   category = "reference",
+ *   no_ui = TRUE,
  *   default_widget = "oauth2_scope_reference",
  *   list_class = "\Drupal\simple_oauth\Plugin\Field\FieldType\Oauth2ScopeReferenceItemList",
  * )
@@ -82,14 +83,14 @@ class Oauth2ScopeReferenceItem extends FieldItemBase implements Oauth2ScopeRefer
   /**
    * {@inheritdoc}
    */
-  public function getPossibleValues(AccountInterface $account = NULL) {
+  public function getPossibleValues(?AccountInterface $account = NULL) {
     return array_keys($this->getPossibleOptions($account));
   }
 
   /**
    * {@inheritdoc}
    */
-  public function getPossibleOptions(AccountInterface $account = NULL) {
+  public function getPossibleOptions(?AccountInterface $account = NULL) {
     /** @var \Drupal\simple_oauth\Oauth2ScopeAdapterInterface $scope_provider */
     $scope_provider = \Drupal::service('simple_oauth.oauth2_scope.provider');
     $scopes = $scope_provider->loadMultiple();
@@ -102,14 +103,14 @@ class Oauth2ScopeReferenceItem extends FieldItemBase implements Oauth2ScopeRefer
   /**
    * {@inheritdoc}
    */
-  public function getSettableValues(AccountInterface $account = NULL) {
+  public function getSettableValues(?AccountInterface $account = NULL) {
     return array_keys($this->getPossibleOptions($account));
   }
 
   /**
    * {@inheritdoc}
    */
-  public function getSettableOptions(AccountInterface $account = NULL) {
+  public function getSettableOptions(?AccountInterface $account = NULL) {
     return $this->getPossibleOptions($account);
   }
 

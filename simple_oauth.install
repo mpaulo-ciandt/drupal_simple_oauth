@@ -9,10 +9,10 @@ use Drupal\Core\Config\FileStorage;
 use Drupal\Core\Field\BaseFieldDefinition;
 use Drupal\Core\Field\FieldStorageDefinitionInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
-use Drupal\simple_oauth\Plugin\Oauth2GrantManager;
 use Drupal\simple_oauth\Entity\Oauth2Scope;
-use Drupal\simple_oauth\Oauth2ScopeInterface;
 use Drupal\simple_oauth\Entity\Oauth2TokenStorageSchema;
+use Drupal\simple_oauth\Oauth2ScopeInterface;
+use Drupal\simple_oauth\Plugin\Oauth2GrantManager;
 
 /**
  * Define the default batch size.
@@ -99,7 +99,8 @@ function simple_oauth_update_8404() {
   $entity_definition_update_manager = \Drupal::entityDefinitionUpdateManager();
   foreach ($field_names as $field_name) {
     $field_definition = $entity_definition_update_manager->getFieldStorageDefinition($field_name, 'consumer');
-    // If simple_oauth_extras was installed, we need at least to update field provider.
+    // If simple_oauth_extras was installed, we need at least to update
+    // field provider.
     if ($field_definition && $deleted) {
       $field_definition->setProvider('simple_oauth');
       $entity_definition_update_manager->updateFieldStorageDefinition($field_definition);
@@ -120,6 +121,30 @@ function simple_oauth_update_8501() {
     ->getEditable('simple_oauth.settings');
   $config->set('disable_openid_connect', FALSE);
   $config->save();
+}
+
+/**
+ * Add indexes to oauth2_token value field.
+ */
+function simple_oauth_update_8502() {
+  $entity_type_manager = \Drupal::entityTypeManager();
+  $definition_update_manager = \Drupal::entityDefinitionUpdateManager();
+
+  $entity_type = $entity_type_manager->getDefinition('oauth2_token')
+    ->setHandlerClass('storage_schema', Oauth2TokenStorageSchema::class);
+  // Regenerate entity type indexes.
+  $definition_update_manager->updateEntityType($entity_type);
+}
+
+/**
+ * Resolve mismatched field definition for oauth2_token.
+ */
+function simple_oauth_update_8503() {
+  $definition_update_manager = \Drupal::entityDefinitionUpdateManager();
+  foreach (['value', 'scopes'] as $field_name) {
+    $field_storage_definition = $definition_update_manager->getFieldStorageDefinition($field_name, 'oauth2_token');
+    $definition_update_manager->updateFieldStorageDefinition($field_storage_definition);
+  }
 }
 
 /**
@@ -147,6 +172,11 @@ function simple_oauth_update_8602() {
  * Install/update/delete BaseFields for the consumer entity.
  */
 function simple_oauth_update_8603() {
+  // This update requires the options module to be installed.
+  if (!\Drupal::moduleHandler()->moduleExists('options')) {
+    \Drupal::service('module_installer')->install(['options']);
+  }
+
   $entity_definition_update_manager = \Drupal::entityDefinitionUpdateManager();
   $entity_type_id = 'consumer';
   $provider = 'simple_oauth';
@@ -233,7 +263,15 @@ function simple_oauth_update_8603() {
   $insert_query = $database->insert('consumer__redirect')
     ->fields(['bundle', 'deleted', 'entity_id', 'revision_id', 'langcode', 'delta', 'redirect_value']);
   foreach ($redirect_values as $redirect_value) {
-    $insert_query->values(['consumer', 0, $redirect_value->id, $redirect_value->id, $redirect_value->langcode, 0, $redirect_value->redirect]);
+    $insert_query->values([
+      'consumer',
+      0,
+      $redirect_value->id,
+      $redirect_value->id,
+      $redirect_value->langcode,
+      0,
+      $redirect_value->redirect,
+    ]);
   }
   $insert_query->execute();
 }
@@ -242,7 +280,6 @@ function simple_oauth_update_8603() {
  * Migrate roles used as scope and migrate settings to the consumer.
  */
 function simple_oauth_update_8604() {
-  $scopes = [];
   $consumers = \Drupal::entityTypeManager()->getStorage('consumer')->loadMultiple();
   $grant_types = array_keys(Oauth2GrantManager::getAvailablePluginsAsOptions());
   $config = \Drupal::configFactory()->get('simple_oauth.settings');
@@ -253,38 +290,85 @@ function simple_oauth_update_8604() {
     ->execute()
     ->fetchAll();
 
-  $scopes = [];
   foreach ($role_values as $role_value) {
     /** @var \Drupal\user\RoleInterface $role */
     $role = \Drupal::entityTypeManager()->getStorage('user_role')->load($role_value->roles_target_id);
-    // Scope doesn't exist, so we need to create one.
-    if (!isset($scopes[$role->id()])) {
-      $scope = Oauth2Scope::create([
-        'name' => $role->id(),
-        'description' => $role->label(),
-        'grant_types' => [
-          'authorization_code' => ['status' => TRUE],
-          'client_credentials' => ['status' => TRUE],
-          'refresh_token' => ['status' => TRUE],
-        ],
-        'granularity' => Oauth2ScopeInterface::GRANULARITY_ROLE,
-        'role' => $role->id(),
-      ]);
-      $scope->save();
-      $scopes[$role->id()] = $scope;
+    // Role doesn't exist, so don't do anything.
+    if (!$role) {
+      continue;
+    }
+    // Scope already exist.
+    if (\Drupal::entityTypeManager()->getStorage('oauth2_scope')->load($role->id())) {
+      continue;
     }
 
+    // Scope doesn't exist, so we need to create one.
+    Oauth2Scope::create([
+      'name' => $role->id(),
+      'description' => $role->label(),
+      'grant_types' => [
+        'authorization_code' => ['status' => TRUE],
+        'client_credentials' => ['status' => TRUE],
+        'refresh_token' => ['status' => TRUE],
+      ],
+      'granularity' => Oauth2ScopeInterface::GRANULARITY_ROLE,
+      'role' => $role->id(),
+    ])->save();
+
     $insert_query = $database->insert('consumer__scopes')
-      ->fields(['bundle', 'deleted', 'entity_id', 'revision_id', 'langcode', 'delta', 'scopes_scope_id']);
-    $insert_query->values(['consumer', 0, $role_value->entity_id, $role_value->entity_id, $role_value->langcode, $role_value->delta, $role->id()]);
+      ->fields([
+        'bundle',
+        'deleted',
+        'entity_id',
+        'revision_id',
+        'langcode',
+        'delta',
+        'scopes_scope_id',
+      ]);
+    $insert_query->values([
+      'consumer',
+      0,
+      $role_value->entity_id,
+      $role_value->entity_id,
+      $role_value->langcode,
+      $role_value->delta,
+      $role->id(),
+    ]);
     $insert_query->execute();
   }
 
   foreach ($consumers as $consumer) {
     foreach ($grant_types as $delta => $grant_type) {
+      $grant_type_exist = $database->select('consumer__grant_types', 'gc')
+        ->fields('gc', ['entity_id'])
+        ->condition('gc.entity_id', $consumer->id())
+        ->condition('gc.langcode', $consumer->language()->getId())
+        ->condition('gc.grant_types_value', $grant_type)
+        ->execute()
+        ->fetchField();
+      // Grant type already exist.
+      if ($grant_type_exist) {
+        continue;
+      }
       $insert_query = $database->insert('consumer__grant_types')
-        ->fields(['bundle', 'deleted', 'entity_id', 'revision_id', 'langcode', 'delta', 'grant_types_value']);
-      $insert_query->values(['consumer', 0, $consumer->id(), $consumer->id(), $consumer->language()->getId(), $delta, $grant_type]);
+        ->fields([
+          'bundle',
+          'deleted',
+          'entity_id',
+          'revision_id',
+          'langcode',
+          'delta',
+          'grant_types_value',
+        ]);
+      $insert_query->values([
+        'consumer',
+        0,
+        $consumer->id(),
+        $consumer->id(),
+        $consumer->language()->getId(),
+        $delta,
+        $grant_type,
+      ]);
       $insert_query->execute();
     }
 
@@ -301,7 +385,9 @@ function simple_oauth_update_8604() {
   // Remove roles field.
   $entity_definition_update_manager = \Drupal::entityDefinitionUpdateManager();
   $roles_field_definition = $entity_definition_update_manager->getFieldStorageDefinition('roles', 'consumer');
-  $entity_definition_update_manager->uninstallFieldStorageDefinition($roles_field_definition);
+  if ($roles_field_definition) {
+    $entity_definition_update_manager->uninstallFieldStorageDefinition($roles_field_definition);
+  }
 }
 
 /**
@@ -338,4 +424,32 @@ function simple_oauth_update_8606() {
     ->setHandlerClass('storage_schema', Oauth2TokenStorageSchema::class);
   // Regenerate entity type indexes.
   $definition_update_manager->updateEntityType($entity_type);
+}
+
+/**
+ * Update dynamic scope granularity to new configuration structure.
+ */
+function simple_oauth_update_8607() {
+  $config_factory = \Drupal::configFactory();
+
+  $config_names = $config_factory->listAll('simple_oauth.oauth2_scope.');
+  foreach ($config_names as $config_name) {
+    $config = $config_factory->getEditable($config_name);
+
+    $granularity_id = $config->get('granularity');
+    $config->set('granularity_id', $granularity_id);
+    $config->clear('granularity');
+
+    $config->set('granularity_configuration', []);
+    if ($granularity_id === 'permission') {
+      $config->set('granularity_configuration.permission', $config->get('permission'));
+    }
+    elseif ($granularity_id === 'role') {
+      $config->set('granularity_configuration.role', $config->get('role'));
+    }
+    $config->clear('permission');
+    $config->clear('role');
+
+    $config->save(TRUE);
+  }
 }

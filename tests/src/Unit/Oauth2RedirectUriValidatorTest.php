@@ -2,9 +2,9 @@
 
 namespace Drupal\Tests\simple_oauth\Unit;
 
+use Drupal\Tests\UnitTestCase;
 use Drupal\simple_oauth\Plugin\Validation\Constraint\Oauth2RedirectUri;
 use Drupal\simple_oauth\Plugin\Validation\Constraint\Oauth2RedirectUriValidator;
-use Drupal\Tests\UnitTestCase;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 /**
@@ -43,12 +43,14 @@ class Oauth2RedirectUriValidatorTest extends UnitTestCase {
   /**
    * Data provider for ::testValidate.
    */
-  public function providerValidate(): array {
+  public static function providerValidate(): array {
     return [
       ['http://localhost', TRUE],
       ['https://test', TRUE],
       ['mobile://test', TRUE],
       ['http://127.0.0.1', TRUE],
+      ['com.example.app://test', TRUE],
+      ['web+ap://example.com', TRUE],
       ['test.test//test', FALSE],
       ['test/test//test', FALSE],
       ['www.test.com', FALSE],

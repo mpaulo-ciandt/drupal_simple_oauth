@@ -53,7 +53,7 @@ class Oauth2ScopeEntityAdapter implements Oauth2ScopeAdapterInterface, Container
   /**
    * {@inheritdoc}
    */
-  public function loadMultiple(array $ids = NULL): array {
+  public function loadMultiple(?array $ids = NULL): array {
     return $this->scopeStorage->loadMultiple($ids);
   }
 

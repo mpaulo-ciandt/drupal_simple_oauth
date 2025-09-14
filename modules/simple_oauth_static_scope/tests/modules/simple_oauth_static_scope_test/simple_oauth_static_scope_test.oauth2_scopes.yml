@@ -9,8 +9,9 @@
       status: true
       description: 'Test client_credentials description'
   parent: 'static_scope:child'
-  granularity: 'permission'
-  permission: 'access content'
+  granularity_id: 'permission'
+  granularity_configuration:
+    permission: 'access content'
 "static_scope:child":
   description: 'Test static:scope:child description'
   umbrella: false
@@ -22,8 +23,9 @@
       status: true
       description: 'Test client_credentials description'
   parent: 'static_scope'
-  granularity: 'permission'
-  permission: 'debug simple_oauth tokens'
+  granularity_id: 'permission'
+  granularity_configuration:
+    permission: 'debug simple_oauth tokens'
 "static_scope":
   description: 'Test static:scope description'
   umbrella: true
@@ -38,8 +40,9 @@
     authorization_code:
       status: true
       description: 'Test authorization_code description'
-  granularity: 'role'
-  role: 'authenticated'
+  granularity_id: 'role'
+  granularity_configuration:
+    role: 'authenticated'
 "static_scope:role:child":
   description: 'Test static_scope:role:child description'
   umbrella: false
@@ -48,5 +51,6 @@
       status: true
       description: 'Test authorization_code description'
   parent: 'static_scope:role'
-  granularity: 'permission'
-  permission: 'debug simple_oauth tokens'
+  granularity_id: 'permission'
+  granularity_configuration:
+    permission: 'debug simple_oauth tokens'

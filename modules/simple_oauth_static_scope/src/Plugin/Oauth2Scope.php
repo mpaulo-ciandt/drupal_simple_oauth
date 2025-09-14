@@ -3,14 +3,38 @@
 namespace Drupal\simple_oauth_static_scope\Plugin;
 
 use Drupal\Component\Plugin\PluginBase;
-use Drupal\simple_oauth\Oauth2ScopeInterface;
+use Drupal\Component\Plugin\PluginManagerInterface;
+use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
+use Drupal\simple_oauth\Plugin\ScopeGranularityInterface;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Default object used for OAuth2 Scope plugins.
  *
  * @see \Drupal\simple_oauth_static_scope\Plugin\Oauth2ScopeManager
  */
-class Oauth2Scope extends PluginBase implements Oauth2ScopePluginInterface {
+class Oauth2Scope extends PluginBase implements Oauth2ScopePluginInterface, ContainerFactoryPluginInterface {
+
+  public function __construct(
+    array $configuration,
+    string $pluginId,
+    array $pluginDefinition,
+    protected PluginManagerInterface $granularityManager,
+  ) {
+    parent::__construct($configuration, $pluginId, $pluginDefinition);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public static function create(ContainerInterface $container, array $configuration, $pluginId, $pluginDefinition) {
+    return new static(
+      $configuration,
+      $pluginId,
+      $pluginDefinition,
+      $container->get('plugin.manager.scope_granularity'),
+    );
+  }
 
   /**
    * {@inheritdoc}
@@ -73,22 +97,15 @@ class Oauth2Scope extends PluginBase implements Oauth2ScopePluginInterface {
   /**
    * {@inheritdoc}
    */
-  public function getGranularity(): ?string {
-    return !$this->isUmbrella() ? $this->pluginDefinition['granularity'] : NULL;
-  }
+  public function getGranularity(): ?ScopeGranularityInterface {
+    if ($this->isUmbrella()) {
+      return NULL;
+    }
 
-  /**
-   * {@inheritdoc}
-   */
-  public function getPermission(): ?string {
-    return !$this->isUmbrella() && $this->getGranularity() === Oauth2ScopeInterface::GRANULARITY_PERMISSION ? $this->pluginDefinition['permission'] : NULL;
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public function getRole(): ?string {
-    return !$this->isUmbrella() && $this->getGranularity() === Oauth2ScopeInterface::GRANULARITY_ROLE ? $this->pluginDefinition['role'] : NULL;
+    return $this->granularityManager->createInstance(
+      $this->pluginDefinition['granularity_id'],
+      $this->pluginDefinition['granularity_configuration'],
+    );
   }
 
 }

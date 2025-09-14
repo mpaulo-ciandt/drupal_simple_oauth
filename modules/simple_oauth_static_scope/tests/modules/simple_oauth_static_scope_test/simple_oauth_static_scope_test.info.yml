@@ -1,7 +1,6 @@
 name: Simple OAuth Static Scope Test
 type: module
 description: Test module for Simple OAuth Static Scope
-core_version_requirement: '^9'
 package: Testing
 hidden: true
 dependencies:

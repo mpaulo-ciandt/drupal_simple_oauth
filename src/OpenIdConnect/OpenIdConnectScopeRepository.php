@@ -35,7 +35,7 @@ class OpenIdConnectScopeRepository implements ScopeRepositoryInterface {
   /**
    * {@inheritdoc}
    */
-  public function getScopeEntityByIdentifier($identifier) {
+  public function getScopeEntityByIdentifier($identifier): ?ScopeEntityInterface {
     // First check if this scope exists.
     $scope = $this->innerScopeRepository->getScopeEntityByIdentifier($identifier);
     if ($scope) {
@@ -54,7 +54,7 @@ class OpenIdConnectScopeRepository implements ScopeRepositoryInterface {
   /**
    * {@inheritdoc}
    */
-  public function finalizeScopes(array $scopes, $grantType, ClientEntityInterface $clientEntity, $userIdentifier = NULL) {
+  public function finalizeScopes(array $scopes, string $grantType, ClientEntityInterface $clientEntity, string|null $userIdentifier = NULL, ?string $authCodeId = NULL): array {
     $finalized_scopes = $this->innerScopeRepository->finalizeScopes($scopes, $grantType, $clientEntity, $userIdentifier);
 
     // Make sure that the openid scopes are in the user list.

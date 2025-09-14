@@ -2,11 +2,14 @@
 
 namespace Drupal\simple_oauth\Entity\Form;
 
+use Drupal\Component\Plugin\PluginManagerInterface;
 use Drupal\Core\Entity\EntityForm;
+use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Form\SubformState;
 use Drupal\simple_oauth\Oauth2ScopeInterface;
 use Drupal\simple_oauth\Plugin\Oauth2GrantManager;
-use Drupal\user\PermissionHandlerInterface;
+use Drupal\simple_oauth\Plugin\ScopeGranularityManager;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
@@ -24,18 +27,18 @@ class Oauth2ScopeForm extends EntityForm {
   protected $entity;
 
   /**
-   * The permission handler.
+   * The scope granularity manager.
    *
-   * @var \Drupal\user\PermissionHandlerInterface
+   * @var \Drupal\Component\Plugin\PluginManagerInterface
    */
-  protected PermissionHandlerInterface $permissionHandler;
+  protected PluginManagerInterface $granularityManager;
 
   /**
    * {@inheritdoc}
    */
   public static function create(ContainerInterface $container): self {
     $instance = parent::create($container);
-    $instance->permissionHandler = $container->get('user.permissions');
+    $instance->granularityManager = $container->get('plugin.manager.scope_granularity');
 
     return $instance;
   }
@@ -101,64 +104,78 @@ class Oauth2ScopeForm extends EntityForm {
       '#title' => $this->t('Umbrella'),
       '#default_value' => $scope->isUmbrella(),
       '#description' => $this->t('An umbrella scope groups multiple scopes.'),
-    ];
-    $form['parent'] = [
-      '#type' => 'select',
-      '#title' => $this->t('Parent'),
-      '#options' => $this->getParentOptions(),
-      '#default_value' => $scope->getParent(),
-      '#description' => $this->t('If a client requests the parent scope it also has any children scopes.'),
-      '#empty_value' => '_none',
-      '#states' => [
-        'visible' => [
-          '#edit-umbrella' => ['checked' => FALSE],
-        ],
+      '#executes_submit_callback' => TRUE,
+      '#submit' => ['::ajaxRebuild'],
+      '#limit_validation_errors' => [],
+      '#ajax' => [
+        'callback' => '::ajaxParentAndGranularity',
+        'wrapper' => 'oauth2-scope-parent-and-granularity-wrapper',
       ],
     ];
-    $form['granularity'] = [
-      '#type' => 'select',
-      '#title' => $this->t('Granularity'),
-      '#options' => [
-        Oauth2ScopeInterface::GRANULARITY_PERMISSION => $this->t('Permission'),
-        Oauth2ScopeInterface::GRANULARITY_ROLE => $this->t('Role'),
-      ],
-      '#default_value' => $scope->getGranularity(),
-      '#description' => $this->t('Map scope to a single permission or role.'),
+    $form['parent_and_granularity'] = [
+      '#type' => 'container',
+      '#prefix' => '<div id="oauth2-scope-parent-and-granularity-wrapper">',
+      '#suffix' => '</div>',
     ];
-    $form['permission'] = [
-      '#type' => 'select',
-      '#title' => $this->t('Permission'),
-      '#options' => $this->getPermissionOptions(),
-      '#default_value' => $scope->getPermission(),
-      '#description' => $this->t('Reference the scope to a permission; this leverages the resource access.'),
-      '#states' => [
-        'visible' => [
-          '#edit-umbrella' => ['checked' => FALSE],
-          ':input[name="granularity"]' => ['value' => Oauth2ScopeInterface::GRANULARITY_PERMISSION],
+
+    if ($scope->isUmbrella()) {
+      $form['parent_and_granularity']['parent'] = [
+        '#type' => 'value',
+        '#value' => NULL,
+      ];
+      $form['parent_and_granularity']['granularity_id'] = [
+        '#type' => 'value',
+        '#value' => NULL,
+      ];
+      $form['parent_and_granularity']['granularity_configuration'] = [
+        '#type' => 'value',
+        '#value' => NULL,
+      ];
+    }
+    else {
+      $form['parent_and_granularity']['parent'] = [
+        '#type' => 'select',
+        '#title' => $this->t('Parent'),
+        '#options' => $this->getParentOptions(),
+        '#default_value' => $scope->getParent(),
+        '#description' => $this->t('If a client requests the parent scope it also has any children scopes.'),
+        '#empty_value' => '_none',
+        '#access' => !$scope->isUmbrella(),
+      ];
+
+      $granularity_options = ScopeGranularityManager::getAvailablePluginsAsOptions();
+      $granularity = $scope->getGranularity();
+      if (!$granularity) {
+        assert($granularity_options);
+        $granularity = $this->granularityManager->createInstance(array_key_first($granularity_options));
+      }
+      $form['parent_and_granularity']['granularity_id'] = [
+        '#type' => 'select',
+        '#title' => $this->t('Granularity'),
+        '#options' => $granularity_options,
+        '#default_value' => $granularity->getPluginId(),
+        '#required' => TRUE,
+        '#access' => !$scope->isUmbrella(),
+        '#ajax' => [
+          'callback' => '::ajaxGranularityConfiguration',
+          'wrapper' => 'oauth2-scope-granularity-configuration-wrapper',
         ],
-        'required' => [
-          '#edit-umbrella' => ['checked' => FALSE],
-          ':input[name="granularity"]' => ['value' => Oauth2ScopeInterface::GRANULARITY_PERMISSION],
-        ],
-      ],
-    ];
-    $form['role'] = [
-      '#type' => 'select',
-      '#title' => $this->t('Role'),
-      '#options' => $this->getRoleOptions(),
-      '#default_value' => $scope->getRole(),
-      '#description' => $this->t('Reference the scope to a permission; this leverages the resource access.'),
-      '#states' => [
-        'visible' => [
-          '#edit-umbrella' => ['checked' => FALSE],
-          ':input[name="granularity"]' => ['value' => Oauth2ScopeInterface::GRANULARITY_ROLE],
-        ],
-        'required' => [
-          '#edit-umbrella' => ['checked' => FALSE],
-          ':input[name="granularity"]' => ['value' => Oauth2ScopeInterface::GRANULARITY_ROLE],
-        ],
-      ],
-    ];
+        '#executes_submit_callback' => TRUE,
+        '#submit' => ['::ajaxRebuild'],
+        '#limit_validation_errors' => [],
+      ];
+      $form['parent_and_granularity']['granularity_configuration'] = [
+        '#type' => 'container',
+        '#tree' => TRUE,
+        '#access' => !$scope->isUmbrella(),
+        '#prefix' => '<div id="oauth2-scope-granularity-configuration-wrapper">',
+        '#suffix' => '</div>',
+      ];
+
+      $subform = &$form['parent_and_granularity']['granularity_configuration'];
+      $subform_state = SubformState::createForSubform($subform, $form, $form_state);
+      $subform = $granularity->buildConfigurationForm($subform, $subform_state);
+    }
 
     return parent::form($form, $form_state);
   }
@@ -170,6 +187,58 @@ class Oauth2ScopeForm extends EntityForm {
     $actions = parent::actions($form, $form_state);
     $actions['submit']['#value'] = $this->t('Save scope');
     return $actions;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function copyFormValuesToEntity(EntityInterface $entity, array $form, FormStateInterface $form_state) {
+    parent::copyFormValuesToEntity($entity, $form, $form_state);
+
+    assert($entity instanceof Oauth2ScopeInterface);
+    $entity->getGranularity()?->setConfiguration($form_state->getValue('granularity_configuration'));
+  }
+
+  /**
+   * Form submission handler for Ajax form elements.
+   *
+   * @param array $form
+   *   An associative array containing the structure of the form.
+   * @param \Drupal\Core\Form\FormStateInterface $form_state
+   *   The current state of the form.
+   */
+  public static function ajaxRebuild(array $form, FormStateInterface $form_state): void {
+    $form_state->setRebuild();
+  }
+
+  /**
+   * Ajax callback than returns the parent and granularity form elements.
+   *
+   * @param array $form
+   *   An associative array containing the structure of the form.
+   * @param \Drupal\Core\Form\FormStateInterface $form_state
+   *   The current state of the form.
+   *
+   * @return array
+   *   The parent and granularity form elements.
+   */
+  public static function ajaxParentAndGranularity(array $form, FormStateInterface $form_state): array {
+    return $form['parent_and_granularity'];
+  }
+
+  /**
+   * Ajax callback than returns the granularity configuration form elements.
+   *
+   * @param array $form
+   *   An associative array containing the structure of the form.
+   * @param \Drupal\Core\Form\FormStateInterface $form_state
+   *   The current state of the form.
+   *
+   * @return array
+   *   The granularity configuration elements.
+   */
+  public static function ajaxGranularityConfiguration(array $form, FormStateInterface $form_state): array {
+    return $form['parent_and_granularity']['granularity_configuration'];
   }
 
   /**
@@ -218,39 +287,6 @@ class Oauth2ScopeForm extends EntityForm {
       ) {
         $options[$key] = $scope->getName();
       }
-    }
-
-    return $options;
-  }
-
-  /**
-   * Get the permission options.
-   *
-   * @return array
-   *   Returns the permission options.
-   */
-  protected function getPermissionOptions(): array {
-    $options = [];
-    foreach ($this->permissionHandler->getPermissions() as $key => $permission) {
-      $provider = $permission['provider'];
-      $display_name = $this->moduleHandler->getName($provider);
-      $options[$display_name][$key] = strip_tags($permission['title']);
-    }
-
-    return $options;
-  }
-
-  /**
-   * Get the role options.
-   *
-   * @return array
-   *   Returns the role options.
-   */
-  protected function getRoleOptions(): array {
-    $options = [];
-    $user_storage = $this->entityTypeManager->getStorage('user_role');
-    foreach ($user_storage->loadMultiple() as $role) {
-      $options[$role->id()] = $role->label();
     }
 
     return $options;

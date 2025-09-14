@@ -3,14 +3,14 @@
 namespace Drupal\Tests\simple_oauth\Kernel;
 
 use Drupal\Component\Serialization\Json;
-use Drupal\consumers\Entity\Consumer;
 use Drupal\Core\Url;
 use Drupal\KernelTests\Core\Entity\EntityKernelTestBase;
+use Drupal\Tests\simple_oauth\Functional\SimpleOauthTestTrait;
+use Drupal\consumers\Entity\Consumer;
 use Drupal\simple_oauth\Entity\Oauth2Scope;
 use Drupal\simple_oauth\Oauth2ScopeInterface;
-use Drupal\Tests\simple_oauth\Functional\SimpleOauthTestTrait;
-use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Class RequestBase.
@@ -133,10 +133,16 @@ abstract class AuthorizedRequestBase extends EntityKernelTestBase {
           'status' => TRUE,
           'description' => 'Test scope 1 description client_credentials',
         ],
+        'refresh_token' => [
+          'status' => TRUE,
+          'description' => 'Test scope 1 description refresh_token',
+        ],
       ],
       'umbrella' => FALSE,
-      'granularity' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
-      'permission' => 'access content',
+      'granularity_id' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
+      'granularity_configuration' => [
+        'permission' => 'access content',
+      ],
     ]);
     $scope_2 = Oauth2Scope::create([
       'name' => 'test:scope2',
@@ -150,10 +156,16 @@ abstract class AuthorizedRequestBase extends EntityKernelTestBase {
           'status' => TRUE,
           'description' => 'Test scope 2 description client_credentials',
         ],
+        'refresh_token' => [
+          'status' => TRUE,
+          'description' => 'Test scope 2 description refresh_token',
+        ],
       ],
       'umbrella' => FALSE,
-      'granularity' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
-      'permission' => 'debug simple_oauth tokens',
+      'granularity_id' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
+      'granularity_configuration' => [
+        'permission' => 'debug simple_oauth tokens',
+      ],
     ]);
     $scope_1->save();
     $scope_2->save();
@@ -163,6 +175,7 @@ abstract class AuthorizedRequestBase extends EntityKernelTestBase {
 
     $this->client = Consumer::create([
       'client_id' => 'test_client',
+      'is_default' => TRUE,
       'label' => 'test',
       'grant_types' => [
         'authorization_code',
