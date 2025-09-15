@@ -440,6 +440,32 @@ class AuthCodeFunctionalTest extends TokenBearerFunctionalTestBase {
   }
 
   /**
+   * @covers \Drupal\simple_oauth\Repositories\ScopeRepository::finalizeScopes
+   */
+  public function testNotAllowedScopes(): void {
+    $this->client->set('automatic_authorization', TRUE)->save();
+
+    $params = [
+      'response_type' => 'code',
+      'client_id' => $this->client->getClientId(),
+      // The extra scope is not configured in the client.
+      'scope' => $this->scope . ' ' . $this->extraScope->id(),
+      'redirect_uri' => $this->redirectUri,
+    ];
+
+    $this->drupalLogin($this->createUser(['debug simple_oauth tokens']));
+    $this->drupalGet($this->authorizeUrl->toString(), [
+      'query' => $params,
+    ]);
+
+    $query = $this->getQueryAndValidateRedirect();
+
+    $this->assertSame('invalid_scope', $query['error']);
+    $this->assertSame('The requested scope is invalid, unknown, or malformed', $query['error_description']);
+    $this->assertSame('Check the `test_scope3` scope', $query['hint']);
+  }
+
+  /**
    * Helper function to assert the current page is a valid grant form.
    *
    * @throws \Behat\Mink\Exception\ElementNotFoundException
