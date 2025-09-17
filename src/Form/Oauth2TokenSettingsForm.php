@@ -67,6 +67,8 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
    *   The entity type manager.
    * @param \Drupal\simple_oauth\Plugin\ScopeProviderManagerInterface $scope_provider_manager
    *   The scope provider plugin manager.
+   * @param \Drupal\Core\Extension\ModuleHandlerInterface $module_handler
+   *   Module handler service.
    */
   public function __construct(
     ConfigFactoryInterface $configFactory,
@@ -75,7 +77,7 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
     MessengerInterface $messenger,
     EntityTypeManagerInterface $entity_type_manager,
     ScopeProviderManagerInterface $scope_provider_manager,
-    ModuleHandlerInterface $module_handler
+    ModuleHandlerInterface $module_handler,
   ) {
     parent::__construct($configFactory, $typedConfigManager);
     $this->fileSystemChecker = $file_system_checker;

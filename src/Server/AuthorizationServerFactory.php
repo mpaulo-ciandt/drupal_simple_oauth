@@ -143,7 +143,7 @@ class AuthorizationServerFactory implements AuthorizationServerFactoryInterface 
       $this->scopeRepository,
       $this->getPrivateKey(),
       Core::ourSubstr($this->getSalt(), 0, 32),
-      $this->responseType
+      $this->responseType,
     );
 
     $expiration = new \DateInterval(sprintf('PT%dS', $client->get('access_token_expiration')->value));
