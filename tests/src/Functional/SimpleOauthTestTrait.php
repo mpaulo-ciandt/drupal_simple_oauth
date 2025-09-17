@@ -7,6 +7,11 @@ namespace Drupal\Tests\simple_oauth\Functional;
  */
 trait SimpleOauthTestTrait {
 
+  /**
+   * The private key.
+   *
+   * @var string
+   */
   protected $privateKey = '-----BEGIN RSA PRIVATE KEY-----
 MIIEowIBAAKCAQEAvPQBbfIu1fZ9Oq/af+KAxnhMRi3BJA9qBqsXLtNUgtkf68wn
 8z484j/yj9wLRP49b0K41yoExQ8KUD1D2mSh9C45GCmeBD4dM8KNMs2flSAXFgIV
@@ -35,6 +40,11 @@ Oz9H1wukAZQtqf0LEGg0qIA0UuKvtvm9Iei0KpGrz21ExbPEyFhEgp5Utmw+Oon3
 Rk3L4fDUGqyKyamiZNZSRnC6gZm87EWHQNFFqU0yZ6a/QKbpOB1W
 -----END RSA PRIVATE KEY-----';
 
+  /**
+   * The public key.
+   *
+   * @var string
+   */
   protected $publicKey = '-----BEGIN PUBLIC KEY-----
 MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAvPQBbfIu1fZ9Oq/af+KA
 xnhMRi3BJA9qBqsXLtNUgtkf68wn8z484j/yj9wLRP49b0K41yoExQ8KUD1D2mSh
@@ -72,7 +82,7 @@ AwIDAQAB
    * @return string
    *   The encoded string.
    */
-  public static function base64urlencode($string): string {
+  public static function base64urlencode(string $string): string {
     $base64 = base64_encode($string);
     $base64 = rtrim($base64, "=");
     return strtr($base64, '+/', '-_');

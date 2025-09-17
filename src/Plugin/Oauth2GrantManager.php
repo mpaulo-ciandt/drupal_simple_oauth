@@ -2,9 +2,9 @@
 
 namespace Drupal\simple_oauth\Plugin;
 
-use Drupal\Core\Plugin\DefaultPluginManager;
 use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
+use Drupal\Core\Plugin\DefaultPluginManager;
 
 /**
  * Provides the OAuth2 Grant plugin manager.
@@ -41,7 +41,7 @@ class Oauth2GrantManager extends DefaultPluginManager implements Oauth2GrantMana
   /**
    * {@inheritdoc}
    */
-  public function getInstances(array $ids = NULL): array {
+  public function getInstances(?array $ids = NULL): array {
     $instances = [];
 
     if (empty($ids)) {

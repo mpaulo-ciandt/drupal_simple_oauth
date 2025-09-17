@@ -2,13 +2,14 @@
 
 namespace Drupal\simple_oauth\Authentication;
 
+use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Entity\EntityStorageInterface;
 use Drupal\Core\Entity\EntityTypeInterface;
 use Drupal\Core\Session\AccountInterface;
+use Drupal\consumers\Entity\Consumer;
 use Drupal\simple_oauth\Entity\Oauth2TokenInterface;
 use Drupal\user\Entity\User;
 use Drupal\user\UserInterface;
-use Drupal\consumers\Entity\Consumer;
 use League\OAuth2\Server\Exception\OAuthServerException;
 
 /**
@@ -101,7 +102,7 @@ class TokenAuthUser implements TokenAuthUserInterface {
   /**
    * {@inheritdoc}
    */
-  public function access($operation, AccountInterface $account = NULL, $return_as_object = FALSE) {
+  public function access($operation, ?AccountInterface $account = NULL, $return_as_object = FALSE) {
     return $this->subject->access($operation, $account, $return_as_object);
   }
 
@@ -304,27 +305,6 @@ class TokenAuthUser implements TokenAuthUserInterface {
   /**
    * {@inheritdoc}
    */
-  public function urlInfo($rel = 'canonical', array $options = []) {
-    return $this->subject->urlInfo($rel, $options);
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public function url($rel = 'canonical', $options = []) {
-    return $this->subject->url($rel, $options);
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public function link($text = NULL, $rel = 'canonical', array $options = []) {
-    return $this->subject->link($text, $rel, $options);
-  }
-
-  /**
-   * {@inheritdoc}
-   */
   public function hasLinkTemplate($key) {
     return $this->subject->hasLinkTemplate($key);
   }
@@ -346,7 +326,7 @@ class TokenAuthUser implements TokenAuthUserInterface {
   /**
    * {@inheritdoc}
    */
-  public static function loadMultiple(array $ids = NULL) {
+  public static function loadMultiple(?array $ids = NULL) {
     return User::loadMultiple($ids);
   }
 
@@ -718,14 +698,14 @@ class TokenAuthUser implements TokenAuthUserInterface {
    * {@inheritdoc}
    */
   public function addRole($rid) {
-    $this->subject->addRole($rid);
+    return $this->subject->addRole($rid);
   }
 
   /**
    * {@inheritdoc}
    */
   public function removeRole($rid) {
-    $this->subject->removeRole($rid);
+    return $this->subject->removeRole($rid);
   }
 
   /**
@@ -930,6 +910,27 @@ class TokenAuthUser implements TokenAuthUserInterface {
    */
   public function isSyncing() {
     return $this->subject->isSyncing();
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getOriginal(): ?static {
+    return $this->subject->getOriginal();
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function setOriginal(?EntityInterface $original): static {
+    return $this->subject->setOriginal($original);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getBundleEntity(): ?EntityInterface {
+    return $this->subject->getBundleEntity();
   }
 
 }

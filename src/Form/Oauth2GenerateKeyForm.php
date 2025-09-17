@@ -8,26 +8,43 @@ use Drupal\Core\Ajax\HtmlCommand;
 use Drupal\Core\Ajax\InvokeCommand;
 use Drupal\Core\Form\FormBase;
 use Drupal\Core\Form\FormStateInterface;
-use Drupal\simple_oauth\Service\KeyGeneratorService;
+use Drupal\Core\Utility\Error;
+use Drupal\simple_oauth\Service\KeyGeneratorServiceInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
+ * Provides a form to generate keys.
+ *
  * @internal
  */
 class Oauth2GenerateKeyForm extends FormBase {
 
   /**
-   * @var \Drupal\simple_oauth\Service\KeyGeneratorService
+   * The key generator.
+   *
+   * @var \Drupal\simple_oauth\Service\KeyGeneratorServiceInterface
    */
-  private $keyGen;
+  private KeyGeneratorServiceInterface $keyGen;
+
+  /**
+   * The simple_oauth logger channel.
+   *
+   * @var \Psr\Log\LoggerInterface
+   */
+  protected LoggerInterface $logger;
 
   /**
    * Oauth2GenerateKeyForm constructor.
    *
-   * @param \Drupal\simple_oauth\Service\KeyGeneratorService $key_generator_service
+   * @param \Drupal\simple_oauth\Service\KeyGeneratorServiceInterface $key_generator_service
+   *   The key generator.
+   * @param \Psr\Log\LoggerInterface $logger
+   *   The simple_oauth logger channel.
    */
-  public function __construct(KeyGeneratorService $key_generator_service) {
+  public function __construct(KeyGeneratorServiceInterface $key_generator_service, LoggerInterface $logger) {
     $this->keyGen = $key_generator_service;
+    $this->logger = $logger;
   }
 
   /**
@@ -35,7 +52,8 @@ class Oauth2GenerateKeyForm extends FormBase {
    */
   public static function create(ContainerInterface $container) {
     return new static(
-      $container->get('simple_oauth.key.generator')
+      $container->get('simple_oauth.key.generator'),
+      $container->get('logger.channel.simple_oauth')
     );
   }
 
@@ -102,12 +120,15 @@ class Oauth2GenerateKeyForm extends FormBase {
   /**
    * Generate public and private keys.
    *
-   * @param $form
+   * @param array $form
+   *   An associative array containing the structure of the form.
    * @param \Drupal\Core\Form\FormStateInterface $form_state
+   *   The current state of the form.
    *
    * @return \Drupal\Core\Ajax\AjaxResponse
+   *   An AJAX response.
    */
-  public function generateKeys(&$form, FormStateInterface $form_state) {
+  public function generateKeys(array &$form, FormStateInterface $form_state) {
     $response = new AjaxResponse();
 
     // Get all the values.
@@ -126,7 +147,7 @@ class Oauth2GenerateKeyForm extends FormBase {
     }
     catch (\Exception $exception) {
       // If exception log it and return an error message.
-      watchdog_exception('simple_oauth', $exception);
+      Error::logException($this->logger, $exception);
       $response->addCommand(new InvokeCommand('#key-error-message', 'show'));
       return $response->addCommand(new HtmlCommand('#key-error-message', $exception->getMessage()));
     }

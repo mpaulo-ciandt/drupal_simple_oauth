@@ -3,14 +3,16 @@
 namespace Drupal\simple_oauth\Form;
 
 use Drupal\Core\Config\ConfigFactoryInterface;
+use Drupal\Core\Config\TypedConfigManagerInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Form\RedundantEditableConfigNamesTrait;
 use Drupal\Core\Messenger\MessengerInterface;
 use Drupal\Core\Url;
 use Drupal\simple_oauth\Plugin\ScopeProviderManagerInterface;
-use Drupal\simple_oauth\Service\Filesystem\FileSystemChecker;
+use Drupal\simple_oauth\Service\Filesystem\FileSystemCheckerInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
@@ -20,12 +22,14 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  */
 class Oauth2TokenSettingsForm extends ConfigFormBase {
 
+  use RedundantEditableConfigNamesTrait;
+
   /**
    * The file system checker.
    *
-   * @var \Drupal\simple_oauth\Service\Filesystem\FileSystemChecker
+   * @var \Drupal\simple_oauth\Service\Filesystem\FileSystemCheckerInterface
    */
-  protected FileSystemChecker $fileSystemChecker;
+  protected FileSystemCheckerInterface $fileSystemChecker;
 
   /**
    * The entity type manager.
@@ -53,7 +57,9 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
    *
    * @param \Drupal\Core\Config\ConfigFactoryInterface $configFactory
    *   The factory for configuration objects.
-   * @param \Drupal\simple_oauth\Service\Filesystem\FileSystemChecker $file_system_checker
+   * @param \Drupal\Core\Config\TypedConfigManagerInterface $typedConfigManager
+   *   The typed config manager.
+   * @param \Drupal\simple_oauth\Service\Filesystem\FileSystemCheckerInterface $file_system_checker
    *   The simple_oauth.filesystem service.
    * @param \Drupal\Core\Messenger\MessengerInterface $messenger
    *   The messenger service.
@@ -64,13 +70,14 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
    */
   public function __construct(
     ConfigFactoryInterface $configFactory,
-    FileSystemChecker $file_system_checker,
+    TypedConfigManagerInterface $typedConfigManager,
+    FileSystemCheckerInterface $file_system_checker,
     MessengerInterface $messenger,
     EntityTypeManagerInterface $entity_type_manager,
     ScopeProviderManagerInterface $scope_provider_manager,
     ModuleHandlerInterface $module_handler
   ) {
-    parent::__construct($configFactory);
+    parent::__construct($configFactory, $typedConfigManager);
     $this->fileSystemChecker = $file_system_checker;
     $this->messenger = $messenger;
     $this->entityTypeManager = $entity_type_manager;
@@ -84,6 +91,7 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
   public static function create(ContainerInterface $container): self {
     return new static(
       $container->get('config.factory'),
+      $container->get('config.typed'),
       $container->get('simple_oauth.filesystem_checker'),
       $container->get('messenger'),
       $container->get('entity_type.manager'),
@@ -140,13 +148,14 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
       '#options' => $scope_provider_options,
       '#disabled' => $this->originalScopeProviderHasData() || count($scope_provider_options) === 1,
       '#required' => TRUE,
-      '#default_value' => $config->get('scope_provider'),
+      '#config_target' => 'simple_oauth.settings:scope_provider',
     ];
     $form['token_cron_batch_size'] = [
       '#type' => 'number',
       '#title' => $this->t('Token batch size.'),
-      '#description' => $this->t('The number of expired token to delete per batch during cron cron.'),
-      '#default_value' => $config->get('token_cron_batch_size') ?: 0,
+      '#description' => $this->t('The number of expired token to delete per batch during cron. Use 0 for no limit.'),
+      '#required' => TRUE,
+      '#config_target' => 'simple_oauth.settings:token_cron_batch_size',
     ];
 
     $form['keys_storage'] = [
@@ -202,7 +211,7 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
       '#type' => 'textfield',
       '#title' => $this->t('Public Key'),
       '#description' => $this->t('The path to the public key file.'),
-      '#default_value' => $config->get('public_key'),
+      '#config_target' => 'simple_oauth.settings:public_key',
       '#element_validate' => ['::validateExistingFile'],
       '#required' => !$isKeyInstalled,
       '#attributes' => ['id' => 'pubk'],
@@ -219,7 +228,7 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
       '#type' => 'textfield',
       '#title' => $this->t('Private Key'),
       '#description' => $this->t('The path to the private key file.'),
-      '#default_value' => $config->get('private_key'),
+      '#config_target' => 'simple_oauth.settings:private_key',
       '#element_validate' => ['::validateExistingFile'],
       '#required' => !$isKeyInstalled,
       '#attributes' => ['id' => 'pk'],
@@ -321,6 +330,7 @@ class Oauth2TokenSettingsForm extends ConfigFormBase {
   protected function originalScopeProviderHasData(): bool {
     $consumer_storage = $this->entityTypeManager->getStorage('consumer');
     $query = $consumer_storage->getQuery()
+      ->accessCheck()
       ->condition('scopes', NULL, 'IS NOT NULL')
       ->range(0, 1);
     $result = $query->execute();

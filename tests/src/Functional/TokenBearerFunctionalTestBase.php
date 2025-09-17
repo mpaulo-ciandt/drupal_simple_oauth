@@ -3,11 +3,11 @@
 namespace Drupal\Tests\simple_oauth\Functional;
 
 use Drupal\Component\Serialization\Json;
-use Drupal\consumers\Entity\Consumer;
 use Drupal\Core\Url;
+use Drupal\Tests\BrowserTestBase;
+use Drupal\consumers\Entity\Consumer;
 use Drupal\simple_oauth\Entity\Oauth2Scope;
 use Drupal\simple_oauth\Oauth2ScopeInterface;
-use Drupal\Tests\BrowserTestBase;
 use Psr\Http\Message\ResponseInterface;
 
 /**
@@ -100,7 +100,7 @@ abstract class TokenBearerFunctionalTestBase extends BrowserTestBase {
     $this->httpClient = $this->container->get('http_client_factory')
       ->fromOptions(['base_uri' => $this->baseUrl]);
 
-    $this->clientSecret = $this->getRandomGenerator()->string();
+    $this->clientSecret = $this->randomString();
 
     $this->redirectUri = Url::fromRoute('oauth2_token.test_token', [], [
       'absolute' => TRUE,
@@ -124,8 +124,10 @@ abstract class TokenBearerFunctionalTestBase extends BrowserTestBase {
         ],
       ],
       'umbrella' => FALSE,
-      'granularity' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
-      'permission' => 'access content',
+      'granularity_id' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
+      'granularity_configuration' => [
+        'permission' => 'access content',
+      ],
     ]);
     $scope_2 = Oauth2Scope::create([
       'name' => 'test:scope2',
@@ -141,13 +143,16 @@ abstract class TokenBearerFunctionalTestBase extends BrowserTestBase {
         ],
       ],
       'umbrella' => FALSE,
-      'granularity' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
-      'permission' => 'debug simple_oauth tokens',
+      'granularity_id' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
+      'granularity_configuration' => [
+        'permission' => 'debug simple_oauth tokens',
+      ],
     ]);
     $scope_1->save();
     $scope_2->save();
 
     $this->client = Consumer::create([
+      'client_id' => $this->randomString(),
       'label' => $this->getRandomGenerator()->name(),
       'secret' => $this->clientSecret,
       'grant_types' => [

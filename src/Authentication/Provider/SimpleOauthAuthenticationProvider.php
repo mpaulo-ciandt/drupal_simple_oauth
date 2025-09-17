@@ -4,24 +4,44 @@ namespace Drupal\simple_oauth\Authentication\Provider;
 
 use Drupal\Core\Authentication\AuthenticationProviderInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\StringTranslation\StringTranslationTrait;
+use Drupal\Core\Path\PathValidatorInterface;
+use Drupal\Core\Routing\RouteProviderInterface;
 use Drupal\simple_oauth\Authentication\TokenAuthUser;
+use Drupal\simple_oauth\Exception\OAuthUnauthorizedHttpException;
 use Drupal\simple_oauth\PageCache\SimpleOauthRequestPolicyInterface;
-use Drupal\simple_oauth\Server\ResourceServerInterface;
+use Drupal\simple_oauth\Server\ResourceServerFactoryInterface;
 use League\OAuth2\Server\Exception\OAuthServerException;
+use Symfony\Bridge\PsrHttpMessage\HttpFoundationFactoryInterface;
+use Symfony\Bridge\PsrHttpMessage\HttpMessageFactoryInterface;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
+ * OAuth2 authentication provider.
+ *
+ * Routes can opt out of OAuth authentication by setting the '_oauth_skip_auth'
+ * option to TRUE in their route definition:
+ *
+ * @code
+ * example.route:
+ *   path: '/example'
+ *   # ...
+ *   options:
+ *     _oauth_skip_auth: TRUE
+ * @endcode
+ *
  * @internal
  */
 class SimpleOauthAuthenticationProvider implements AuthenticationProviderInterface {
 
+  use StringTranslationTrait;
+
   /**
-   * The resource server.
+   * The resource server factory.
    *
-   * @var \Drupal\simple_oauth\Server\ResourceServerInterface
+   * @var \Drupal\simple_oauth\Server\ResourceServerFactoryInterface
    */
-  protected ResourceServerInterface $resourceServer;
+  protected ResourceServerFactoryInterface $resourceServerFactory;
 
   /**
    * The entity type manager.
@@ -38,31 +58,86 @@ class SimpleOauthAuthenticationProvider implements AuthenticationProviderInterfa
   protected SimpleOauthRequestPolicyInterface $oauthPageCacheRequestPolicy;
 
   /**
-   * Constructs a HTTP basic authentication provider object.
+   * The HTTP message factory.
    *
-   * @param \Drupal\simple_oauth\Server\ResourceServerInterface $resource_server
-   *   The resource server object.
+   * @var \Symfony\Bridge\PsrHttpMessage\HttpMessageFactoryInterface
+   */
+  protected HttpMessageFactoryInterface $httpMessageFactory;
+
+  /**
+   * The HTTP foundation factory.
+   *
+   * @var \Symfony\Bridge\PsrHttpMessage\HttpFoundationFactoryInterface
+   */
+  protected HttpFoundationFactoryInterface $httpFoundationFactory;
+
+  /**
+   * The path validator service.
+   *
+   * @var \Drupal\Core\Path\PathValidatorInterface
+   */
+  protected PathValidatorInterface $pathValidator;
+
+  /**
+   * The route provider service.
+   *
+   * @var \Drupal\Core\Routing\RouteProviderInterface
+   */
+  protected RouteProviderInterface $routeProvider;
+
+  /**
+   * Constructs an HTTP basic authentication provider object.
+   *
+   * @param \Drupal\simple_oauth\Server\ResourceServerFactoryInterface $resource_server_factory
+   *   The resource server factory.
    * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entity_type_manager
    *   The entity type manager service.
    * @param \Drupal\simple_oauth\PageCache\SimpleOauthRequestPolicyInterface $page_cache_request_policy
    *   The page cache request policy.
+   * @param \Symfony\Bridge\PsrHttpMessage\HttpMessageFactoryInterface $http_message_factory
+   *   The HTTP message factory.
+   * @param \Symfony\Bridge\PsrHttpMessage\HttpFoundationFactoryInterface $http_foundation_factory
+   *   The HTTP foundation factory.
+   * @param \Drupal\Core\Path\PathValidatorInterface $path_validator
+   *   The path validator service.
+   * @param \Drupal\Core\Routing\RouteProviderInterface $route_provider
+   *   The route provider service.
    */
   public function __construct(
-    ResourceServerInterface $resource_server,
+    ResourceServerFactoryInterface $resource_server_factory,
     EntityTypeManagerInterface $entity_type_manager,
-    SimpleOauthRequestPolicyInterface $page_cache_request_policy
+    SimpleOauthRequestPolicyInterface $page_cache_request_policy,
+    HttpMessageFactoryInterface $http_message_factory,
+    HttpFoundationFactoryInterface $http_foundation_factory,
+    PathValidatorInterface $path_validator,
+    RouteProviderInterface $route_provider,
   ) {
-    $this->resourceServer = $resource_server;
+    $this->resourceServerFactory = $resource_server_factory;
     $this->entityTypeManager = $entity_type_manager;
     $this->oauthPageCacheRequestPolicy = $page_cache_request_policy;
+    $this->httpMessageFactory = $http_message_factory;
+    $this->httpFoundationFactory = $http_foundation_factory;
+    $this->pathValidator = $path_validator;
+    $this->routeProvider = $route_provider;
   }
 
   /**
    * {@inheritdoc}
    */
   public function applies(Request $request) {
+    // Retrieve the route name and fetch the route name without access checks.
+    $url_object = $this->pathValidator->getUrlIfValidWithoutAccessCheck($request->getPathInfo());
+    if ($url_object) {
+      $route_name = $url_object->getRouteName();
+      $route = $this->routeProvider->getRouteByName($route_name);
+      // Check if the current route has opted out of OAuth authentication.
+      if ($route && $route->getOption('_oauth_skip_auth')) {
+        return FALSE;
+      }
+    }
+
     // The request policy service won't be used in case of non GET or HEAD
-    // methods so we have to explicitly call it.
+    // methods, so we have to explicitly call it.
     /* @see \Drupal\Core\PageCache\RequestPolicy\CommandLineOrUnsafeMethod::check() */
     return $this->oauthPageCacheRequestPolicy->isOauth2Request($request);
   }
@@ -78,15 +153,20 @@ class SimpleOauthAuthenticationProvider implements AuthenticationProviderInterfa
   public function authenticate(Request $request) {
     // Update the request with the OAuth information.
     try {
-      $auth_request = $this->resourceServer->validateAuthenticatedRequest($request);
+      // Create a PSR-7 message from the request that is compatible with the
+      // OAuth library.
+      $psr7_request = $this->httpMessageFactory->createRequest($request);
+      $resource_server = $this->resourceServerFactory->get();
+      $output_psr7_request = $resource_server->validateAuthenticatedRequest($psr7_request);
+
+      // Convert back to the Drupal/Symfony HttpFoundation objects.
+      $auth_request = $this->httpFoundationFactory->createRequest($output_psr7_request);
     }
     catch (OAuthServerException $exception) {
-      // Procedural code here is hard to avoid.
-      watchdog_exception('simple_oauth', $exception);
-
-      throw new HttpException(
-        $exception->getHttpStatusCode(),
-        $exception->getHint(),
+      // Forward authentication challenge to be interpreted by the requester.
+      throw new OAuthUnauthorizedHttpException(
+        $this->getUnauthorizedExceptionChallenge($request, $exception),
+        $exception->getMessage(),
         $exception
       );
     }
@@ -103,15 +183,14 @@ class SimpleOauthAuthenticationProvider implements AuthenticationProviderInterfa
       $token->revoke();
       $token->save();
       $exception = OAuthServerException::accessDenied(
-        t(
+        $this->t(
           '%name is blocked or has not been activated yet.',
           ['%name' => $account->getAccountName()]
         )
       );
-      watchdog_exception('simple_oauth', $exception);
-      throw new HttpException(
-        $exception->getHttpStatusCode(),
-        $exception->getHint(),
+      throw new OAuthUnauthorizedHttpException(
+        $this->getUnauthorizedExceptionChallenge($request, $exception),
+        $exception->getMessage(),
         $exception
       );
     }
@@ -121,9 +200,29 @@ class SimpleOauthAuthenticationProvider implements AuthenticationProviderInterfa
     $request->files->add($auth_request->files->all());
     // Set consumer ID header on successful authentication, so negotiators
     // will trigger correctly.
-    $request->headers->set('X-Consumer-ID', $account->getConsumer()->uuid());
+    $request->headers->set('X-Consumer-ID', $account->getConsumer()->getClientId());
 
     return $account;
+  }
+
+  /**
+   * Formats challenge for unauthorized exception.
+   *
+   * @param \Symfony\Component\HttpFoundation\Request $request
+   *   Request.
+   * @param \League\OAuth2\Server\Exception\OAuthServerException $exception
+   *   Exception.
+   *
+   * @return string
+   *   Formatted challenge for result.
+   */
+  protected function getUnauthorizedExceptionChallenge(Request $request, OAuthServerException $exception) {
+    return sprintf(
+      '%s realm="OAuth", error="%s", error_description="%s"',
+      strpos($request->headers->get('Authorization'), 'Bearer') === 0 ? 'Bearer' : 'Basic',
+      $exception->getErrorType(),
+      $exception->getHint()
+    );
   }
 
 }

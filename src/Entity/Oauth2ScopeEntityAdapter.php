@@ -53,7 +53,7 @@ class Oauth2ScopeEntityAdapter implements Oauth2ScopeAdapterInterface, Container
   /**
    * {@inheritdoc}
    */
-  public function loadMultiple(array $ids = NULL): array {
+  public function loadMultiple(?array $ids = NULL): array {
     return $this->scopeStorage->loadMultiple($ids);
   }
 
@@ -70,6 +70,7 @@ class Oauth2ScopeEntityAdapter implements Oauth2ScopeAdapterInterface, Container
    */
   public function loadMultipleByNames(array $names): array {
     $entity_ids = $this->scopeStorage->getQuery()
+      ->accessCheck()
       ->condition('name', $names, 'IN')
       ->execute();
     return $this->scopeStorage->loadMultiple($entity_ids);
@@ -80,6 +81,7 @@ class Oauth2ScopeEntityAdapter implements Oauth2ScopeAdapterInterface, Container
    */
   public function loadChildren(string $parent_id): array {
     $entity_ids = $this->scopeStorage->getQuery()
+      ->accessCheck()
       ->condition('parent', $parent_id)
       ->execute();
     return $this->scopeStorage->loadMultiple($entity_ids);

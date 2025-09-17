@@ -3,12 +3,13 @@
 namespace Drupal\simple_oauth\Repositories;
 
 use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\simple_oauth\Entities\ScopeEntity;
 use Drupal\simple_oauth\Oauth2ScopeInterface;
 use Drupal\simple_oauth\Oauth2ScopeProviderInterface;
 use League\OAuth2\Server\Entities\ClientEntityInterface;
+use League\OAuth2\Server\Entities\ScopeEntityInterface;
 use League\OAuth2\Server\Exception\OAuthServerException;
 use League\OAuth2\Server\Repositories\ScopeRepositoryInterface;
-use Drupal\simple_oauth\Entities\ScopeEntity;
 
 /**
  * The repository for scopes.
@@ -45,7 +46,7 @@ class ScopeRepository implements ScopeRepositoryInterface {
   /**
    * {@inheritdoc}
    */
-  public function getScopeEntityByIdentifier($identifier) {
+  public function getScopeEntityByIdentifier($identifier): ?ScopeEntityInterface {
     $scope = $this->scopeProvider->loadByName($identifier);
     return $scope ? $this->scopeFactory($scope) : NULL;
   }
@@ -53,32 +54,43 @@ class ScopeRepository implements ScopeRepositoryInterface {
   /**
    * {@inheritdoc}
    */
-  public function finalizeScopes(array $scopes, $grant_type, ClientEntityInterface $client_entity, $user_identifier = NULL) {
+  public function finalizeScopes(array $scopes, string $grantType, ClientEntityInterface $clientEntity, string|null $userIdentifier = NULL, ?string $authCodeId = NULL): array {
     $default_user = NULL;
-    if (!$client_entity->getDrupalEntity()->get('user_id')->isEmpty()) {
-      $default_user = $client_entity->getDrupalEntity()->get('user_id')->entity;
+    if (!$clientEntity->getDrupalEntity()->get('user_id')->isEmpty()) {
+      $default_user = $clientEntity->getDrupalEntity()->get('user_id')->entity;
     }
-    /** @var \Drupal\user\UserInterface $user */
-    $user = $user_identifier
-      ? $this->entityTypeManager->getStorage('user')->load($user_identifier)
-      : $default_user;
-    if (!$user) {
+
+    $user = $userIdentifier ? $this->entityTypeManager->getStorage('user')->load($userIdentifier) : $default_user;
+    if (!$user && $grantType !== 'refresh_token') {
       return [];
     }
 
     $default_scopes = [];
-    $client_drupal_entity = $client_entity->getDrupalEntity();
+    $allowed_scopes = [];
+    $client_drupal_entity = $clientEntity->getDrupalEntity();
     if (!$client_drupal_entity->get('scopes')->isEmpty()) {
-      $default_scopes = array_map(function (Oauth2ScopeInterface $scope) {
-        return $this->scopeFactory($scope);
-      }, $client_drupal_entity->get('scopes')->getScopes());
+      foreach ($client_drupal_entity->get('scopes')->getScopes() as $scope) {
+        $default_scope = $this->scopeFactory($scope);
+        $default_scopes[] = $default_scope;
+        $allowed_scopes[] = $default_scope->getIdentifier();
+      }
+
+      // Limit the scopes if default scopes are set on the consumer for the
+      // client credentials grant type.
+      if ($grantType === 'client_credentials') {
+        foreach ($scopes as $scope) {
+          if (!in_array($scope->getIdentifier(), $allowed_scopes)) {
+            throw OAuthServerException::invalidScope($scope->getIdentifier());
+          }
+        }
+      }
     }
 
     $finalized_scopes = !empty($scopes) ? $scopes : $default_scopes;
 
     // Validate scopes if the associated grant type is enabled.
     foreach ($finalized_scopes as $finalized_scope) {
-      if ($finalized_scope instanceof ScopeEntity && !$finalized_scope->getScopeObject()->isGrantTypeEnabled($grant_type)) {
+      if ($finalized_scope instanceof ScopeEntity && !$finalized_scope->getScopeObject()->isGrantTypeEnabled($grantType)) {
         throw OAuthServerException::invalidScope($finalized_scope->getIdentifier());
       }
     }

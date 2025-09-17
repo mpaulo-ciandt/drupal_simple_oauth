@@ -42,29 +42,29 @@ class RefreshTokenRepository implements OptionalRefreshTokenRepositoryInterface 
   /**
    * {@inheritdoc}
    */
-  public function getNewRefreshToken() {
+  public function getNewRefreshToken(): ?RefreshTokenEntityInterface {
     return $this->refreshTokenEnabled ? $this->getNew() : NULL;
   }
 
   /**
    * {@inheritdoc}
    */
-  public function persistNewRefreshToken(RefreshTokenEntityInterface $refresh_token_entity) {
-    $this->persistNew($refresh_token_entity);
+  public function persistNewRefreshToken(RefreshTokenEntityInterface $refreshTokenEntity): void {
+    $this->persistNew($refreshTokenEntity);
   }
 
   /**
    * {@inheritdoc}
    */
-  public function revokeRefreshToken($token_id) {
-    $this->revoke($token_id);
+  public function revokeRefreshToken($tokenId): void {
+    $this->revoke($tokenId);
   }
 
   /**
    * {@inheritdoc}
    */
-  public function isRefreshTokenRevoked($token_id) {
-    return $this->isRevoked($token_id);
+  public function isRefreshTokenRevoked($tokenId): bool {
+    return $this->isRevoked($tokenId);
   }
 
   /**

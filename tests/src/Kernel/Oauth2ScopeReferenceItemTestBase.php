@@ -5,11 +5,11 @@ namespace Drupal\Tests\simple_oauth\Kernel;
 use Drupal\Core\Field\FieldItemInterface;
 use Drupal\Core\Field\FieldItemListInterface;
 use Drupal\Core\Field\FieldStorageDefinitionInterface;
+use Drupal\Tests\field\Kernel\FieldKernelTestBase;
 use Drupal\entity_test\Entity\EntityTest;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\simple_oauth\Oauth2ScopeInterface;
-use Drupal\Tests\field\Kernel\FieldKernelTestBase;
 
 /**
  * Test base class for OAuth2 scope reference field type.
@@ -22,6 +22,7 @@ class Oauth2ScopeReferenceItemTestBase extends FieldKernelTestBase {
    * {@inheritdoc}
    */
   protected static $modules = [
+    'consumers',
     'serialization',
     'system',
     'simple_oauth',

@@ -2,12 +2,13 @@
 
 namespace Drupal\simple_oauth\Entity;
 
+use Drupal\Component\Plugin\PluginManagerInterface;
 use Drupal\Core\Config\Entity\ConfigEntityBase;
 use Drupal\Core\Config\Entity\ConfigEntityInterface;
 use Drupal\Core\Entity\EntityStorageInterface;
-use Drupal\simple_oauth\Oauth2ScopeInterface;
-use Drupal\user\Entity\Role;
-use Drupal\user\RoleInterface;
+use Drupal\Core\Entity\EntityWithPluginCollectionInterface;
+use Drupal\Core\Plugin\DefaultSingleLazyPluginCollection;
+use Drupal\simple_oauth\Plugin\ScopeGranularityInterface;
 
 /**
  * Defines the OAuth2 Scope entity.
@@ -54,14 +55,13 @@ use Drupal\user\RoleInterface;
  *     "grant_types",
  *     "umbrella",
  *     "parent",
- *     "granularity",
- *     "permission",
- *     "role",
+ *     "granularity_id",
+ *     "granularity_configuration",
  *   },
  *   list_cache_tags = { "oauth2_scope" },
  * )
  */
-class Oauth2Scope extends ConfigEntityBase implements Oauth2ScopeEntityInterface {
+class Oauth2Scope extends ConfigEntityBase implements Oauth2ScopeEntityInterface, EntityWithPluginCollectionInterface {
 
   /**
    * The entity id.
@@ -106,25 +106,45 @@ class Oauth2Scope extends ConfigEntityBase implements Oauth2ScopeEntityInterface
   protected ?string $parent = NULL;
 
   /**
-   * Granularity of the permission mapping.
+   * Plugin ID of the scope granularity plugin.
    *
    * @var string|null
    */
-  protected ?string $granularity = NULL;
+  protected ?string $granularity_id = NULL;
 
   /**
-   * The referenced permission.
+   * Plugin configuration of the scope granularity plugin.
    *
-   * @var string|null
+   * @var array|null
    */
-  protected ?string $permission = NULL;
+  protected ?array $granularity_configuration = NULL;
 
   /**
-   * The referenced role.
+   * The scope granularity plugin manager.
    *
-   * @var string|null
+   * @var \Drupal\Component\Plugin\PluginManagerInterface|null
    */
-  protected ?string $role = NULL;
+  protected ?PluginManagerInterface $granularityPluginManager;
+
+  /**
+   * The plugin collection for the granularity plugin.
+   *
+   * @var \Drupal\Core\Plugin\DefaultSingleLazyPluginCollection|null
+   */
+  protected ?DefaultSingleLazyPluginCollection $granularityCollection = NULL;
+
+  /**
+   * Returns the scope granularity plugin manager.
+   *
+   * @return \Drupal\Component\Plugin\PluginManagerInterface
+   *   The scope granularity plugin manager.
+   */
+  protected function getGranularityPluginManager(): PluginManagerInterface {
+    if (!isset($this->granularityPluginManager)) {
+      $this->granularityPluginManager = \Drupal::service('plugin.manager.scope_granularity');
+    }
+    return $this->granularityPluginManager;
+  }
 
   /**
    * {@inheritdoc}
@@ -204,24 +224,51 @@ class Oauth2Scope extends ConfigEntityBase implements Oauth2ScopeEntityInterface
   }
 
   /**
-   * {@inheritdoc}
+   * Gets the granularity plugin collection.
+   *
+   * @return ?\Drupal\Core\Plugin\DefaultSingleLazyPluginCollection
+   *   The granularity plugin collection or NULL if this is an umbrella scope.
    */
-  public function getGranularity(): ?string {
-    return $this->granularity;
+  protected function getGranularityCollection(): ?DefaultSingleLazyPluginCollection {
+    if (!isset($this->granularity_id)) {
+      return NULL;
+    }
+
+    if (!$this->granularityCollection) {
+      $this->granularityCollection = new DefaultSingleLazyPluginCollection(
+        $this->getGranularityPluginManager(),
+        $this->granularity_id,
+        $this->granularity_configuration ?: [],
+      );
+    }
+    return $this->granularityCollection;
   }
 
   /**
    * {@inheritdoc}
    */
-  public function getPermission(): ?string {
-    return !$this->isUmbrella() && $this->getGranularity() === Oauth2ScopeInterface::GRANULARITY_PERMISSION ? $this->permission : NULL;
+  public function getGranularity(): ?ScopeGranularityInterface {
+    if (!isset($this->granularity_id)) {
+      return NULL;
+    }
+
+    $granularityCollection = $this->getGranularityCollection();
+    assert($granularityCollection instanceof DefaultSingleLazyPluginCollection);
+    return $granularityCollection->get($this->granularity_id);
   }
 
   /**
    * {@inheritdoc}
    */
-  public function getRole(): ?string {
-    return !$this->isUmbrella() && $this->getGranularity() === Oauth2ScopeInterface::GRANULARITY_ROLE ? $this->role : NULL;
+  public function getPluginCollections() {
+    $collections = [];
+
+    $granularityCollection = $this->getGranularityCollection();
+    if ($granularityCollection) {
+      $collections['granularity_configuration'] = $granularityCollection;
+    }
+
+    return $collections;
   }
 
   /**

@@ -4,11 +4,11 @@ namespace Drupal\Tests\simple_oauth\Functional;
 
 use Drupal\Core\Url;
 use Drupal\simple_oauth\Entity\Oauth2Scope;
+use Drupal\simple_oauth\Oauth2ScopeInterface;
 use Drupal\user\Entity\Role;
 use Drupal\user\RoleInterface;
 use Drupal\user\UserInterface;
 use GuzzleHttp\Psr7\Query;
-use Drupal\simple_oauth\Oauth2ScopeInterface;
 use Psr\Http\Message\ResponseInterface;
 
 /**
@@ -65,7 +65,7 @@ class AuthCodeFunctionalTest extends TokenBearerFunctionalTestBase {
     $this->client->set('confidential', FALSE)->save();
     $valid_params = [
       'response_type' => 'code',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       'scope' => $this->scope,
       'redirect_uri' => $this->redirectUri,
     ];
@@ -110,7 +110,7 @@ class AuthCodeFunctionalTest extends TokenBearerFunctionalTestBase {
 
     $valid_params = [
       'response_type' => 'code',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       'scope' => $this->scope,
       'redirect_uri' => $this->redirectUri,
     ];
@@ -148,7 +148,7 @@ class AuthCodeFunctionalTest extends TokenBearerFunctionalTestBase {
   public function testDefaultEnabledRememberApproval(): void {
     $valid_params = [
       'response_type' => 'code',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       'scope' => $this->scope,
       'redirect_uri' => $this->redirectUri,
     ];
@@ -191,7 +191,7 @@ class AuthCodeFunctionalTest extends TokenBearerFunctionalTestBase {
     $this->client->set('confidential', TRUE)->save();
     $valid_params = [
       'response_type' => 'code',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       'client_secret' => $this->clientSecret,
       'scope' => $this->scope,
       'redirect_uri' => $this->redirectUri,
@@ -218,7 +218,7 @@ class AuthCodeFunctionalTest extends TokenBearerFunctionalTestBase {
 
     // 4. Send a request without a client secret.
     $response = $this->postGrantedCodeWithScopes($code, $this->scope, FALSE);
-    $this->assertEquals(401, $response->getStatusCode());
+    $this->assertEquals(400, $response->getStatusCode());
 
     // 5. Confidential clients still work when passing a secret.
     $response = $this->postGrantedCodeWithScopes($code, $this->scope);
@@ -291,7 +291,7 @@ class AuthCodeFunctionalTest extends TokenBearerFunctionalTestBase {
 
     $valid_params = [
       'response_type' => 'code',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       'code_challenge' => $code_challenge,
       'code_challenge_method' => 'S256',
       'scope' => $this->scope,
@@ -321,7 +321,7 @@ class AuthCodeFunctionalTest extends TokenBearerFunctionalTestBase {
     // Request the access and refresh token.
     $valid_payload = [
       'grant_type' => 'authorization_code',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       'code_verifier' => $code_verifier,
       'scope' => $this->scope . ' ' . $this->extraScope->getName(),
       'code' => $code,
@@ -342,7 +342,7 @@ class AuthCodeFunctionalTest extends TokenBearerFunctionalTestBase {
     // will be used.
     $valid_params = [
       'response_type' => 'code',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       'client_secret' => $this->clientSecret,
       'scope' => $this->scope,
     ];
@@ -398,7 +398,7 @@ class AuthCodeFunctionalTest extends TokenBearerFunctionalTestBase {
     $this->config('user.settings')->set('register', UserInterface::REGISTER_VISITORS_ADMINISTRATIVE_APPROVAL)->save();
     $valid_params = [
       'response_type' => 'code',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       'client_secret' => $this->clientSecret,
       'scope' => $this->scope,
       'redirect_uri' => $this->redirectUri,
@@ -432,7 +432,10 @@ class AuthCodeFunctionalTest extends TokenBearerFunctionalTestBase {
     $this->submitForm([], 'Log in');
 
     // 4. After saving the user, authorization form will be available.
-    $this->submitForm([], 'Save');
+    $this->submitForm([
+      'pass[pass1]' => $pass = $this->randomString(),
+      'pass[pass2]' => $pass,
+    ], 'Save');
     $this->assertGrantForm();
   }
 
@@ -502,7 +505,7 @@ class AuthCodeFunctionalTest extends TokenBearerFunctionalTestBase {
   protected function postGrantedCodeWithScopes(string $code, string $scopes, bool $send_secret = TRUE): ResponseInterface {
     $valid_payload = [
       'grant_type' => 'authorization_code',
-      'client_id' => $this->client->uuid(),
+      'client_id' => $this->client->getClientId(),
       'code' => $code,
       'scope' => $scopes,
       'redirect_uri' => $this->redirectUri,

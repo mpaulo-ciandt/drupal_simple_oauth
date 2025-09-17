@@ -7,10 +7,11 @@ use Drupal\Core\Entity\EntityStorageInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Entity\Query\QueryInterface;
 use Drupal\Core\Session\AccountInterface;
+use Drupal\Tests\UnitTestCase;
 use Drupal\consumers\Entity\Consumer;
 use Drupal\simple_oauth\Entity\Oauth2Token;
 use Drupal\simple_oauth\ExpiredCollector;
-use Drupal\Tests\UnitTestCase;
+use Prophecy\PhpUnit\ProphecyTrait;
 
 /**
  * @coversDefaultClass \Drupal\simple_oauth\ExpiredCollector
@@ -18,11 +19,13 @@ use Drupal\Tests\UnitTestCase;
  */
 class EntityCollectorTest extends UnitTestCase {
 
+  use ProphecyTrait;
+
   /**
    * @covers ::collect
    */
   public function testCollect() {
-    list($expired_collector, $query,) = $this->buildProphecies();
+    [$expired_collector, $query] = $this->buildProphecies();
     $query->condition('expire', 42, '<')->shouldBeCalledTimes(1);
     $this->assertEquals([1, 52], array_map(function ($entity) {
       return $entity->id();
@@ -31,27 +34,39 @@ class EntityCollectorTest extends UnitTestCase {
 
   /**
    * @covers ::collectForClient
+   * @dataProvider providerIncludeRefresh
    */
-  public function testCollectForClient() {
-    list($expired_collector, $query,) = $this->buildProphecies();
+  public function testCollectForClient(bool $include_refresh) {
+    [$expired_collector, $query] = $this->buildProphecies();
     $client = $this->prophesize(Consumer::class);
     $client->id()->willReturn(35);
     $query->condition('client', 35)->shouldBeCalledTimes(1);
-    $tokens = $expired_collector->collectForClient($client->reveal());
+    $query->condition('bundle', 'refresh_token', '!=')->shouldBeCalledTimes($include_refresh ? 0 : 1);
+    $tokens = $expired_collector->collectForClient($client->reveal(), $include_refresh);
     $this->assertEquals([1, 52], array_map(function ($entity) {
       return $entity->id();
     }, $tokens));
   }
 
   /**
+   * Provides test data for testCollectForClient().
+   */
+  public static function providerIncludeRefresh(): array {
+    return [
+      [FALSE],
+      [TRUE],
+    ];
+  }
+
+  /**
    * @covers ::collectForAccount
    */
   public function testCollectForAccount() {
-    list($expired_collector, $token_query,,, $client_storage) = $this->buildProphecies();
+    [$expired_collector, $token_query,,, $client_storage] = $this->buildProphecies();
     $account = $this->prophesize(AccountInterface::class);
     $account->id()->willReturn(22);
     $token_query->condition('auth_user_id', 22)->shouldBeCalledTimes(1);
-    $token_query->condition('bundle', 'refresh_token', '!=')->shouldBeCalledTimes(1);
+    $token_query->condition('bundle', 'refresh_token', '!=')->shouldBeCalledTimes(2);
     $client_storage->loadByProperties([
       'user_id' => 22,
     ])->shouldBeCalledTimes(1);
@@ -66,7 +81,7 @@ class EntityCollectorTest extends UnitTestCase {
    * @covers ::collect
    */
   public function testDeleteMultipleTokens() {
-    list($expired_collector,, $storage) = $this->buildProphecies();
+    [$expired_collector,, $storage] = $this->buildProphecies();
     $storage->delete(['foo'])->shouldBeCalledTimes(1);
     $expired_collector->deleteMultipleTokens(['foo']);
   }
@@ -82,6 +97,7 @@ class EntityCollectorTest extends UnitTestCase {
 
     $token_storage = $this->prophesize(EntityStorageInterface::class);
     $token_query = $this->prophesize(QueryInterface::class);
+    $token_query->accessCheck()->willReturn(TRUE);
     $token_query->execute()->willReturn([1 => '1', 52 => '52']);
     $token_storage->getQuery()->willReturn($token_query->reveal());
     $token1 = $this->prophesize(Oauth2Token::class);
@@ -95,6 +111,7 @@ class EntityCollectorTest extends UnitTestCase {
 
     $client_storage = $this->prophesize(EntityStorageInterface::class);
     $client_query = $this->prophesize(QueryInterface::class);
+    $client_query->accessCheck()->willReturn(TRUE);
     $client_query->execute()->willReturn([6 => '6']);
     $client_storage->getQuery()->willReturn($client_query->reveal());
     $client6 = $this->prophesize(Consumer::class);

@@ -4,21 +4,21 @@ namespace Drupal\simple_oauth\Server;
 
 use Defuse\Crypto\Core;
 use Drupal\Component\Plugin\Exception\PluginNotFoundException;
-use Drupal\consumers\Entity\Consumer;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Config\ImmutableConfig;
 use Drupal\Core\File\FileSystemInterface;
 use Drupal\Core\Site\Settings;
+use Drupal\consumers\Entity\Consumer;
 use Drupal\key\KeyRepositoryInterface;
 use Drupal\simple_oauth\Plugin\Oauth2GrantManagerInterface;
 use League\OAuth2\Server\AuthorizationServer;
 use League\OAuth2\Server\CryptKey;
 use League\OAuth2\Server\Exception\OAuthServerException;
 use League\OAuth2\Server\Grant\GrantTypeInterface;
-use League\OAuth2\Server\Repositories\ClientRepositoryInterface;
-use League\OAuth2\Server\Repositories\ScopeRepositoryInterface;
 use League\OAuth2\Server\Repositories\AccessTokenRepositoryInterface;
+use League\OAuth2\Server\Repositories\ClientRepositoryInterface;
 use League\OAuth2\Server\Repositories\RefreshTokenRepositoryInterface;
+use League\OAuth2\Server\Repositories\ScopeRepositoryInterface;
 use League\OAuth2\Server\ResponseTypes\ResponseTypeInterface;
 
 /**
@@ -108,6 +108,8 @@ class AuthorizationServerFactory implements AuthorizationServerFactoryInterface 
    *   The refresh token repository.
    * @param \League\OAuth2\Server\ResponseTypes\ResponseTypeInterface|null $response_type
    *   The authorization server response type.
+   * @param \Drupal\key\KeyRepositoryInterface $key_repository
+   *   The key repository service.
    */
   public function __construct(
     ConfigFactoryInterface $config_factory,
@@ -164,16 +166,17 @@ class AuthorizationServerFactory implements AuthorizationServerFactoryInterface 
    */
   protected function getPrivateKey(): CryptKey {
     if ($this->config->get('keys_storage') === 'key') {
-      $key_id = $this->config->get('key_public_key');
+      $key_id = $this->config->get('key_private_key');
       $key = $this->keyRepository->getKey($key_id)->getKeyValue();
     }
     else {
       $private_key_path = $this->config->get('private_key');
-      if (!file_exists($private_key_path)) {
+      $file_path = $this->fileSystem->realpath($private_key_path) ?: $private_key_path;
+      $key = file_get_contents($file_path);
+
+      if (!$key) {
         throw OAuthServerException::serverError('You need to set the OAuth2 private key.');
       }
-
-      $key = $this->fileSystem->realpath($private_key_path);
     }
 
     return new CryptKey(
