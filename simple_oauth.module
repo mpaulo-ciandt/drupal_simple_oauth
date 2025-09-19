@@ -99,11 +99,11 @@ function simple_oauth_entity_base_field_info(EntityTypeInterface $entity_type) {
       ->setDisplayOptions('view', [
         'label' => 'inline',
         'type' => 'oauth2_scope_reference_label',
-        'weight' => 4,
+        'weight' => 0,
       ])
       ->setDisplayOptions('form', [
         'type' => 'oauth2_scope_reference',
-        'weight' => 4,
+        'weight' => 0,
       ])
       ->setRevisionable(TRUE)
       ->setTranslatable(FALSE)
@@ -115,7 +115,7 @@ function simple_oauth_entity_base_field_info(EntityTypeInterface $entity_type) {
       ->setDescription(new TranslatableMarkup('The absolute URIs to validate against.'))
       ->setDisplayOptions('view', [
         'label' => 'inline',
-        'weight' => 5,
+        'weight' => 15,
       ])
       ->setDisplayOptions('form', [
         'weight' => 5,
@@ -222,6 +222,22 @@ function simple_oauth_entity_base_field_info(EntityTypeInterface $entity_type) {
       ->setRevisionable(TRUE)
       ->setTranslatable(FALSE)
       ->setDefaultValue(TRUE);
+
+    $fields['authorization_code_scopes'] = BaseFieldDefinition::create('oauth2_scope_reference')
+      ->setLabel(new TranslatableMarkup('Scopes'))
+      ->setDescription(new TranslatableMarkup('This selection can be overridden by scopes passed as parameters to the authorization requests.'))
+      ->setDisplayOptions('view', [
+        'label' => 'inline',
+        'type' => 'oauth2_scope_reference_label',
+        'weight' => -4,
+      ])
+      ->setDisplayOptions('form', [
+        'type' => 'oauth2_scope_reference',
+        'weight' => -4,
+      ])
+      ->setRevisionable(TRUE)
+      ->setTranslatable(FALSE)
+      ->setCardinality(FieldStorageDefinitionInterface::CARDINALITY_UNLIMITED);
   }
   return $fields;
 }
@@ -248,6 +264,7 @@ function simple_oauth_form_consumer_form_alter(array &$form, FormStateInterface 
         ],
       ],
     ],
+    'authorization_code_scopes' => $form['authorization_code_scopes'],
     'automatic_authorization' => $form['automatic_authorization'],
     'remember_approval' => $form['remember_approval'],
     'pkce' => $form['pkce'],
@@ -285,6 +302,7 @@ function simple_oauth_form_consumer_form_alter(array &$form, FormStateInterface 
       ],
     ],
     'user_id' => $form['user_id'],
+    'scopes' => $form['scopes'],
   ];
 
   // Refresh token expiration is required when client credentials
@@ -314,6 +332,8 @@ function simple_oauth_form_consumer_form_alter(array &$form, FormStateInterface 
 
   unset(
     $form['user_id'],
+    $form['scopes'],
+    $form['authorization_code_scopes'],
     $form['automatic_authorization'],
     $form['remember_approval'],
     $form['refresh_token_expiration'],
