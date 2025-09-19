@@ -75,10 +75,13 @@ class ScopeRepository implements ScopeRepositoryInterface {
         $allowed_scopes[] = $default_scope->getIdentifier();
       }
 
-      // Limit the scopes if default scopes are set on the consumer.
-      foreach ($scopes as $scope) {
-        if (!in_array($scope->getIdentifier(), $allowed_scopes)) {
-          throw OAuthServerException::invalidScope($scope->getIdentifier());
+      // Limit the scopes if default scopes are set on the consumer for the
+      // client credentials grant type.
+      if ($grantType === 'client_credentials') {
+        foreach ($scopes as $scope) {
+          if (!in_array($scope->getIdentifier(), $allowed_scopes)) {
+            throw OAuthServerException::invalidScope($scope->getIdentifier());
+          }
         }
       }
     }
