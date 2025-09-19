@@ -460,7 +460,7 @@ function simple_oauth_update_8607() {
 function simple_oauth_update_8608(): void {
   $manager = \Drupal::entityDefinitionUpdateManager();
   $definition = BaseFieldDefinition::create('oauth2_scope_reference')
-    ->setLabel(new TranslatableMarkup('Scopes'))
+    ->setLabel(new TranslatableMarkup('Authorization code scopes'))
     ->setDescription(new TranslatableMarkup('This selection can be overridden by scopes passed as parameters to the authorization requests.'))
     ->setDisplayOptions('view', [
       'label' => 'inline',

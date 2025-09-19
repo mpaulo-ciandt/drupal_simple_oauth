@@ -224,7 +224,7 @@ function simple_oauth_entity_base_field_info(EntityTypeInterface $entity_type) {
       ->setDefaultValue(TRUE);
 
     $fields['authorization_code_scopes'] = BaseFieldDefinition::create('oauth2_scope_reference')
-      ->setLabel(new TranslatableMarkup('Scopes'))
+      ->setLabel(new TranslatableMarkup('Authorization code scopes'))
       ->setDescription(new TranslatableMarkup('This selection can be overridden by scopes passed as parameters to the authorization requests.'))
       ->setDisplayOptions('view', [
         'label' => 'inline',
@@ -250,6 +250,9 @@ function simple_oauth_form_consumer_form_alter(array &$form, FormStateInterface 
   $form['#entity_builders'][] = 'simple_oauth_form_consumer_form_submit';
   // Add custom validation.
   $form['#validate'][] = 'simple_oauth_form_consumer_form_validate';
+
+  // Use a simpler title in form.
+  $form['authorization_code_scopes']['widget']['#title'] = t('Scopes');
 
   // @todo Implement vertical tabs when this fix lands in core: https://www.drupal.org/project/drupal/issues/1148950.
   $form['authorization_code'] = [
