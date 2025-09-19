@@ -16,6 +16,11 @@ use League\OAuth2\Server\Repositories\ScopeRepositoryInterface;
  */
 class ScopeRepository implements ScopeRepositoryInterface {
 
+  protected const SCOPE_FIELD = [
+    'client_credentials' => 'scopes',
+    'authorization_code' => 'authorization_code_scopes',
+  ];
+
   /**
    * The entity type manager.
    *
@@ -68,8 +73,8 @@ class ScopeRepository implements ScopeRepositoryInterface {
     $default_scopes = [];
     $allowed_scopes = [];
     $client_drupal_entity = $clientEntity->getDrupalEntity();
-    if (!$client_drupal_entity->get('scopes')->isEmpty()) {
-      foreach ($client_drupal_entity->get('scopes')->getScopes() as $scope) {
+    if ($grantType !== 'refresh_token' && !$client_drupal_entity->get(static::SCOPE_FIELD[$grantType])->isEmpty()) {
+      foreach ($client_drupal_entity->get(static::SCOPE_FIELD[$grantType])->getScopes() as $scope) {
         $default_scope = $this->scopeFactory($scope);
         $default_scopes[] = $default_scope;
         $allowed_scopes[] = $default_scope->getIdentifier();
