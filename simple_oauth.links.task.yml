@@ -20,6 +20,11 @@ entity.openid_connect.settings:
   base_route: oauth2_token.settings
   title: 'OpenID Connect'
 
+entity.dynamic_registration.settings:
+  route_name: simple_oauth.settings.dynamic_registration
+  base_route: oauth2_token.settings
+  title: 'Dynamic Registration'
+
 entity.oauth2_token.canonical:
   route_name: entity.oauth2_token.canonical
   base_route: entity.oauth2_token.canonical
