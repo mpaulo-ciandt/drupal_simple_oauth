@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\simple_oauth;
 
+use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Session\AccessPolicyBase;
 use Drupal\Core\Session\AccountInterface;
@@ -21,51 +22,46 @@ final class Oauth2AccessPolicy extends AccessPolicyBase {
   /**
    * {@inheritdoc}
    */
-  public function calculatePermissions(AccountInterface $account, string $scope): RefinableCalculatedPermissionsInterface {
-    $calculated_permissions = parent::calculatePermissions($account, $scope);
+  public function applies(string $scope): bool {
+    return TRUE;
+  }
 
+  /**
+   * {@inheritdoc}
+   */
+  public function alterPermissions(AccountInterface $account, string $scope, RefinableCalculatedPermissionsInterface $calculated_permissions): void {
     if (!$account instanceof TokenAuthUserInterface) {
-      return $calculated_permissions;
+      return;
     }
 
     $token = $account->getToken();
-    $user_roles = [];
-    $user_permissions = [];
-
-    // When the 'auth_user_id' isn't available on the token (which can happen
-    // with the 'client credentials' grant type):
-    // has permission checks are then only performed on the scopes.
-    if (!$token->get('auth_user_id')->isEmpty()) {
-      $user_role_ids = $account->getSubject()->getRoles();
-      /** @var \Drupal\user\RoleInterface[] $user_roles */
-      $user_roles = $this->entityTypeManager->getStorage('user_role')->loadMultiple($user_role_ids);
-      foreach ($user_roles as $user_role) {
-        $user_permissions = array_merge($user_permissions, $user_role->getPermissions());
-      }
-    }
+    $oauth2_scopes = $token->get('scopes')->getScopes();
+    $allowed_permissions = [];
+    $cacheable_metadata = new CacheableMetadata();
 
     /** @var \Drupal\simple_oauth\Oauth2ScopeInterface $oauth2_scope */
-    foreach ($token->get('scopes')->getScopes() as $oauth2_scope) {
-      $is_admin = FALSE;
-      if ($oauth2_scope->getGranularity()?->getPluginId() === Oauth2ScopeInterface::GRANULARITY_ROLE) {
-        $user_role = $user_roles[$oauth2_scope->getGranularity()->getConfiguration()['role']] ?? NULL;
-        if ($user_role) {
-          $is_admin = $user_role->isAdmin();
-        }
-      }
-
-      $permissions = $this->scopeProvider->getPermissions($oauth2_scope);
-
-      if (!empty($user_permissions)) {
-        $permissions = array_intersect($permissions, $user_permissions);
-      }
-
-      $calculated_permissions
-        ->addItem(new CalculatedPermissionsItem($permissions, $is_admin))
-        ->addCacheableDependency($oauth2_scope);
+    foreach ($oauth2_scopes as $oauth2_scope) {
+      $allowed_permissions = array_merge($allowed_permissions, $this->scopeProvider->getPermissions($oauth2_scope));
+      $cacheable_metadata
+        ->addCacheableDependency($oauth2_scope)
+        ->addCacheContexts($this->getPersistentCacheContexts());
     }
 
-    return $calculated_permissions;
+    /** @var \Drupal\Core\Session\CalculatedPermissionsItem $item */
+    foreach ($calculated_permissions->getItems() as $item) {
+      $permissions = $token->get('auth_user_id')->isEmpty() ? array_intersect($item->getPermissions(), $allowed_permissions) : $allowed_permissions;
+      $calculated_permissions
+        ->addItem(
+          item: new CalculatedPermissionsItem(
+            permissions: $permissions,
+            isAdmin: $item->isAdmin(),
+            scope: $item->getScope(),
+            identifier: $item->getIdentifier(),
+          ),
+          overwrite: TRUE,
+        )
+        ->addCacheableDependency($cacheable_metadata);
+    }
   }
 
   /**

@@ -9,7 +9,6 @@ use Drupal\Core\Cache\Context\CacheContextsManager;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Field\FieldItemListInterface;
 use Drupal\Core\Session\AccessPolicyInterface;
-use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\Session\CalculatedPermissionsItem;
 use Drupal\Core\Session\RefinableCalculatedPermissions;
 use Drupal\simple_oauth\Authentication\TokenAuthUserInterface;
@@ -21,8 +20,6 @@ use Drupal\simple_oauth\Oauth2ScopeProviderInterface;
 use Drupal\simple_oauth\Plugin\Field\FieldType\Oauth2ScopeReferenceItemListInterface;
 use Drupal\simple_oauth\Plugin\ScopeGranularityInterface;
 use Drupal\Tests\UnitTestCase;
-use Drupal\user\RoleInterface;
-use Drupal\user\RoleStorageInterface;
 use Drupal\user\UserInterface;
 use Prophecy\Argument;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -77,95 +74,8 @@ class Oauth2AccessPolicyTest extends UnitTestCase {
    */
   public function testApplies(): void {
     $this->assertTrue($this->accessPolicy->applies(AccessPolicyInterface::SCOPE_DRUPAL));
-    $this->assertFalse($this->accessPolicy->applies('another scope'));
-    $this->assertFalse($this->accessPolicy->applies($this->randomString()));
-  }
-
-  /**
-   * Tests the calculatePermissions method.
-   *
-   * @param array $roles
-   *   The available roles.
-   * @param bool $expect_admin_rights
-   *   Whether to expect admin rights to be granted.
-   * @param array $scopes
-   *   The scopes to grant the account.
-   *
-   * @covers ::calculatePermissions
-   * @dataProvider calculatePermissionsProvider
-   */
-  public function testCalculatePermissions(array $roles, bool $expect_admin_rights, array $scopes): void {
-    $account = $this->prophesize(TokenAuthUserInterface::class);
-    $user = $this->prophesize(UserInterface::class);
-    $user->getRoles()->willReturn(array_keys($roles));
-    $account->getSubject()->willReturn($user->reveal());
-    $token = $this->prophesize(Oauth2TokenInterface::class);
-    $auth_id_field = $this->prophesize(FieldItemListInterface::class);
-    $auth_id_field->isEmpty()->willReturn(FALSE);
-    $token->get('auth_user_id')->willReturn($auth_id_field->reveal());
-    $scopes_field = $this->prophesize(Oauth2ScopeReferenceItemListInterface::class);
-
-    $total_permissions = $cache_tags = $mocked_scopes = $mocked_roles = [];
-    foreach ($scopes as $scope_id => $scope) {
-      $scope_permissions = [];
-      if ($scope['granularity'] === Oauth2ScopeInterface::GRANULARITY_PERMISSION) {
-        $scope_permissions = [$scope['granularity_configuration']['permission']];
-        $total_permissions = array_merge($total_permissions, $scope_permissions);
-      }
-      elseif ($scope['granularity'] === Oauth2ScopeInterface::GRANULARITY_ROLE) {
-        $role = $scope['granularity_configuration']['role'];
-        $scope_permissions = $roles[$role]['permissions'];
-        $total_permissions = array_merge($total_permissions, $scope_permissions);
-      }
-
-      $cache_tags[] = "oauth2_scopes.$scope_id";
-
-      $mocked_scope = $this->prophesize(Oauth2Scope::class);
-      $scope_granularity = $this->prophesize(ScopeGranularityInterface::class);
-      $scope_granularity->getPluginId()->willReturn($scope['granularity']);
-      $scope_granularity->getConfiguration()->willReturn($scope['granularity_configuration']);
-      $mocked_scope->getGranularity()->willReturn($scope_granularity->reveal());
-      $mocked_scope->getCacheTags()->willReturn(["oauth2_scopes.$scope_id"]);
-      $mocked_scope->getCacheContexts()->willReturn([]);
-      $mocked_scope->getCacheMaxAge()->willReturn(Cache::PERMANENT);
-      $mocked_scopes[$scope_id] = $mocked_scope->reveal();
-      $this->scopeProvider->getPermissions($mocked_scope->reveal())->willReturn($scope_permissions);
-    }
-
-    $scopes_field->getScopes()->willReturn($mocked_scopes);
-    $token->get('scopes')->willReturn($scopes_field->reveal());
-    $account->getToken()->willReturn($token->reveal());
-
-    foreach ($roles as $role_id => $role) {
-      $mocked_role = $this->prophesize(RoleInterface::class);
-      $mocked_role->getPermissions()->willReturn($role['permissions']);
-      $mocked_role->isAdmin()->willReturn($role['is_admin']);
-      $mocked_roles[$role_id] = $mocked_role->reveal();
-    }
-
-    $role_storage = $this->prophesize(RoleStorageInterface::class);
-    $role_storage->loadMultiple(array_keys($roles))->willReturn($mocked_roles);
-    $this->entityTypeManager->getStorage('user_role')->willReturn($role_storage->reveal());
-
-    $calculated_permissions = $this->accessPolicy->calculatePermissions($account->reveal(), AccessPolicyInterface::SCOPE_DRUPAL);
-
-    if (!empty($roles)) {
-      $this->assertCount(1, $calculated_permissions->getItems(), 'Only one calculated permissions item was added.');
-      $item = $calculated_permissions->getItem();
-
-      if ($expect_admin_rights) {
-        $this->assertSame([], $item->getPermissions());
-        $this->assertTrue($item->isAdmin());
-      }
-      else {
-        $this->assertSame($total_permissions, $item->getPermissions());
-        $this->assertFalse($item->isAdmin());
-      }
-    }
-
-    $this->assertSame($cache_tags, $calculated_permissions->getCacheTags());
-    $this->assertSame(['oauth2_scopes'], $calculated_permissions->getCacheContexts());
-    $this->assertSame(Cache::PERMANENT, $calculated_permissions->getCacheMaxAge());
+    $this->assertTrue($this->accessPolicy->applies('another scope'));
+    $this->assertTrue($this->accessPolicy->applies($this->randomString()));
   }
 
   /**
@@ -174,11 +84,12 @@ class Oauth2AccessPolicyTest extends UnitTestCase {
    * @return array
    *   A list of test scenarios.
    */
-  public static function calculatePermissionsProvider(): array {
+  public static function alterPermissionsProvider(): array {
     $cases['permission-scope'] = [
       'roles' => [],
       'expect_admin_rights' => FALSE,
-      'scopes' => [
+      'policy_scope' => 'bar',
+      'oauth2_scopes' => [
         'scope_bar' => [
           'granularity' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
           'granularity_configuration' => [
@@ -199,7 +110,8 @@ class Oauth2AccessPolicyTest extends UnitTestCase {
         ],
       ],
       'expect_admin_rights' => FALSE,
-      'scopes' => [
+      'policy_scope' => 'foo',
+      'oauth2_scopes' => [
         'scope_bar_baz' => [
           'granularity' => Oauth2ScopeInterface::GRANULARITY_ROLE,
           'granularity_configuration' => [
@@ -226,7 +138,8 @@ class Oauth2AccessPolicyTest extends UnitTestCase {
         ],
       ],
       'expect_admin_rights' => TRUE,
-      'scopes' => [
+      'policy_scope' => AccessPolicyInterface::SCOPE_DRUPAL,
+      'oauth2_scopes' => [
         'scope_bar' => [
           'granularity' => Oauth2ScopeInterface::GRANULARITY_ROLE,
           'granularity_configuration' => [
@@ -241,20 +154,81 @@ class Oauth2AccessPolicyTest extends UnitTestCase {
   /**
    * Tests the alterPermissions method.
    *
+   * @param array $roles
+   *   The available roles.
+   * @param bool $expect_admin_rights
+   *   Whether to expect admin rights to be granted.
+   * @param string $policy_scope
+   *   The access policy scope.
+   * @param array $oauth2_scopes
+   *   The scopes to grant the account.
+   *
    * @covers ::alterPermissions
+   * @dataProvider alterPermissionsProvider
    */
-  public function testAlterPermissions(): void {
-    $account = $this->prophesize(AccountInterface::class);
+  public function testAlterPermissions(array $roles, bool $expect_admin_rights, string $policy_scope, array $oauth2_scopes): void {
+    $account = $this->prophesize(TokenAuthUserInterface::class);
+    $user = $this->prophesize(UserInterface::class);
+    $user->getRoles()->willReturn(array_keys($roles));
+    $account->getSubject()->willReturn($user->reveal());
+    $token = $this->prophesize(Oauth2TokenInterface::class);
+    $auth_id_field = $this->prophesize(FieldItemListInterface::class);
+    $auth_id_field->isEmpty()->willReturn(FALSE);
+    $token->get('auth_user_id')->willReturn($auth_id_field->reveal());
+    $scopes_field = $this->prophesize(Oauth2ScopeReferenceItemListInterface::class);
+
+    $total_permissions = $cache_tags = $mocked_scopes = [];
+    foreach ($oauth2_scopes as $oauth2_scope_id => $scope) {
+      $scope_permissions = [];
+      if ($scope['granularity'] === Oauth2ScopeInterface::GRANULARITY_PERMISSION) {
+        $scope_permissions = [$scope['granularity_configuration']['permission']];
+        $total_permissions = array_merge($total_permissions, $scope_permissions);
+      }
+      elseif ($scope['granularity'] === Oauth2ScopeInterface::GRANULARITY_ROLE) {
+        $role = $scope['granularity_configuration']['role'];
+        $scope_permissions = $roles[$role]['permissions'];
+        $total_permissions = array_merge($total_permissions, $scope_permissions);
+      }
+
+      $cache_tags[] = "oauth2_scopes.$oauth2_scope_id";
+
+      $mocked_scope = $this->prophesize(Oauth2Scope::class);
+      $scope_granularity = $this->prophesize(ScopeGranularityInterface::class);
+      $scope_granularity->getPluginId()->willReturn($scope['granularity']);
+      $scope_granularity->getConfiguration()->willReturn($scope['granularity_configuration']);
+      $mocked_scope->getGranularity()->willReturn($scope_granularity->reveal());
+      $mocked_scope->getCacheTags()->willReturn(["oauth2_scopes.$oauth2_scope_id"]);
+      $mocked_scope->getCacheContexts()->willReturn([]);
+      $mocked_scope->getCacheMaxAge()->willReturn(Cache::PERMANENT);
+      $mocked_scopes[$oauth2_scope_id] = $mocked_scope->reveal();
+      $this->scopeProvider->getPermissions($mocked_scope->reveal())->willReturn($scope_permissions);
+    }
+
+    $scopes_field->getScopes()->willReturn($mocked_scopes);
+    $token->get('scopes')->willReturn($scopes_field->reveal());
+    $account->getToken()->willReturn($token->reveal());
 
     $calculated_permissions = new RefinableCalculatedPermissions();
-    $calculated_permissions->addItem(new CalculatedPermissionsItem(['foo']));
-    $calculated_permissions->addCacheTags(['bar']);
-    $calculated_permissions->addCacheContexts(['baz']);
+    $calculated_permissions->addItem(new CalculatedPermissionsItem($total_permissions, $expect_admin_rights));
+    $this->accessPolicy->alterPermissions($account->reveal(), $policy_scope, $calculated_permissions);
 
-    $this->accessPolicy->alterPermissions($account->reveal(), AccessPolicyInterface::SCOPE_DRUPAL, $calculated_permissions);
-    $this->assertSame(['foo'], $calculated_permissions->getItem()->getPermissions());
-    $this->assertSame(['bar'], $calculated_permissions->getCacheTags());
-    $this->assertSame(['baz'], $calculated_permissions->getCacheContexts());
+    if (!empty($roles)) {
+      $this->assertCount(1, $calculated_permissions->getItems(), 'Only one calculated permissions item was added.');
+      $item = $calculated_permissions->getItem();
+
+      if ($expect_admin_rights) {
+        $this->assertSame([], $item->getPermissions());
+        $this->assertTrue($item->isAdmin());
+      }
+      else {
+        $this->assertSame($total_permissions, $item->getPermissions());
+        $this->assertFalse($item->isAdmin());
+      }
+    }
+
+    $this->assertSame($cache_tags, $calculated_permissions->getCacheTags());
+    $this->assertSame(['oauth2_scopes'], $calculated_permissions->getCacheContexts());
+    $this->assertSame(Cache::PERMANENT, $calculated_permissions->getCacheMaxAge());
   }
 
   /**
