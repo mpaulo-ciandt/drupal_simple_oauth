@@ -6,48 +6,41 @@
  */
 
 use Drupal\Component\Utility\UrlHelper;
-use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Entity\EntityTypeInterface;
 use Drupal\Core\Field\BaseFieldDefinition;
 use Drupal\Core\Field\FieldStorageDefinitionInterface;
 use Drupal\Core\Form\FormStateInterface;
-use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Core\Url;
 use Drupal\consumers\Entity\ConsumerInterface;
+use Drupal\user\UserInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 
 /**
  * Implements hook_cron().
  */
-function simple_oauth_cron() {
-  /** @var \Drupal\simple_oauth\ExpiredCollector $collector */
-  $collector = \Drupal::service('simple_oauth.expired_collector');
-  $config = \Drupal::config('simple_oauth.settings');
-  $logger = \Drupal::logger('simple_oauth');
-  $token_cron_batch_size = $config->get('token_cron_batch_size') ?? 0;
-  // Deleting one batch of expired tokens.
-  if (!empty($expired_tokens = $collector->collect($token_cron_batch_size))) {
-    $collector->deleteMultipleTokens($expired_tokens);
-    $logger->notice('Deleted @count expired tokens in cron.', [
-      '@count' => count($expired_tokens),
-    ]);
-  }
+function simple_oauth_cron(): void {
+  /** @var \Drupal\simple_oauth\TokenExpiryTriggerHandlerInterface $handler */
+  $handler = \Drupal::service('simple_oauth.token_expire_trigger_handler');
+  $handler->handleCron();
 }
 
 /**
- * Implements hook_entity_update().
+ * Implements hook_ENTITY_TYPE_update().
  */
-function simple_oauth_entity_update(EntityInterface $entity) {
-  /** @var \Drupal\simple_oauth\ExpiredCollector $collector */
-  $collector = \Drupal::service('simple_oauth.expired_collector');
-  // Collect the affected tokens and expire them.
-  if ($entity instanceof AccountInterface) {
-    $collector->deleteMultipleTokens($collector->collectForAccount($entity));
-  }
-  if ($entity instanceof ConsumerInterface) {
-    $collector->deleteMultipleTokens($collector->collectForClient($entity));
-  }
+function simple_oauth_user_update(UserInterface $user): void {
+  /** @var \Drupal\simple_oauth\TokenExpiryTriggerHandlerInterface $handler */
+  $handler = \Drupal::service('simple_oauth.token_expire_trigger_handler');
+  $handler->handleUserUpdate($user);
+}
+
+/**
+ * Implements hook_ENTITY_TYPE_update().
+ */
+function simple_oauth_consumer_update(ConsumerInterface $consumer): void {
+  /** @var \Drupal\simple_oauth\TokenExpiryTriggerHandlerInterface $handler */
+  $handler = \Drupal::service('simple_oauth.token_expire_trigger_handler');
+  $handler->handleConsumerUpdate($consumer);
 }
 
 /**

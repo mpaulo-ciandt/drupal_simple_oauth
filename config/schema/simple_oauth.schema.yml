@@ -108,6 +108,12 @@ simple_oauth.settings:
       type: integer
       label: 'Token batch size'
       description: 'The number of expired token to delete per batch during cron. Use 0 for no limit.'
+    invalidate_tokens:
+      type: sequence
+      label: 'Invalidate tokens'
+      sequence:
+        type: string
+        label: 'Action'
     public_key:
       type: path
       label: 'Public Key'
