@@ -46,7 +46,18 @@ class AccessTokenEntity implements AccessTokenEntityInterface, ContainerInjectio
 
     $id = $this->getIdentifier();
     $now = new \DateTimeImmutable('@' . $this->time->getCurrentTime());
-    $key = InMemory::plainText($this->privateKey->getKeyContents());
+
+    $oauth_config = \Drupal::config('simple_oauth.settings');
+    if ($oauth_config->get('keys_storage') === 'key') {
+      $key_id = $oauth_config->get('key_private_key');
+      $key_value = \Drupal::service('key.repository')->getKey($key_id)->getKeyValue();
+      $key = InMemory::plainText($key_value);
+    }
+    else {
+      $key_path = $this->privateKey->getKeyPath();
+      $key = InMemory::file($key_path);
+    }
+
     $config = Configuration::forSymmetricSigner(new Sha256(), $key);
     $user_id = $this->getUserIdentifier();
 

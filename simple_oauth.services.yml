@@ -59,12 +59,15 @@ services:
       - '@simple_oauth.repositories.access_token'
       - '@simple_oauth.repositories.refresh_token'
       - '@simple_oauth.server.response_type'
+      - '@key.repository'
+
   simple_oauth.server.resource_server.factory:
     class: Drupal\simple_oauth\Server\ResourceServerFactory
     arguments:
       - '@config.factory'
       - '@file_system'
       - '@simple_oauth.repositories.access_token'
+      - '@key.repository'
   simple_oauth.repositories.client:
     class: Drupal\simple_oauth\Repositories\ClientRepository
     arguments: [ '@entity_type.manager', '@password' ]

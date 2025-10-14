@@ -9,6 +9,7 @@ use Drupal\Core\Config\ImmutableConfig;
 use Drupal\Core\File\FileSystemInterface;
 use Drupal\Core\Site\Settings;
 use Drupal\consumers\Entity\Consumer;
+use Drupal\key\KeyRepositoryInterface;
 use Drupal\simple_oauth\Plugin\Oauth2GrantManagerInterface;
 use League\OAuth2\Server\AuthorizationServer;
 use League\OAuth2\Server\CryptKey;
@@ -82,6 +83,13 @@ class AuthorizationServerFactory implements AuthorizationServerFactoryInterface 
   protected ?ResponseTypeInterface $responseType;
 
   /**
+   * Key repository service.
+   *
+   * @var \Drupal\key\KeyRepositoryInterface
+   */
+  protected KeyRepositoryInterface $keyRepository;
+
+  /**
    * Constructs AuthorizationServerFactory.
    *
    * @param \Drupal\Core\Config\ConfigFactoryInterface $config_factory
@@ -100,6 +108,8 @@ class AuthorizationServerFactory implements AuthorizationServerFactoryInterface 
    *   The refresh token repository.
    * @param \League\OAuth2\Server\ResponseTypes\ResponseTypeInterface|null $response_type
    *   The authorization server response type.
+   * @param \Drupal\key\KeyRepositoryInterface $key_repository
+   *   The key repository service.
    */
   public function __construct(
     ConfigFactoryInterface $config_factory,
@@ -110,6 +120,7 @@ class AuthorizationServerFactory implements AuthorizationServerFactoryInterface 
     AccessTokenRepositoryInterface $access_token_repository,
     RefreshTokenRepositoryInterface $refresh_token_repository,
     ?ResponseTypeInterface $response_type,
+    KeyRepositoryInterface $key_repository
   ) {
     $this->config = $config_factory->get('simple_oauth.settings');
     $this->fileSystem = $file_system;
@@ -119,6 +130,7 @@ class AuthorizationServerFactory implements AuthorizationServerFactoryInterface 
     $this->accessTokenRepository = $access_token_repository;
     $this->refreshTokenRepository = $refresh_token_repository;
     $this->responseType = $response_type;
+    $this->keyRepository = $key_repository;
   }
 
   /**
@@ -131,7 +143,7 @@ class AuthorizationServerFactory implements AuthorizationServerFactoryInterface 
       $this->scopeRepository,
       $this->getPrivateKey(),
       Core::ourSubstr($this->getSalt(), 0, 32),
-      $this->responseType
+      $this->responseType,
     );
 
     $expiration = new \DateInterval(sprintf('PT%dS', $client->get('access_token_expiration')->value));
@@ -153,12 +165,18 @@ class AuthorizationServerFactory implements AuthorizationServerFactoryInterface 
    *   If private key is not set.
    */
   protected function getPrivateKey(): CryptKey {
-    $private_key_path = $this->config->get('private_key');
-    $file_path = $this->fileSystem->realpath($private_key_path) ?: $private_key_path;
-    $key = file_get_contents($file_path);
+    if ($this->config->get('keys_storage') === 'key') {
+      $key_id = $this->config->get('key_private_key');
+      $key = $this->keyRepository->getKey($key_id)->getKeyValue();
+    }
+    else {
+      $private_key_path = $this->config->get('private_key');
+      $file_path = $this->fileSystem->realpath($private_key_path) ?: $private_key_path;
+      $key = file_get_contents($file_path);
 
-    if (!$key) {
-      throw OAuthServerException::serverError('You need to set the OAuth2 private key.');
+      if (!$key) {
+        throw OAuthServerException::serverError('You need to set the OAuth2 private key.');
+      }
     }
 
     return new CryptKey(
