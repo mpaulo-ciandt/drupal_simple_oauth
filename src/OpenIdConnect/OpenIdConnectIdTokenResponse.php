@@ -35,7 +35,7 @@ class OpenIdConnectIdTokenResponse extends IdTokenResponse implements LoggerAwar
     $builder = parent::getBuilder($accessToken, $userEntity);
 
     $language_none = $this->languageManager->getLanguage(LanguageInterface::LANGCODE_NOT_APPLICABLE);
-    return $builder->issuedBy(Url::fromUri('internal:/', ['language' => $language_none, 'https' => TRUE])->setAbsolute()->toString());
+    return $builder->issuedBy(trim(Url::fromUri('internal:/', ['language' => $language_none, 'https' => TRUE])->setAbsolute()->toString(), '/'));
   }
 
   /**

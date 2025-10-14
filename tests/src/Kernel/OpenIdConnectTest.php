@@ -94,7 +94,7 @@ class OpenIdConnectTest extends AuthorizedRequestBase {
     $parser = new Parser(new JoseEncoder());
     $token = $parser->parse($parsed_response['id_token']);
     assert($token instanceof UnencryptedToken);
-    $this->assertEquals('https://localhost/', $token->claims()->get(RegisteredClaims::ISSUER));
+    $this->assertEquals('https://localhost', $token->claims()->get(RegisteredClaims::ISSUER));
 
     $user_info_url = Url::fromRoute('simple_oauth.userinfo')->setOption('language', $language_none)->toString();
     $parameters = [
