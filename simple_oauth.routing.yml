@@ -97,9 +97,8 @@ simple_oauth.jwks:
     _title: 'OpenID Connect Key Store Info (JSON)'
   methods: [GET]
   requirements:
-    _role: 'authenticated'
-  options:
-    _auth: ['oauth2']
+    # Anonymous users can download the public keys, since they are public.
+    _access: 'TRUE'
 
 simple_oauth.settings.openid_connect:
   path: '/admin/config/people/simple_oauth/openid-connect'
