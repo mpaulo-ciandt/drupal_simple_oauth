@@ -9,10 +9,19 @@ use Drupal\Core\Config\FileStorage;
 use Drupal\Core\Field\BaseFieldDefinition;
 use Drupal\Core\Field\FieldStorageDefinitionInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\path_alias\Entity\PathAlias;
 use Drupal\simple_oauth\Entity\Oauth2Scope;
 use Drupal\simple_oauth\Entity\Oauth2TokenStorageSchema;
 use Drupal\simple_oauth\Oauth2ScopeInterface;
 use Drupal\simple_oauth\Plugin\Oauth2GrantManager;
+
+/**
+ * Implements hook_install().
+ */
+function simple_oauth_install() {
+  // Create path alias for JWKS endpoint to support /.well-known/jwks.json.
+  _simple_oauth_create_jwks_alias();
+}
 
 /**
  * Define the default batch size.
@@ -454,26 +463,57 @@ function simple_oauth_update_8607() {
   }
 }
 
+/*
+ * Helper function to create or update the JWKS path alias.
+ */
+function _simple_oauth_create_jwks_alias() {
+  $path = '/oauth/jwks';
+  $alias = '/.well-known/jwks.json';
+
+  // Check if alias already exists.
+  $existing_alias = \Drupal::entityTypeManager()
+    ->getStorage('path_alias')
+    ->loadByProperties(['alias' => $alias]);
+
+  if (empty($existing_alias)) {
+    // Create new alias.
+    PathAlias::create([
+      'path' => $path,
+      'alias' => $alias,
+      'langcode' => 'en',
+    ])->save();
+  }
+  else {
+    // Update existing alias to point to correct path.
+    /** @var \Drupal\path_alias\Entity\PathAlias $alias_entity */
+    $alias_entity = reset($existing_alias);
+    if ($alias_entity->getPath() !== $path) {
+      $alias_entity->setPath($path);
+      $alias_entity->save();
+    }
+  }
+}
+
 /**
  * Add an authorization code scopes field.
  */
 function simple_oauth_update_8608(): void {
-  $manager = \Drupal::entityDefinitionUpdateManager();
-  $definition = BaseFieldDefinition::create('oauth2_scope_reference')
-    ->setLabel(new TranslatableMarkup('Authorization code scopes'))
-    ->setDescription(new TranslatableMarkup('This selection can be overridden by scopes passed as parameters to the authorization requests.'))
-    ->setDisplayOptions('view', [
-      'label' => 'inline',
-      'type' => 'oauth2_scope_reference_label',
-      'weight' => -4,
-    ])
-    ->setDisplayOptions('form', [
-      'type' => 'oauth2_scope_reference',
-      'weight' => -4,
-    ])
-    ->setRevisionable(TRUE)
-    ->setTranslatable(FALSE)
-    ->setCardinality(FieldStorageDefinitionInterface::CARDINALITY_UNLIMITED);
+    $manager = \Drupal::entityDefinitionUpdateManager();
+    $definition = BaseFieldDefinition::create('oauth2_scope_reference')
+        ->setLabel(new TranslatableMarkup('Authorization code scopes'))
+        ->setDescription(new TranslatableMarkup('This selection can be overridden by scopes passed as parameters to the authorization requests.'))
+        ->setDisplayOptions('view', [
+            'label' => 'inline',
+            'type' => 'oauth2_scope_reference_label',
+            'weight' => -4,
+        ])
+        ->setDisplayOptions('form', [
+            'type' => 'oauth2_scope_reference',
+            'weight' => -4,
+        ])
+        ->setRevisionable(TRUE)
+        ->setTranslatable(FALSE)
+        ->setCardinality(FieldStorageDefinitionInterface::CARDINALITY_UNLIMITED);
 
-  $manager->installFieldStorageDefinition('authorization_code_scopes', 'consumer', 'simple_oauth', $definition);
+    $manager->installFieldStorageDefinition('authorization_code_scopes', 'consumer', 'simple_oauth', $definition);
 }
