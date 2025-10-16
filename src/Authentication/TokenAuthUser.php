@@ -92,7 +92,7 @@ class TokenAuthUser implements TokenAuthUserInterface {
       return TRUE;
     }
 
-    return $this->token->hasPermission($permission) && $this->subject->hasPermission($permission);
+    return $this->token->hasPermission($permission) || $this->subject->hasPermission($permission);
   }
 
   /* ---------------------------------------------------------------------------
