@@ -131,6 +131,13 @@ class Oauth2AuthorizeController extends ControllerBase {
       $server = $this->authorizationServerFactory->get($client_drupal_entity);
       $auth_request = $server->validateAuthorizationRequest($server_request);
 
+      // Validate that at least one scope is provided either in the request
+      // or as default scopes on the consumer.
+      $requested_scopes = $request->get('scope');
+      if (empty($requested_scopes) && $client_drupal_entity->get('authorization_code_scopes')->isEmpty()) {
+        throw OAuthServerException::invalidRequest('scope');
+      }
+
       // Validate scopes.
       $scope_names = array_map(function ($scope) {
         if ($scope instanceof ScopeEntity && !$scope->getScopeObject()->isGrantTypeEnabled('authorization_code')) {
