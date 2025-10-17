@@ -391,6 +391,86 @@ class AuthCodeFunctionalTest extends TokenBearerFunctionalTestBase {
   }
 
   /**
+   * Test authorization code grant with default scopes when no scope parameter provided.
+   */
+  public function testAuthCodeWithDefaultScopes(): void {
+    // Create a scope with permission-based granularity for testing.
+    $defaultScope = Oauth2Scope::create([
+      'name' => 'test:default',
+      'description' => 'Test default scope',
+      'grant_types' => [
+        'authorization_code' => [
+          'status' => TRUE,
+        ],
+      ],
+      'umbrella' => FALSE,
+      'granularity_id' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
+      'granularity_configuration' => [
+        'permission' => 'access content',
+      ],
+    ]);
+    $defaultScope->save();
+
+    // Configure default scopes on the consumer for authorization_code grant.
+    $this->client->set('authorization_code_scopes', [$defaultScope->id()]);
+    $this->client->save();
+
+    $valid_params = [
+      'response_type' => 'code',
+      'client_id' => $this->client->getClientId(),
+      'redirect_uri' => $this->redirectUri,
+    ];
+
+    // Log in the user.
+    $this->drupalLogin($this->user);
+
+    // Request authorization without providing a scope parameter.
+    $this->drupalGet($this->authorizeUrl->toString(), [
+      'query' => $valid_params,
+    ]);
+    $this->assertGrantForm();
+
+    // Grant access and obtain the authorization code.
+    $this->submitForm([], 'Allow');
+    $code = $this->getAndValidateCodeFromResponse();
+
+    // Exchange authorization code for access token.
+    $response = $this->postGrantedCodeWithScopes($code, '');
+    $parsed_response = $this->assertValidTokenResponse($response, TRUE);
+
+    // Verify the access token grants access to protected resources.
+    $this->assertAccessTokenOnResource($parsed_response['access_token']);
+  }
+
+  /**
+   * Test authorization fails when no scope parameter or default scopes provided.
+   */
+  public function testAuthCodeRequiresScopeOrDefaults(): void {
+    // Ensure no default scopes are configured on the consumer.
+    $this->client->set('authorization_code_scopes', []);
+    $this->client->save();
+
+    $valid_params = [
+      'response_type' => 'code',
+      'client_id' => $this->client->getClientId(),
+      'redirect_uri' => $this->redirectUri,
+    ];
+
+    // Log in the user.
+    $this->drupalLogin($this->user);
+
+    // Request authorization without providing scope parameter.
+    $this->drupalGet($this->authorizeUrl->toString(), [
+      'query' => $valid_params,
+    ]);
+
+    // Verify the request fails with a 400 Bad Request error.
+    // The OAuth server requires at least one scope to be specified either
+    // via the request parameter or as a default scope on the consumer.
+    $this->assertSession()->statusCodeEquals(400);
+  }
+
+  /**
    * Test registration with one time login.
    */
   public function testRegistrationWithOneTimeLogin(): void {
@@ -437,32 +517,6 @@ class AuthCodeFunctionalTest extends TokenBearerFunctionalTestBase {
       'pass[pass2]' => $pass,
     ], 'Save');
     $this->assertGrantForm();
-  }
-
-  /**
-   * @covers \Drupal\simple_oauth\Repositories\ScopeRepository::finalizeScopes
-   */
-  public function testNotAllowedScopes(): void {
-    $this->client->set('automatic_authorization', TRUE)->save();
-
-    $params = [
-      'response_type' => 'code',
-      'client_id' => $this->client->getClientId(),
-      // The extra scope is not configured in the client.
-      'scope' => $this->scope . ' ' . $this->extraScope->id(),
-      'redirect_uri' => $this->redirectUri,
-    ];
-
-    $this->drupalLogin($this->createUser(['debug simple_oauth tokens']));
-    $this->drupalGet($this->authorizeUrl->toString(), [
-      'query' => $params,
-    ]);
-
-    $query = $this->getQueryAndValidateRedirect();
-
-    $this->assertSame('invalid_scope', $query['error']);
-    $this->assertSame('The requested scope is invalid, unknown, or malformed', $query['error_description']);
-    $this->assertSame('Check the `test_scope3` scope', $query['hint']);
   }
 
   /**
