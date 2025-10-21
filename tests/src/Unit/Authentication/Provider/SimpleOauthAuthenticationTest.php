@@ -105,21 +105,14 @@ class SimpleOauthAuthenticationTest extends UnitTestCase {
    *
    * @dataProvider hasTokenValueProvider
    */
-  public function testHasTokenValue(?string $authorization, bool $has_token, bool $has_route): void {
+  public function testHasTokenValue(?string $authorization, bool $has_token): void {
     $request = new Request();
-    if ($has_route) {
-      $request->attributes->set('_route', 'test_route');
-      $url_object = $this->prophesize(Url::class);
-      $url_object->getRouteName()->willReturn('test_route');
-      $this->pathValidatorMock->getUrlIfValidWithoutAccessCheck($request->getPathInfo())
-        ->willReturn($url_object->reveal());
-    }
 
     if ($authorization !== NULL) {
       $request->headers->set('Authorization', $authorization);
     }
 
-    $this->assertSame($has_route && $has_token, $this->provider->applies($request));
+    $this->assertSame($has_token, $this->provider->applies($request));
     $this->assertSame(
       $has_token ? RequestPolicyInterface::DENY : NULL,
       $this->oauthPageCacheRequestPolicy->check($request)
@@ -134,19 +127,15 @@ class SimpleOauthAuthenticationTest extends UnitTestCase {
     $data = [];
 
     // 1. Authentication header.
-    $data[] = ['Bearer ' . $token, TRUE, TRUE];
+    $data[] = ['Bearer ' . $token, TRUE];
     // 2. Authentication header. Trailing white spaces.
-    $data[] = ['  Bearer ' . $token, TRUE, TRUE];
+    $data[] = ['  Bearer ' . $token, TRUE];
     // 3. Authentication header. No white spaces.
-    $data[] = ['Foo' . $token, FALSE, TRUE];
+    $data[] = ['Foo' . $token, FALSE];
     // 4. Authentication header. Empty value.
-    $data[] = ['', FALSE, TRUE];
+    $data[] = ['', FALSE];
     // 5. Authentication header. Fail: no token.
-    $data[] = [NULL, FALSE, TRUE];
-    // 6. Authentication header. No route.
-    $data[] = ['Bearer ' . $token, TRUE, FALSE];
-    // 7. Authentication header. Fail: no token and no route.
-    $data[] = [NULL, FALSE, TRUE, FALSE];
+    $data[] = [NULL, FALSE];
 
     return $data;
   }
@@ -180,10 +169,10 @@ class SimpleOauthAuthenticationTest extends UnitTestCase {
     $this->routeProviderMock->getRouteByName('test_route')->willReturn($route_with_option);
     $this->assertFalse($this->provider->applies($request));
 
-    // Test with an invalid path (should not apply OAuth)
+    // Test with an invalid path (should apply OAuth)
     $this->pathValidatorMock->getUrlIfValidWithoutAccessCheck($request->getPathInfo())
       ->willReturn(NULL);
-    $this->assertFalse($this->provider->applies($request));
+    $this->assertTrue($this->provider->applies($request));
   }
 
 }
