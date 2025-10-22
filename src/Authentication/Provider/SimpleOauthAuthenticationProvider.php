@@ -133,15 +133,13 @@ class SimpleOauthAuthenticationProvider implements AuthenticationProviderInterfa
       // The getUrlIfValidWithoutAccessCheck method can throw an exception when
       // using a custom REST resource with limited formats.
     }
-    if (!$url_object) {
-      return FALSE;
-    }
-
-    $route_name = $url_object->getRouteName();
-    $route = $this->routeProvider->getRouteByName($route_name);
-    // Check if the current route has opted out of OAuth authentication.
-    if ($route && $route->getOption('_oauth_skip_auth')) {
-      return FALSE;
+    if ($url_object) {
+      $route_name = $url_object->getRouteName();
+      $route = $this->routeProvider->getRouteByName($route_name);
+      // Check if the current route has opted out of OAuth authentication.
+      if ($route && $route->getOption('_oauth_skip_auth')) {
+        return FALSE;
+      }
     }
 
     // The request policy service won't be used in case of non GET or HEAD
