@@ -96,6 +96,7 @@ function simple_oauth_entity_base_field_info(EntityTypeInterface $entity_type) {
     $fields['scopes'] = BaseFieldDefinition::create('oauth2_scope_reference')
       ->setLabel(new TranslatableMarkup('Scopes'))
       ->setDescription(new TranslatableMarkup('Selecting scopes here will be set as default when authorizing (so no need to specify the scope parameter on the token request), also the selection of scopes will limit the allowed scopes on the consumer/client.'))
+      ->setSetting('filter_grant_type', 'client_credentials')
       ->setDisplayOptions('view', [
         'label' => 'inline',
         'type' => 'oauth2_scope_reference_label',
@@ -226,6 +227,7 @@ function simple_oauth_entity_base_field_info(EntityTypeInterface $entity_type) {
     $fields['authorization_code_scopes'] = BaseFieldDefinition::create('oauth2_scope_reference')
       ->setLabel(new TranslatableMarkup('Authorization code scopes'))
       ->setDescription(new TranslatableMarkup('This selection can be overridden by scopes passed as parameters to the authorization requests.'))
+      ->setSetting('filter_grant_type', 'authorization_code')
       ->setDisplayOptions('view', [
         'label' => 'inline',
         'type' => 'oauth2_scope_reference_label',

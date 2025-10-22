@@ -391,7 +391,9 @@ class AuthCodeFunctionalTest extends TokenBearerFunctionalTestBase {
   }
 
   /**
-   * Test authorization code grant with default scopes when no scope parameter provided.
+   * Test authorization code grant with default scopes.
+   *
+   * Tests when no scope parameter is provided.
    */
   public function testAuthCodeWithDefaultScopes(): void {
     // Create a scope with permission-based granularity for testing.
@@ -443,7 +445,9 @@ class AuthCodeFunctionalTest extends TokenBearerFunctionalTestBase {
   }
 
   /**
-   * Test authorization fails when no scope parameter or default scopes provided.
+   * Test authorization fails when no scopes provided.
+   *
+   * Tests when no scope parameter or default scopes are provided.
    */
   public function testAuthCodeRequiresScopeOrDefaults(): void {
     // Ensure no default scopes are configured on the consumer.
@@ -468,6 +472,46 @@ class AuthCodeFunctionalTest extends TokenBearerFunctionalTestBase {
     // The OAuth server requires at least one scope to be specified either
     // via the request parameter or as a default scope on the consumer.
     $this->assertSession()->statusCodeEquals(400);
+  }
+
+  /**
+   * Test that scope fields filter by grant type.
+   */
+  public function testScopeFieldFilteringByGrantType(): void {
+    // Create scopes with different grant type configurations.
+    $authCodeScope = Oauth2Scope::create([
+      'name' => 'test:auth_code_filter',
+      'grant_types' => [
+        'authorization_code' => ['status' => TRUE],
+        'client_credentials' => ['status' => FALSE],
+      ],
+      'granularity_id' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
+      'granularity_configuration' => ['permission' => 'access content'],
+    ]);
+    $authCodeScope->save();
+
+    $clientCredsScope = Oauth2Scope::create([
+      'name' => 'test:client_creds_filter',
+      'grant_types' => [
+        'authorization_code' => ['status' => FALSE],
+        'client_credentials' => ['status' => TRUE],
+      ],
+      'granularity_id' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
+      'granularity_configuration' => ['permission' => 'access content'],
+    ]);
+    $clientCredsScope->save();
+
+    // Test authorization_code_scopes field only shows auth code scopes.
+    $this->client->set('authorization_code_scopes', [$authCodeScope->id()]);
+    $auth_options = $this->client->get('authorization_code_scopes')->first()->getPossibleOptions();
+    $this->assertArrayHasKey($authCodeScope->id(), $auth_options);
+    $this->assertArrayNotHasKey($clientCredsScope->id(), $auth_options);
+
+    // Test scopes field only shows client credentials scopes.
+    $this->client->set('scopes', [$clientCredsScope->id()]);
+    $creds_options = $this->client->get('scopes')->first()->getPossibleOptions();
+    $this->assertArrayHasKey($clientCredsScope->id(), $creds_options);
+    $this->assertArrayNotHasKey($authCodeScope->id(), $creds_options);
   }
 
   /**

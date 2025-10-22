@@ -126,4 +126,70 @@ class ConsumerEntityTest extends KernelTestBase {
     $this->assertEquals(FALSE, (bool) $consumer->get('pkce')->value);
   }
 
+  /**
+   * Test scope filtering by grant type on consumer fields.
+   */
+  public function testScopeFilteringByGrantType(): void {
+    // Create scopes with different grant type configurations.
+    $authCodeScope = Oauth2Scope::create([
+      'name' => 'auth_code_only',
+      'grant_types' => [
+        'authorization_code' => ['status' => TRUE],
+        'client_credentials' => ['status' => FALSE],
+      ],
+      'granularity_id' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
+      'granularity_configuration' => ['permission' => 'access content'],
+    ]);
+    $authCodeScope->save();
+
+    $clientCredsScope = Oauth2Scope::create([
+      'name' => 'client_creds_only',
+      'grant_types' => [
+        'authorization_code' => ['status' => FALSE],
+        'client_credentials' => ['status' => TRUE],
+      ],
+      'granularity_id' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
+      'granularity_configuration' => ['permission' => 'access content'],
+    ]);
+    $clientCredsScope->save();
+
+    $bothScope = Oauth2Scope::create([
+      'name' => 'both_grants',
+      'grant_types' => [
+        'authorization_code' => ['status' => TRUE],
+        'client_credentials' => ['status' => TRUE],
+      ],
+      'granularity_id' => Oauth2ScopeInterface::GRANULARITY_PERMISSION,
+      'granularity_configuration' => ['permission' => 'access content'],
+    ]);
+    $bothScope->save();
+
+    // Create consumer with both grant types.
+    $consumer = Consumer::create([
+      'client_id' => 'test_scope_filter',
+      'label' => 'Test Scope Filtering',
+      'grant_types' => ['authorization_code', 'client_credentials'],
+      'redirect' => ['http://localhost'],
+    ]);
+    $consumer->save();
+
+    // Test authorization_code_scopes field filtering.
+    $consumer->set('authorization_code_scopes', [$authCodeScope->id()]);
+    $auth_field = $consumer->get('authorization_code_scopes')->first();
+    $auth_options = $auth_field->getPossibleOptions();
+
+    $this->assertArrayHasKey($authCodeScope->id(), $auth_options, 'authorization_code_scopes should include auth_code_only scope');
+    $this->assertArrayHasKey($bothScope->id(), $auth_options, 'authorization_code_scopes should include both_grants scope');
+    $this->assertArrayNotHasKey($clientCredsScope->id(), $auth_options, 'authorization_code_scopes should NOT include client_creds_only scope');
+
+    // Test scopes field (client_credentials) filtering.
+    $consumer->set('scopes', [$clientCredsScope->id()]);
+    $creds_field = $consumer->get('scopes')->first();
+    $creds_options = $creds_field->getPossibleOptions();
+
+    $this->assertArrayHasKey($clientCredsScope->id(), $creds_options, 'scopes field should include client_creds_only scope');
+    $this->assertArrayHasKey($bothScope->id(), $creds_options, 'scopes field should include both_grants scope');
+    $this->assertArrayNotHasKey($authCodeScope->id(), $creds_options, 'scopes field should NOT include auth_code_only scope');
+  }
+
 }
