@@ -14,6 +14,7 @@ use Drupal\simple_oauth\Authentication\Provider\SimpleOauthAuthenticationProvide
 use Drupal\simple_oauth\PageCache\DisallowSimpleOauthRequests;
 use Drupal\simple_oauth\PageCache\SimpleOauthRequestPolicyInterface;
 use Drupal\simple_oauth\Server\ResourceServerFactoryInterface;
+use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
 use Symfony\Component\Routing\Route;
 use Symfony\Bridge\PsrHttpMessage\HttpFoundationFactoryInterface;
@@ -173,6 +174,16 @@ class SimpleOauthAuthenticationTest extends UnitTestCase {
     $this->pathValidatorMock->getUrlIfValidWithoutAccessCheck($request->getPathInfo())
       ->willReturn(NULL);
     $this->assertTrue($this->provider->applies($request));
+  }
+
+  /**
+   * Test that no route lookups occur when handling a non-OAuth request.
+   */
+  public function testNoRouteLookup(): void {
+    $request = new Request();
+    $this->provider->applies($request);
+    $this->pathValidatorMock->getUrlIfValidWithoutAccessCheck(Argument::any())->shouldNotBeCalled();
+    $this->routeProviderMock->getRouteByName(Argument::any())->shouldNotBeCalled();
   }
 
 }
