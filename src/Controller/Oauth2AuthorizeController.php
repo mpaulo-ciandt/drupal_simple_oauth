@@ -262,8 +262,8 @@ class Oauth2AuthorizeController extends ControllerBase {
     );
 
     // Load and validate each default scope.
-    foreach ($default_scope_ids as $scope_id) {
-      $scope_object = $this->scopeProvider->load($scope_id);
+    $scope_objects = $this->scopeProvider->loadMultiple($default_scope_ids);
+    foreach ($scope_objects as $scope_id => $scope_object) {
       if ($scope_object && !$scope_object->isGrantTypeEnabled('authorization_code')) {
         throw OAuthServerException::invalidScope($scope_id);
       }
