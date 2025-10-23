@@ -125,13 +125,27 @@ class SimpleOauthAuthenticationProvider implements AuthenticationProviderInterfa
    * {@inheritdoc}
    */
   public function applies(Request $request) {
-    // Retrieve the route name and fetch the route name without access checks.
+    // Check for OAuth2 request FIRST to avoid unnecessary route lookups. The
+    // request policy service won't be used in case of non GET or HEAD methods,
+    // so we have to explicitly call it.
+    // @see \Drupal\Core\PageCache\RequestPolicy\CommandLineOrUnsafeMethod::check()
+    $is_oauth2_request = $this->oauthPageCacheRequestPolicy->isOauth2Request($request);
+
+    // If this is not an OAuth2 request, return FALSE immediately to avoid
+    // interfering with other authentication providers (e.g., cookie auth).
+    if (!$is_oauth2_request) {
+      return FALSE;
+    }
+
+    // Only check route options if this IS an OAuth2 request. Retrieve the route
+    // name and fetch the route name without access checks.
     try {
       $url_object = $this->pathValidator->getUrlIfValidWithoutAccessCheck($request->getPathInfo());
     }
     catch (\Exception) {
       // The getUrlIfValidWithoutAccessCheck method can throw an exception when
       // using a custom REST resource with limited formats.
+      $url_object = NULL;
     }
     if ($url_object) {
       $route_name = $url_object->getRouteName();
@@ -142,10 +156,7 @@ class SimpleOauthAuthenticationProvider implements AuthenticationProviderInterfa
       }
     }
 
-    // The request policy service won't be used in case of non GET or HEAD
-    // methods, so we have to explicitly call it.
-    /* @see \Drupal\Core\PageCache\RequestPolicy\CommandLineOrUnsafeMethod::check() */
-    return $this->oauthPageCacheRequestPolicy->isOauth2Request($request);
+    return TRUE;
   }
 
   /**
