@@ -113,6 +113,12 @@ class Oauth2AuthorizeController extends ControllerBase {
    * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
    */
   public function authorize(Request $request) {
+    $response_type = $request->get('response_type');
+    if (!$response_type) {
+      return OAuthServerException::invalidRequest('response_type')
+        ->generateHttpResponse(new Response());
+    }
+
     $client_id = $request->get('client_id');
     $scopes_query_string = $request->get('scope');
     $server_response = new Response();
