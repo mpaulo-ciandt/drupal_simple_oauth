@@ -239,7 +239,8 @@ class ConsumerEntityTest extends KernelTestBase {
     ]);
     $bothGrantsScope->save();
 
-    // Consumer with only authorization_code, but 'scopes' field filtered to client_credentials.
+    // Consumer with only authorization_code, but 'scopes' field filtered to
+    // client_credentials.
     $authOnlyConsumer = Consumer::create([
       'client_id' => 'consumer_auth_only',
       'label' => 'Auth Code Only Consumer',
@@ -257,7 +258,8 @@ class ConsumerEntityTest extends KernelTestBase {
     $this->assertArrayNotHasKey($authCodeScope->id(), $available_scopes);
     $this->assertCount(2, $available_scopes);
 
-    // Consumer with only client_credentials, but 'authorization_code_scopes' field filtered to authorization_code.
+    // Consumer with only client_credentials, but 'authorization_code_scopes'
+    // field filtered to authorization_code.
     $credsOnlyConsumer = Consumer::create([
       'client_id' => 'consumer_creds_only',
       'label' => 'Client Credentials Only Consumer',
