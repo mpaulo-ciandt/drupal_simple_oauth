@@ -50,6 +50,7 @@ class Oauth2ScopeReferenceItem extends FieldItemBase implements Oauth2ScopeRefer
   public static function defaultFieldSettings() {
     return [
       // When set, only show scopes enabled for this specific grant type.
+      // This filtering is independent of the entity's grant_types field.
       'filter_grant_type' => '',
     ] + parent::defaultFieldSettings();
   }
@@ -118,35 +119,37 @@ class Oauth2ScopeReferenceItem extends FieldItemBase implements Oauth2ScopeRefer
 
   /**
    * {@inheritdoc}
+   *
+   * Returns available scopes filtered by the field's filter_grant_type setting.
+   *
+   * IMPORTANT: Scope visibility is controlled exclusively by the field-level
+   * filter_grant_type setting. The parent entity's (e.g., consumer's) enabled
+   * grant types do NOT affect which scopes are available. This allows fields
+   * to show scopes for grant types not currently enabled on the entity.
+   *
+   * Examples:
+   * - If filter_grant_type is empty: returns ALL scopes
+   * - If filter_grant_type is 'client_credentials': returns only scopes
+   *   enabled for the client_credentials grant type, regardless of which
+   *   grant types are enabled on the consumer entity
    */
   public function getPossibleOptions(?AccountInterface $account = NULL) {
     /** @var \Drupal\simple_oauth\Oauth2ScopeAdapterInterface $scope_provider */
     $scope_provider = \Drupal::service('simple_oauth.oauth2_scope.provider');
 
-    // Wrap the entire filtering logic in a try-catch since getEntity()
-    // may fail when the field item is used in isolation (e.g., tests).
-    try {
-      $entity = $this->getEntity();
-      // Only filter if we have an entity with grant_types field
-      // (i.e., a consumer).
-      if ($entity === NULL || !$entity->hasField('grant_types')) {
-        $scopes = $scope_provider->loadMultiple();
-      }
-      else {
-        $grant_types = $entity->get('grant_types')->getValue();
-        $enabled_grant_types = array_column($grant_types, 'value');
-        $filter_grant_type = $this->getSetting('filter_grant_type');
+    $filter_grant_type = $this->getSetting('filter_grant_type');
+    $all_scopes = $scope_provider->loadMultiple();
 
-        $scopes = $scope_provider->loadByProperties([
-          'grant_types' => $enabled_grant_types,
-          'filter_grant_type' => $filter_grant_type,
-        ]);
-      }
+    if (empty($filter_grant_type)) {
+      // No filtering: return all available scopes.
+      $scopes = $all_scopes;
     }
-    catch (\Throwable $e) {
-      // If we can't get the entity or grant types, return all scopes.
-      // This can happen when the field item is used in isolation (e.g., tests).
-      $scopes = $scope_provider->loadMultiple();
+    else {
+      // Filter scopes by the configured grant type.
+      // Note: The entity's grant_types field is intentionally ignored.
+      $scopes = array_filter($all_scopes, function (Oauth2ScopeInterface $scope) use ($filter_grant_type) {
+        return $scope->isGrantTypeEnabled($filter_grant_type);
+      });
     }
 
     return array_map(function (Oauth2ScopeInterface $scope) {
