@@ -63,17 +63,6 @@ interface Oauth2ScopeAdapterInterface {
   public function loadChildren(string $parent_id): array;
 
   /**
-   * Load scopes by properties.
-   *
-   * @param array $properties
-   *   An associative array of properties to filter by.
-   *
-   * @return \Drupal\simple_oauth\Oauth2ScopeInterface[]
-   *   An array of scope objects indexed by their ids.
-   */
-  public function loadByProperties(array $properties): array;
-
-  /**
    * Load scopes filtered by grant types.
    *
    * @param array $grant_types

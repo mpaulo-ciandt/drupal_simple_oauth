@@ -138,19 +138,9 @@ class Oauth2ScopeReferenceItem extends FieldItemBase implements Oauth2ScopeRefer
     $scope_provider = \Drupal::service('simple_oauth.oauth2_scope.provider');
 
     $filter_grant_type = $this->getSetting('filter_grant_type');
-    $all_scopes = $scope_provider->loadMultiple();
-
-    if (empty($filter_grant_type)) {
-      // No filtering: return all available scopes.
-      $scopes = $all_scopes;
-    }
-    else {
-      // Filter scopes by the configured grant type.
-      // Note: The entity's grant_types field is intentionally ignored.
-      $scopes = array_filter($all_scopes, function (Oauth2ScopeInterface $scope) use ($filter_grant_type) {
-        return $scope->isGrantTypeEnabled($filter_grant_type);
-      });
-    }
+    $scopes = empty($filter_grant_type)
+      ? $scope_provider->loadMultiple()
+      : $scope_provider->loadByGrantTypes([$filter_grant_type], $filter_grant_type);
 
     return array_map(function (Oauth2ScopeInterface $scope) {
       return $scope->getName();
