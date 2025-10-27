@@ -63,20 +63,14 @@ interface Oauth2ScopeAdapterInterface {
   public function loadChildren(string $parent_id): array;
 
   /**
-   * Load scopes filtered by grant types.
+   * Load scopes filtered by grant type.
    *
-   * @param array $grant_types
-   *   An array of grant type IDs to filter by. Scopes that are enabled for
-   *   at least one of these grant types will be returned.
-   * @param string|null $filter_grant_type
-   *   (optional) A specific grant type to filter by. If provided, only scopes
-   *   enabled for this specific grant type will be returned (if it's in the
-   *   $grant_types array). If NULL, scopes enabled for any of the grant types
-   *   will be returned.
+   * @param string $grant_type
+   *   An string of the grant type ID to filter by.
    *
    * @return \Drupal\simple_oauth\Oauth2ScopeInterface[]
    *   An array of scope objects indexed by their ids, filtered by grant type.
    */
-  public function loadByGrantTypes(array $grant_types, ?string $filter_grant_type = NULL): array;
+  public function loadByGrantType(string $grant_type): array;
 
 }

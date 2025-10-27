@@ -140,7 +140,7 @@ class Oauth2ScopeReferenceItem extends FieldItemBase implements Oauth2ScopeRefer
     $filter_grant_type = $this->getSetting('filter_grant_type');
     $scopes = empty($filter_grant_type)
       ? $scope_provider->loadMultiple()
-      : $scope_provider->loadByGrantTypes([$filter_grant_type], $filter_grant_type);
+      : $scope_provider->loadByGrantType($filter_grant_type);
 
     return array_map(function (Oauth2ScopeInterface $scope) {
       return $scope->getName();

@@ -90,79 +90,11 @@ class Oauth2ScopeEntityAdapter implements Oauth2ScopeAdapterInterface, Container
   /**
    * {@inheritdoc}
    */
-  public function loadByProperties(array $properties): array {
-    if (isset($properties['grant_types'])) {
-      return $this->loadByPropertiesWithGrantTypes($properties);
-    }
-
-    return $this->scopeStorage->loadByProperties($properties);
-  }
-
-  /**
-   * Loads scopes filtered by grant types and other properties.
-   *
-   * @param array $properties
-   *   Properties array including 'grant_types' and optional
-   *   'filter_grant_type'.
-   *
-   * @return \Drupal\simple_oauth\Oauth2ScopeInterface[]
-   *   An array of scope objects indexed by their ids.
-   */
-  protected function loadByPropertiesWithGrantTypes(array $properties): array {
-    $grant_types = $properties['grant_types'];
-    $filter_grant_type = $properties['filter_grant_type'] ?? NULL;
-    unset($properties['grant_types'], $properties['filter_grant_type']);
-
-    if (empty($grant_types)) {
-      return [];
-    }
-
-    $scopes = empty($properties)
-      ? $this->loadMultiple()
-      : $this->scopeStorage->loadByProperties($properties);
-
-    // Unfortunately, we can't filter at the query level because grant_types
-    // is stored as a complex nested structure.
-    return $this->filterScopesByGrantTypes($scopes, $grant_types, $filter_grant_type);
-  }
-
-  /**
-   * Filters scopes by grant types.
-   *
-   * @param \Drupal\simple_oauth\Oauth2ScopeInterface[] $scopes
-   *   The scopes to filter.
-   * @param array $grant_types
-   *   An array of grant type IDs.
-   * @param string|null $filter_grant_type
-   *   Optional specific grant type to filter by.
-   *
-   * @return \Drupal\simple_oauth\Oauth2ScopeInterface[]
-   *   The filtered scopes.
-   */
-  protected function filterScopesByGrantTypes(array $scopes, array $grant_types, ?string $filter_grant_type): array {
-    return array_filter($scopes, function (Oauth2ScopeInterface $scope) use ($grant_types, $filter_grant_type) {
-      if (!empty($filter_grant_type)) {
-        return in_array($filter_grant_type, $grant_types, TRUE)
-          && $scope->isGrantTypeEnabled($filter_grant_type);
-      }
-
-      foreach ($grant_types as $grant_type) {
-        if ($scope->isGrantTypeEnabled($grant_type)) {
-          return TRUE;
-        }
-      }
-      return FALSE;
+  public function loadByGrantType(string $grant_type): array {
+    $scopes = $this->loadMultiple();
+    return array_filter($scopes, function (Oauth2ScopeInterface $scope) use ($grant_type) {
+      return $scope->isGrantTypeEnabled($grant_type);
     });
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public function loadByGrantTypes(array $grant_types, ?string $filter_grant_type = NULL): array {
-    return $this->loadByProperties([
-      'grant_types' => $grant_types,
-      'filter_grant_type' => $filter_grant_type,
-    ]);
   }
 
 }

@@ -97,8 +97,8 @@ class Oauth2ScopeProvider implements Oauth2ScopeProviderInterface {
   /**
    * {@inheritdoc}
    */
-  public function loadByGrantTypes(array $grant_types, ?string $filter_grant_type = NULL): array {
-    return $this->adapter->loadByGrantTypes($grant_types, $filter_grant_type);
+  public function loadByGrantType(string $grant_type): array {
+    return $this->adapter->loadByGrantType($grant_type);
   }
 
   /**
