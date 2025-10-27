@@ -153,7 +153,7 @@ class SimpleOauthAuthenticationTest extends UnitTestCase {
     // Mock the pathValidator to return a valid URL object with a route name.
     $url_object = $this->prophesize(Url::class);
     $url_object->getRouteName()->willReturn('test_route');
-    $this->pathValidatorMock->getUrlIfValidWithoutAccessCheck($request->getPathInfo())
+    $this->pathValidatorMock->getUrlIfValidWithoutAccessCheck($request->getPathInfo(), $request)
       ->willReturn($url_object->reveal());
 
     // Test with no route (should apply OAuth).
@@ -171,7 +171,7 @@ class SimpleOauthAuthenticationTest extends UnitTestCase {
     $this->assertFalse($this->provider->applies($request));
 
     // Test with an invalid path (should apply OAuth)
-    $this->pathValidatorMock->getUrlIfValidWithoutAccessCheck($request->getPathInfo())
+    $this->pathValidatorMock->getUrlIfValidWithoutAccessCheck($request->getPathInfo(), $request)
       ->willReturn(NULL);
     $this->assertTrue($this->provider->applies($request));
   }
