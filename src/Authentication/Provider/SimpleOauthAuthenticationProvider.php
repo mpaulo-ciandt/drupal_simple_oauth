@@ -140,7 +140,7 @@ class SimpleOauthAuthenticationProvider implements AuthenticationProviderInterfa
     // Only check route options if this IS an OAuth2 request. Retrieve the route
     // name and fetch the route name without access checks.
     try {
-      $url_object = $this->pathValidator->getUrlIfValidWithoutAccessCheck($request->getPathInfo());
+      $url_object = $this->pathValidator->getUrlIfValidWithoutAccessCheck($request->getPathInfo(), $request);
     }
     catch (\Exception) {
       // The getUrlIfValidWithoutAccessCheck method can throw an exception when
