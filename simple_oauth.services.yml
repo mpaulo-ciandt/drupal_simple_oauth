@@ -136,3 +136,8 @@ services:
     arguments: [ '@entity_type.manager', '%simple_oauth.openid.claims%', '@module_handler' ]
     tags:
       - { name: normalizer, priority: 21 }
+
+  # Dynamic Client Registration Services
+  simple_oauth.client_metadata_validator:
+    class: Drupal\simple_oauth\Service\ClientMetadataValidator
+    arguments: ['@config.factory', '@plugin.manager.oauth2_grant.processor', '@entity_type.manager']

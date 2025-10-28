@@ -108,6 +108,25 @@ simple_oauth.settings.openid_connect:
   requirements:
     _permission: 'administer simple_oauth entities'
 
+simple_oauth.settings.dynamic_registration:
+  path: '/admin/config/people/simple_oauth/dynamic-registration'
+  defaults:
+    _form: '\Drupal\simple_oauth\Form\DynamicRegistrationSettingsForm'
+    _title: 'Dynamic Client Registration'
+  requirements:
+    _permission: 'administer simple_oauth entities'
+
+simple_oauth.client_registration:
+  path: '/oauth/register'
+  defaults:
+    _controller: '\Drupal\simple_oauth\Controller\ClientRegistrationController::register'
+    _title: 'Dynamic Client Registration'
+  methods: [POST]
+  requirements:
+    _access: 'TRUE'
+  options:
+    no_cache: TRUE
+
 # Oauth2Scope routing definition
 oauth2_scope.settings:
   path: '/admin/config/people/simple_oauth/oauth2_scope'

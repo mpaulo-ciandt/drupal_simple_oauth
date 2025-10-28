@@ -153,3 +153,13 @@ simple_oauth.settings:
       label: 'Enable the implicit grant?'
       description: 'Only use the implicit grant if you understand the security implications of using it.'
       deprecated: "The 'remember_clients' config is deprecated, the implicit flow is insecure as stated by the OAuth2 BP"
+    enable_dynamic_registration:
+      type: boolean
+      label: 'Enable Dynamic Client Registration'
+      description: 'Allow clients to register dynamically via the /oauth/register endpoint (RFC 7591)'
+    dynamic_registration_allowed_grant_types:
+      type: sequence
+      label: 'Allowed Grant Types for Dynamic Registration'
+      description: 'Grant types that dynamically registered clients can use'
+      sequence:
+        type: string
