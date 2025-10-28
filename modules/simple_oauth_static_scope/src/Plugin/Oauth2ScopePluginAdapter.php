@@ -84,4 +84,14 @@ class Oauth2ScopePluginAdapter implements Oauth2ScopeAdapterInterface, Container
     }
   }
 
+  /**
+   * {@inheritdoc}
+   */
+  public function loadByGrantType(string $grant_type): array {
+    $scopes = $this->loadMultiple();
+    return array_filter($scopes, function (Oauth2ScopeInterface $scope) use ($grant_type) {
+      return $scope->isGrantTypeEnabled($grant_type);
+    });
+  }
+
 }

@@ -95,6 +95,13 @@ class Oauth2ScopeProvider implements Oauth2ScopeProviderInterface {
   }
 
   /**
+   * {@inheritdoc}
+   */
+  public function loadByGrantType(string $grant_type): array {
+    return $this->adapter->loadByGrantType($grant_type);
+  }
+
+  /**
    * Adds a permission to the flatten permission tree.
    *
    * @param string $permission

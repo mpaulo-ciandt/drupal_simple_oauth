@@ -493,3 +493,27 @@ function _simple_oauth_create_jwks_alias() {
     }
   }
 }
+
+/**
+ * Add an authorization code scopes field.
+ */
+function simple_oauth_update_8608(): void {
+  $manager = \Drupal::entityDefinitionUpdateManager();
+  $definition = BaseFieldDefinition::create('oauth2_scope_reference')
+    ->setLabel(new TranslatableMarkup('Authorization code scopes'))
+    ->setDescription(new TranslatableMarkup('This selection can be overridden by scopes passed as parameters to the authorization requests.'))
+    ->setDisplayOptions('view', [
+      'label' => 'inline',
+      'type' => 'oauth2_scope_reference_label',
+      'weight' => -4,
+    ])
+    ->setDisplayOptions('form', [
+      'type' => 'oauth2_scope_reference',
+      'weight' => -4,
+    ])
+    ->setRevisionable(TRUE)
+    ->setTranslatable(FALSE)
+    ->setCardinality(FieldStorageDefinitionInterface::CARDINALITY_UNLIMITED);
+
+  $manager->installFieldStorageDefinition('authorization_code_scopes', 'consumer', 'simple_oauth', $definition);
+}
