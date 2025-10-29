@@ -11,7 +11,8 @@ use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\simple_oauth\Attribute\ScopeGranularity;
 use Drupal\simple_oauth\Oauth2ScopeInterface;
 use Drupal\simple_oauth\Plugin\ScopeGranularityBase;
-use Drupal\user\RoleStorage;
+use Drupal\simple_oauth\Plugin\ScopeGranularityRoleInterface;
+use Drupal\user\RoleStorageInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
@@ -21,7 +22,7 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
   Oauth2ScopeInterface::GRANULARITY_ROLE,
   new TranslatableMarkup('Role'),
 )]
-class Role extends ScopeGranularityBase implements ContainerFactoryPluginInterface {
+class Role extends ScopeGranularityBase implements ScopeGranularityRoleInterface, ContainerFactoryPluginInterface {
 
   public function __construct(
     array $configuration,
@@ -72,19 +73,25 @@ class Role extends ScopeGranularityBase implements ContainerFactoryPluginInterfa
    * {@inheritdoc}
    */
   public function hasPermission(string $permission): bool {
-    $role = $this->getConfiguration()['role'];
-
-    $lockedRoles = [
-      AccountInterface::AUTHENTICATED_ROLE,
-      AccountInterface::ANONYMOUS_ROLE,
-    ];
-    $rolesToCheck = !in_array($role, $lockedRoles)
-      ? [AccountInterface::AUTHENTICATED_ROLE, $role]
-      : [$role];
-
+    $rolesToCheck = $this->getRoles();
+    if (empty($rolesToCheck)) {
+      return FALSE;
+    }
     $role_storage = $this->entityTypeManager->getStorage('user_role');
-    assert($role_storage instanceof RoleStorage);
+    assert($role_storage instanceof RoleStorageInterface);
     return $role_storage->isPermissionInRoles($permission, $rolesToCheck);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getRoles(bool $exclude_locked_roles = FALSE): array {
+    $role = $this->getConfiguration()['role'];
+    if (in_array($role, [AccountInterface::ANONYMOUS_ROLE, AccountInterface::AUTHENTICATED_ROLE], TRUE)) {
+      return $exclude_locked_roles ? [] : [$role];
+    }
+
+    return [$role];
   }
 
   /**

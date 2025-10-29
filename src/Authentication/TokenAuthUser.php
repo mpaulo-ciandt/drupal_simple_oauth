@@ -95,6 +95,20 @@ class TokenAuthUser implements TokenAuthUserInterface {
     return $this->token->hasPermission($permission) && $this->subject->hasPermission($permission);
   }
 
+  /**
+   * {@inheritdoc}
+   */
+  public function getRoles($exclude_locked_roles = FALSE) {
+    $default_roles = [];
+    if (!$exclude_locked_roles) {
+      $default_roles[] = $this->isAuthenticated() ? self::AUTHENTICATED_ROLE : self::ANONYMOUS_ROLE;
+    }
+
+    $token_roles = array_unique(array_merge($this->token->getRoles($exclude_locked_roles), $default_roles));
+    $user_roles = $this->subject->getRoles($exclude_locked_roles);
+    return array_intersect($token_roles, $user_roles);
+  }
+
   /* ---------------------------------------------------------------------------
   All the methods below are delegated to the decorated user.
   --------------------------------------------------------------------------- */
@@ -118,13 +132,6 @@ class TokenAuthUser implements TokenAuthUserInterface {
    */
   public function isAnonymous() {
     return $this->subject->isAnonymous();
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public function getRoles($exclude_locked_roles = FALSE) {
-    return $this->subject->getRoles($exclude_locked_roles);
   }
 
   /**
