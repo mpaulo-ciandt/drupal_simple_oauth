@@ -91,7 +91,7 @@ class Role extends ScopeGranularityBase implements ScopeGranularityRoleInterface
       return $exclude_locked_roles ? [] : [$role];
     }
 
-    return [$role];
+    return $exclude_locked_roles ? [$role] : [AccountInterface::AUTHENTICATED_ROLE, $role];
   }
 
   /**
