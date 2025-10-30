@@ -289,6 +289,12 @@ function simple_oauth_update_8603() {
  * Migrate roles used as scope and migrate settings to the consumer.
  */
 function simple_oauth_update_8604() {
+  // In case we are updating from 5.x to 6.0.6 or later, the authorization code
+  // scopes field does not exist yet in the database but is dynamically added in
+  // simple_oauth_entity_base_field_info(). This would cause a fatal error when
+  // trying to load consumer entities. Make sure the table exists.
+  simple_oauth_update_8608();
+
   $consumers = \Drupal::entityTypeManager()->getStorage('consumer')->loadMultiple();
   $grant_types = array_keys(Oauth2GrantManager::getAvailablePluginsAsOptions());
   $config = \Drupal::configFactory()->get('simple_oauth.settings');
