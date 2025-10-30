@@ -136,3 +136,8 @@ services:
     arguments: [ '@entity_type.manager', '%simple_oauth.openid.claims%', '@module_handler' ]
     tags:
       - { name: normalizer, priority: 21 }
+  Drupal\simple_oauth\Routing\EarlyFormatSetter:
+    tags:
+      # Set to a high priority so it runs before content_type_header_matcher
+      # and other filters that might throw exceptions.
+      - { name: route_filter, priority: 100 }
