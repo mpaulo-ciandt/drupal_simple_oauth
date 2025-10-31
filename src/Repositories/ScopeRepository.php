@@ -6,6 +6,7 @@ use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\simple_oauth\Entities\ScopeEntity;
 use Drupal\simple_oauth\Oauth2ScopeInterface;
 use Drupal\simple_oauth\Oauth2ScopeProviderInterface;
+use Drupal\user\UserInterface;
 use League\OAuth2\Server\Entities\ClientEntityInterface;
 use League\OAuth2\Server\Entities\ScopeEntityInterface;
 use League\OAuth2\Server\Exception\OAuthServerException;
@@ -68,6 +69,11 @@ class ScopeRepository implements ScopeRepositoryInterface {
     $user = $userIdentifier ? $this->entityTypeManager->getStorage('user')->load($userIdentifier) : $default_user;
     if (!$user && $grantType !== 'refresh_token') {
       return [];
+    }
+
+    if ($user instanceof UserInterface && $user->isBlocked()) {
+      $hint = $this->t('The username %name has not been activated or is blocked.', ['%name' => $user->getDisplayName()]);
+      throw OAuthServerException::accessDenied($hint);
     }
 
     $default_scopes = [];
