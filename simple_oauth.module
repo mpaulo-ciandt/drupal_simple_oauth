@@ -27,14 +27,14 @@ function simple_oauth_cron() {
 /**
  * Implements hook_ENTITY_TYPE_update().
  */
-function simple_oauth_user_update(UserInterface $user) : void {
+function simple_oauth_user_update(UserInterface $user): void {
   \Drupal::service(TokenExpiryTriggerHandlerInterface::class)->handleUserUpdate($user);
 }
 
 /**
  * Implements hook_ENTITY_TYPE_update().
  */
-function simple_oauth_consumer_update(ConsumerInterface $consumer) : void {
+function simple_oauth_consumer_update(ConsumerInterface $consumer): void {
   \Drupal::service(TokenExpiryTriggerHandlerInterface::class)->handleConsumerUpdate($consumer);
 }
 
