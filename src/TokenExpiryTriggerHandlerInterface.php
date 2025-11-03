@@ -16,23 +16,29 @@ interface TokenExpiryTriggerHandlerInterface {
 
   /**
    * Handle expiry of tokens that may have timed out.
+   *
+   * @throws \Drupal\Core\Entity\EntityStorageException
    */
-  public function handleCron() : void;
+  public function handleCron(): void;
 
   /**
    * Handle invalidation of tokens due to a user update.
    *
    * @param \Drupal\user\UserInterface $user
    *   The updated user.
+   *
+   * @throws \Drupal\Core\Entity\EntityStorageException
    */
-  public function handleUserUpdate(UserInterface $user) : void;
+  public function handleUserUpdate(UserInterface $user): void;
 
   /**
    * Handle invalidation of tokens due to a consumer update.
    *
    * @param \Drupal\consumers\Entity\ConsumerInterface $consumer
    *   The consumer that was updated.
+   *
+   * @throws \Drupal\Core\Entity\EntityStorageException
    */
-  public function handleConsumerUpdate(ConsumerInterface $consumer) : void;
+  public function handleConsumerUpdate(ConsumerInterface $consumer): void;
 
 }

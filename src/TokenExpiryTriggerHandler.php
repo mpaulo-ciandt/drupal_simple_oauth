@@ -6,7 +6,6 @@ namespace Drupal\simple_oauth;
 
 use Drupal\consumers\Entity\ConsumerInterface;
 use Drupal\Core\Config\ConfigFactoryInterface;
-use Drupal\Core\Config\ImmutableConfig;
 use Drupal\user\UserInterface;
 use Psr\Log\LoggerInterface;
 
@@ -20,15 +19,9 @@ use Psr\Log\LoggerInterface;
 class TokenExpiryTriggerHandler implements TokenExpiryTriggerHandlerInterface {
 
   /**
-   * @var \Drupal\Core\Config\ImmutableConfig
-   *   The Simple OAuth module settings.
-   */
-  protected ImmutableConfig $settings;
-
-  /**
    * Create a new handler instance.
    *
-   * @param ConfigFactoryInterface $config_factory
+   * @param \Drupal\Core\Config\ConfigFactoryInterface $configFactory
    *   The Drupal config factory.
    * @param \Drupal\simple_oauth\ExpiredCollector $collector
    *   The token collector that can find tokens related to users or consumers.
@@ -36,18 +29,16 @@ class TokenExpiryTriggerHandler implements TokenExpiryTriggerHandlerInterface {
    *   The logger to be used for this service.
    */
   public function __construct(
-    ConfigFactoryInterface $config_factory,
+    protected ConfigFactoryInterface $configFactory,
     protected ExpiredCollector $collector,
     protected LoggerInterface $logger,
-  ) {
-    $this->settings = $config_factory->get('simple_oauth.settings');
-  }
+  ) {}
 
   /**
    * {@inheritdoc}
    */
   public function handleCron(): void {
-    $token_cron_batch_size = $this->settings->get('token_cron_batch_size') ?? 0;
+    $token_cron_batch_size = $this->configFactory->get('simple_oauth.settings')->get('token_cron_batch_size') ?? 0;
     // Deleting one batch of expired tokens.
     if (!empty($expired_tokens = $this->collector->collect($token_cron_batch_size))) {
       $this->collector->deleteMultipleTokens($expired_tokens);
