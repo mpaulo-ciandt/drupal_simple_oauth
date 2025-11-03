@@ -108,6 +108,10 @@ services:
     class: Drupal\simple_oauth\HttpMiddleware\BasicAuthSwap
     tags:
       - { name: http_middleware }
+  Drupal\simple_oauth\TokenExpiryTriggerHandlerInterface:
+    class: Drupal\simple_oauth\TokenExpiryTriggerHandler
+    arguments: [ '@config.factory', '@simple_oauth.expired_collector', '@logger.channel.simple_oauth' ]
+
   # Keys Generator Services
   simple_oauth.filesystem_checker:
     class: Drupal\simple_oauth\Service\Filesystem\FileSystemChecker
