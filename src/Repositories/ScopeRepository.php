@@ -3,6 +3,7 @@
 namespace Drupal\simple_oauth\Repositories;
 
 use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\simple_oauth\Entities\ScopeEntity;
 use Drupal\simple_oauth\Oauth2ScopeInterface;
 use Drupal\simple_oauth\Oauth2ScopeProviderInterface;
@@ -29,6 +30,13 @@ class ScopeRepository implements ScopeRepositoryInterface {
   protected EntityTypeManagerInterface $entityTypeManager;
 
   /**
+   * The module handler.
+   *
+   * @var \Drupal\Core\Extension\ModuleHandlerInterface
+   */
+  protected ModuleHandlerInterface $moduleHandler;
+
+  /**
    * The scope provider.
    *
    * @var \Drupal\simple_oauth\Oauth2ScopeProviderInterface
@@ -40,11 +48,14 @@ class ScopeRepository implements ScopeRepositoryInterface {
    *
    * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entity_type_manager
    *   The entity type manager.
+   * @param \Drupal\Core\Extension\ModuleHandlerInterface $module_handler
+   *   The module handler.
    * @param \Drupal\simple_oauth\Oauth2ScopeProviderInterface $scope_provider
    *   The scope provider.
    */
-  public function __construct(EntityTypeManagerInterface $entity_type_manager, Oauth2ScopeProviderInterface $scope_provider) {
+  public function __construct(EntityTypeManagerInterface $entity_type_manager, ModuleHandlerInterface $module_handler, Oauth2ScopeProviderInterface $scope_provider) {
     $this->entityTypeManager = $entity_type_manager;
+    $this->moduleHandler = $module_handler;
     $this->scopeProvider = $scope_provider;
   }
 
@@ -95,6 +106,15 @@ class ScopeRepository implements ScopeRepositoryInterface {
       }
     }
 
+    // Allow modules to alter the scopes.
+    $context = [
+      'grantType' => $grantType,
+      'clientEntity' => $clientEntity,
+      'user' => $user,
+    ];
+    $this->moduleHandler->alter('simple_oauth_scopes', $scopes, $context);
+
+    // If no scopes are provided, return the default scopes.
     $finalized_scopes = !empty($scopes) ? $scopes : $default_scopes;
 
     // Validate scopes if the associated grant type is enabled.
