@@ -38,11 +38,25 @@ class TokenExpiryTriggerHandlerTest extends KernelTestBase {
   protected $testUser;
 
   /**
+   * Second test user.
+   *
+   * @var \Drupal\Core\Session\AccountInterface
+   */
+  protected $testUser2;
+
+  /**
    * Test consumer/client.
    *
    * @var \Drupal\consumers\Entity\Consumer
    */
-  protected $client;
+  protected $testClient;
+
+  /**
+   * Second test consumer/client.
+   *
+   * @var \Drupal\consumers\Entity\Consumer
+   */
+  protected $testClient2;
 
   /**
    * Expired collector service.
@@ -70,24 +84,40 @@ class TokenExpiryTriggerHandlerTest extends KernelTestBase {
       'status' => 1,
     ]);
     $this->testUser->save();
+    $this->testUser2 = User::create([
+      'name' => $this->randomString(5),
+      'pass' => $this->randomString(5),
+      'status' => 1,
+    ]);
+    $this->testUser2->save();
 
-    $this->client = Consumer::create([
+    $this->testClient = Consumer::create([
       'label' => $this->randomString(5),
       'client_id' => $this->randomString(5),
     ]);
-    $this->client->save();
-    Oauth2Token::create([
-      'bundle' => 'access_token',
-      'auth_user_id' => $this->testUser->id(),
-      'client' => $this->client->id(),
-      'value' => $this->randomString(10),
-    ])->save();
-    Oauth2Token::create([
-      'bundle' => 'refresh_token',
-      'auth_user_id' => $this->testUser->id(),
-      'client' => $this->client->id(),
-      'value' => $this->randomString(10),
-    ])->save();
+    $this->testClient->save();
+    $this->testClient2 = Consumer::create([
+      'label' => $this->randomString(5),
+      'client_id' => $this->randomString(5),
+    ]);
+    $this->testClient2->save();
+
+    foreach ([$this->testUser, $this->testUser2] as $testUser) {
+      foreach ([$this->testClient, $this->testClient2] as $testClient) {
+        Oauth2Token::create([
+          'bundle' => 'access_token',
+          'auth_user_id' => $testUser->id(),
+          'client' => $testClient->id(),
+          'value' => $this->randomString(10),
+        ])->save();
+        Oauth2Token::create([
+          'bundle' => 'refresh_token',
+          'auth_user_id' => $testUser->id(),
+          'client' => $testClient->id(),
+          'value' => $this->randomString(10),
+        ])->save();
+      }
+    }
 
     $this->expiredCollector = $this->container->get('simple_oauth.expired_collector');
   }
@@ -96,16 +126,28 @@ class TokenExpiryTriggerHandlerTest extends KernelTestBase {
    * Check tokens invalidation when a user update occurs.
    */
   public function testOnUserUpdate() {
+    // Tokens are initially available for all clients.
+    $this->assertNotEmpty($this->expiredCollector->collectForAccount($this->testUser));
+    $this->assertNotEmpty($this->expiredCollector->collectForAccount($this->testUser2));
+
+    // After saving one specific user, only the associated tokens are removed.
     $this->testUser->save();
     $this->assertEmpty($this->expiredCollector->collectForAccount($this->testUser));
+    $this->assertNotEmpty($this->expiredCollector->collectForAccount($this->testUser2));
   }
 
   /**
    * Check tokens invalidation when a consumer update occurs.
    */
   public function testOnConsumerUpdate() {
-    $this->client->save();
-    $this->assertEmpty($this->expiredCollector->collectForClient($this->client));
+    // Tokens are initially available.
+    $this->assertNotEmpty($this->expiredCollector->collectForClient($this->testClient));
+    $this->assertNotEmpty($this->expiredCollector->collectForClient($this->testClient2));
+
+    // After saving one specific client, only the associated tokens are removed.
+    $this->testClient->save();
+    $this->assertEmpty($this->expiredCollector->collectForClient($this->testClient));
+    $this->assertNotEmpty($this->expiredCollector->collectForClient($this->testClient2));
   }
 
 }
