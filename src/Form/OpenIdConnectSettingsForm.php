@@ -24,7 +24,7 @@ class OpenIdConnectSettingsForm extends ConfigFormBase {
    *
    * @var string[]
    */
-  private $claimNames;
+  private array $claimNames;
 
   /**
    * Oauth2TokenSettingsForm constructor.
@@ -35,8 +35,14 @@ class OpenIdConnectSettingsForm extends ConfigFormBase {
    *   The typed config manager.
    * @param string[] $claim_names
    *   The names of the claims.
+   * @param \Drupal\Core\Config\TypedConfigManagerInterface|null $typedConfigManager
+   *   The typed config object.
    */
-  public function __construct(ConfigFactoryInterface $config_factory, TypedConfigManagerInterface $typedConfigManager, array $claim_names) {
+  public function __construct(
+    ConfigFactoryInterface $config_factory,
+    array $claim_names,
+    TypedConfigManager $typedConfigManager = NULL,
+  ) {
     parent::__construct($config_factory, $typedConfigManager);
     $this->claimNames = $claim_names;
   }
@@ -47,8 +53,8 @@ class OpenIdConnectSettingsForm extends ConfigFormBase {
   public static function create(ContainerInterface $container) {
     return new static(
       $container->get('config.factory'),
-      $container->get('config.typed'),
-      $container->getParameter('simple_oauth.openid.claims')
+      $container->getParameter('simple_oauth.openid.claims'),
+      $container->get('config.typed')
     );
   }
 

@@ -118,6 +118,10 @@ services:
   simple_oauth.known_clients:
     class: \Drupal\simple_oauth\KnownClientsRepository
     arguments: [ '@user.data' ]
+  Drupal\simple_oauth\EntityUpdateHookHandler:
+    arguments:
+      - '@simple_oauth.expired_collector'
+      - '@event_dispatcher'
 
   # Services for OpenID Connect.
   Drupal\simple_oauth\OpenIdConnect\UserIdentityProvider:
