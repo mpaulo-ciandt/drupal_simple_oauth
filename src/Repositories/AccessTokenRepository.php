@@ -69,7 +69,7 @@ class AccessTokenRepository implements AccessTokenRepositoryInterface {
   /**
    * {@inheritdoc}
    */
-  public function getNewToken(ClientEntityInterface $clientEntity, array $scopes, string|null $userIdentifier = NULL): AccessTokenEntityInterface {
+  public function getNewToken(ClientEntityInterface $clientEntity, array $scopes, $userIdentifier = NULL): AccessTokenEntityInterface {
     $access_token = $this->classResolver->getInstanceFromDefinition($this::$entityClass);
     $access_token->setClient($clientEntity);
     foreach ($scopes as $scope) {

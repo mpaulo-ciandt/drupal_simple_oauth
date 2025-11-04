@@ -54,7 +54,7 @@ class OpenIdConnectScopeRepository implements ScopeRepositoryInterface {
   /**
    * {@inheritdoc}
    */
-  public function finalizeScopes(array $scopes, string $grantType, ClientEntityInterface $clientEntity, string|null $userIdentifier = NULL, ?string $authCodeId = NULL): array {
+  public function finalizeScopes(array $scopes, $grantType, ClientEntityInterface $clientEntity, $userIdentifier = NULL, ?string $authCodeId = NULL): array {
     $finalized_scopes = $this->innerScopeRepository->finalizeScopes($scopes, $grantType, $clientEntity, $userIdentifier);
 
     // Make sure that the openid scopes are in the user list.
